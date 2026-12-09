@@ -22,7 +22,7 @@
   --navy:#0e1b33; --navy-2:#16294d; --navy-3:#1f3660;
   --gold:#c9972e; --gold-2:#e8c252; --gold-ink:#241a00;
   --brand:var(--gold); --brand-ink:var(--gold-ink);
-  --err:#c23b2e; --sun:#e8c252;
+  --err:#c23b2e; --sun:#e8c252; --ok:#167c47;
   --dk:#0e1b33; --dk-ink:#fdf8ee;
   --r-lg:22px; --r-md:14px; --r-sm:10px;
   --sh-sm:0 2px 10px rgba(14,27,51,.08);
@@ -38,7 +38,7 @@
     --navy:#060b16; --navy-2:#0e1a30; --navy-3:#16274a;
     --gold:#e8c252; --gold-2:#f3d57a; --gold-ink:#241a00;
     --brand:var(--gold); --brand-ink:var(--gold-ink);
-    --err:#ff7a70; --sun:#f3d57a;
+    --err:#ff7a70; --sun:#f3d57a; --ok:#4cd98b;
     --dk:#f1efe6; --dk-ink:#10141d;
     --sh-sm:0 2px 12px rgba(0,0,0,.45);
     --sh-md:0 16px 40px rgba(0,0,0,.5);
@@ -106,6 +106,26 @@ header{
   .search-wrap{order:3; flex:1 1 100%; margin-top:2px}
   .search{padding:11px 15px; font-size:15px}
   .langbtn,.cartbtn{padding:9px 12px; font-size:13px}
+}
+
+.toast{
+  position:fixed; bottom:20px; inset-inline:16px; z-index:30;
+  max-width:460px; margin:auto;
+  background:var(--navy); color:#fdf8ee;
+  border:1px solid color-mix(in srgb, var(--gold) 45%, transparent);
+  border-radius:16px; padding:13px 16px;
+  box-shadow:var(--sh-lg);
+  display:flex; align-items:center; justify-content:space-between; gap:12px;
+  font-size:14px; font-weight:700;
+  opacity:0; transform:translateY(14px); pointer-events:none;
+  transition:opacity .2s ease, transform .2s ease;
+}
+.toast.on{opacity:1; transform:none; pointer-events:auto}
+.toast.err{background:#2a1114; border-color:var(--err); color:#ffd6d2}
+.toast button{
+  border:0; border-radius:999px; padding:7px 14px; cursor:pointer;
+  background:linear-gradient(135deg,var(--gold-2),var(--gold)); color:var(--gold-ink);
+  font-weight:800; font-size:12.5px; white-space:nowrap;
 }
 
 .hero{margin:18px auto 0; max-width:1180px; padding:0 16px}
@@ -187,17 +207,13 @@ header{
 }
 .chip.on{background:linear-gradient(135deg,var(--gold-2),var(--gold)); color:var(--gold-ink); border-color:var(--gold); box-shadow:0 8px 18px rgba(201,151,46,.3)}
 
-.filters-bar{
-  display:flex; align-items:center; gap:8px; flex-wrap:wrap;
-}
+.filters-bar{display:flex; align-items:center; gap:8px; flex-wrap:wrap}
 .filter-pill{
   border:1px solid var(--line); background:var(--card); color:var(--ink);
   padding:7px 13px; border-radius:999px; font-size:12.5px; font-weight:700;
   cursor:pointer; box-shadow:var(--sh-sm); transition:all .15s ease;
 }
-.filter-pill.on{
-  background:var(--navy); color:#fdf8ee; border-color:var(--navy);
-}
+.filter-pill.on{background:var(--navy); color:#fdf8ee; border-color:var(--navy)}
 @media(prefers-color-scheme:dark){
   .filter-pill.on{background:var(--gold-2); color:var(--gold-ink); border-color:var(--gold-2)}
 }
@@ -209,11 +225,10 @@ header{
 
 .grid{
   display:grid; grid-template-columns:repeat(auto-fill,minmax(185px,1fr));
-  gap:16px; padding:12px 16px 50px; max-width:1180px; margin:auto;
+  gap:16px; padding:12px 16px 28px; max-width:1180px; margin:auto;
   perspective:1200px;
 }
 
-/* كروت المنتجات والصور 3D */
 .card{
   background:var(--card); border:1px solid var(--line);
   border-radius:var(--r-lg); overflow:hidden; display:flex; flex-direction:column;
@@ -269,10 +284,13 @@ header{
   background:linear-gradient(135deg,#ff4d6d,#c9184a);
   color:#fff; border-color:transparent;
 }
-.body{padding:14px 13px; display:flex; flex-direction:column; gap:6px; flex:1}
+.body{padding:14px 13px; display:flex; flex-direction:column; gap:5px; flex:1}
 .name{font-weight:700; font-size:15px; line-height:1.35}
-.price{font-weight:800; color:var(--gold); font-size:16px; margin-top:auto}
+.price-row{display:flex; align-items:baseline; gap:7px; flex-wrap:wrap; margin-top:auto}
+.price{font-weight:800; color:var(--gold); font-size:16px}
 @media(prefers-color-scheme:dark){.price{color:var(--gold-2)}}
+.old-price{color:var(--mute); font-size:12.5px; text-decoration:line-through}
+.save-tag{color:var(--ok); font-size:11.5px; font-weight:800}
 .mut{color:var(--mute)}
 .card-acts{display:grid; gap:7px; margin-top:8px}
 .buy-now{
@@ -303,6 +321,31 @@ header{
   .card:hover .thumb img{transform:none}
 }
 
+/* شريط شاهدته مؤخراً (مستوحى من أمازون) */
+.recent-sec{
+  max-width:1180px; margin:0 auto 46px; padding:0 16px;
+}
+.recent-sec[hidden]{display:none}
+.recent-head{
+  display:flex; align-items:center; justify-content:space-between; gap:10px;
+  margin-bottom:12px;
+}
+.recent-head h2{margin:0; font-size:18px; font-weight:800}
+.recent-track{
+  display:grid; grid-auto-flow:column; grid-auto-columns:minmax(160px, 190px);
+  gap:12px; overflow-x:auto; padding-bottom:8px; scrollbar-width:none;
+}
+.recent-track::-webkit-scrollbar{display:none}
+.mini-card{
+  background:var(--card); border:1px solid var(--line); border-radius:16px;
+  overflow:hidden; display:flex; flex-direction:column; box-shadow:var(--sh-sm); cursor:pointer;
+}
+.mini-card .mthumb{height:110px; background:var(--card-2); overflow:hidden}
+.mini-card .mthumb img{width:100%; height:100%; object-fit:cover; display:block}
+.mini-card .mbody{padding:10px; display:flex; flex-direction:column; gap:4px}
+.mini-card .mname{font-size:13px; font-weight:700; white-space:nowrap; overflow:hidden; text-overflow:ellipsis}
+.mini-card .mprice{font-size:13.5px; font-weight:800; color:var(--gold)}
+
 .empty{grid-column:1/-1; text-align:center; color:var(--mute); padding:50px 16px; font-size:15px}
 .shade{
   position:fixed; inset:0; background:rgba(8,10,16,.55); display:none; z-index:9;
@@ -328,6 +371,20 @@ html[dir] .drawer.on{transform:none; visibility:visible}
 }
 .x{border:0; background:rgba(255,255,255,.12); color:#fdf8ee; width:34px; height:34px; border-radius:50%; font-size:20px; cursor:pointer; line-height:1}
 .db{flex:1; overflow:auto; -webkit-overflow-scrolling:touch; padding:14px 18px}
+
+.ship-meter{
+  background:var(--card); border:1px solid var(--line); border-radius:14px;
+  padding:11px 13px; margin-bottom:12px; font-size:13px; font-weight:700;
+}
+.meter-bar{
+  height:7px; border-radius:999px; background:var(--bg-2); overflow:hidden; margin-top:7px;
+}
+.meter-fill{
+  height:100%; width:0%; border-radius:999px;
+  background:linear-gradient(90deg,var(--gold),var(--gold-2));
+  transition:width .25s ease;
+}
+
 .row{
   display:flex; gap:12px; align-items:center;
   padding:12px 0; border-bottom:1px solid var(--line);
@@ -355,13 +412,14 @@ label{display:block; font-size:13px; margin:11px 0 4px; color:var(--mute); font-
 .f.err{border-color:var(--err)}
 .field-err{color:var(--err); font-size:12px; margin-top:3px; min-height:16px}
 .acts{display:grid; gap:10px; margin-top:18px}
-.go,.wa{
-  border:0; border-radius:14px; padding:15px; font-weight:800; cursor:pointer; font-size:15px;
+.go,.wa,.clear-btn{
+  border:0; border-radius:14px; padding:14px; font-weight:800; cursor:pointer; font-size:15px;
   transition:transform .15s ease;
 }
 .go{background:linear-gradient(135deg,var(--gold-2),var(--gold)); color:var(--gold-ink); box-shadow:0 10px 24px rgba(201,151,46,.3)}
 .go:not(:disabled):hover{transform:translateY(-2px)}
 .wa{background:#25d366; color:#06210f}
+.clear-btn{background:transparent; border:1px solid var(--line); color:var(--mute); font-size:13px; padding:10px}
 .go:disabled{opacity:.55; cursor:wait}
 .msg{margin-top:12px; font-size:14px; text-align:center}
 .msg.err{color:var(--err)}
@@ -372,9 +430,9 @@ label{display:block; font-size:13px; margin:11px 0 4px; color:var(--mute); font-
 @media (max-width:480px){
   .feat{grid-template-columns:1fr; gap:6px}
   .feat div{padding:10px}
-  .grid{grid-template-columns:repeat(2,1fr); gap:12px; padding:10px 12px 44px}
+  .grid{grid-template-columns:repeat(2,1fr); gap:12px; padding:10px 12px 24px}
   .thumb{height:145px}
-  .toolbar{padding:0 12px}
+  .toolbar,.recent-sec{padding-inline:12px}
 }
 </style>
 </head>
@@ -437,6 +495,19 @@ label{display:block; font-size:13px; margin:11px 0 4px; color:var(--mute); font-
 
 <main class="grid" id="grid"></main>
 
+<section class="recent-sec" id="recentSec" hidden>
+  <div class="recent-head">
+    <h2 data-i="recentTitle"></h2>
+    <button class="filter-pill" id="clearRecent" type="button" data-i="clearRecent"></button>
+  </div>
+  <div class="recent-track" id="recentTrack"></div>
+</section>
+
+<div class="toast" id="toast" role="status" aria-live="polite">
+  <span id="toastText"></span>
+  <button type="button" id="toastAction" hidden></button>
+</div>
+
 <div class="shade" id="shade"></div>
 <aside class="drawer" id="drawer" role="dialog" aria-modal="true" aria-labelledby="dtitle">
   <div class="dh">
@@ -444,6 +515,7 @@ label{display:block; font-size:13px; margin:11px 0 4px; color:var(--mute); font-
     <button class="x" id="closeCart" type="button" aria-label="close">×</button>
   </div>
   <div class="db">
+    <div class="ship-meter" id="shipMeter" hidden></div>
     <div id="lines"></div>
     <div class="sum" id="sum"></div>
     <div id="form">
@@ -468,6 +540,7 @@ label{display:block; font-size:13px; margin:11px 0 4px; color:var(--mute); font-
       <div class="acts">
         <button class="go" id="send" type="button" data-i="send"></button>
         <button class="wa" id="wa" type="button" data-i="wa"></button>
+        <button class="clear-btn" id="clearCartBtn" type="button" data-i="clearCart"></button>
       </div>
       <div class="msg" id="msg" role="status" aria-live="polite"></div>
     </div>
@@ -481,6 +554,8 @@ const FREE_OVER = 1000, MAX_QTY = 20;
 const CART_KEY = "demo_store_cart_v2";
 const CUST_KEY = "demo_store_customer_v1";
 const FAV_KEY = "demo_store_favorites_v1";
+const RECENT_KEY = "demo_store_recent_v1";
+const PENDING_BUY_KEY = "demo_store_pending_buy_v1";
 
 function productImage(p){
   if(!p || typeof window.findProductImage !== "function") return "";
@@ -495,8 +570,12 @@ const T = {
     all:"الكل",favTab:"❤️ المفضلة",offersOnly:"🔥 عروض فقط",
     sortDefault:"الترتيب: الافتراضي",sortPriceAsc:"السعر: الأقل للأعلى",sortPriceDesc:"السعر: الأعلى للأقل",sortDisc:"الأعلى خصماً",
     buyNow:"اطلب الآن",buy:"أضف للسلة",saveFav:"حفظ في المفضلة",remFav:"إزالة من المفضلة",
-    off:d=>d+"% خصم",none:"مفيش منتجات مطابقة. جرّب كلمة تانية.",
-    dtitle:"إتمام الطلب",empty:"السلة فاضية حالياً.",sub:"المنتجات",ship:"الشحن",free:"مجاني",left:n=>"باقي "+n+" ج.م للشحن المجاني",total:"الإجمالي",cur:"ج.م",
+    off:d=>d+"% خصم",saveAmt:n=>"وفّر "+n+" ج.م",
+    none:"مفيش منتجات مطابقة. جرّب كلمة تانية.",
+    recentTitle:"👀 شاهدته مؤخراً",clearRecent:"مسح السجل",
+    dtitle:"إتمام الطلب",empty:"السلة فاضية حالياً.",sub:"المنتجات",ship:"الشحن",free:"مجاني",
+    left:n=>"باقي "+n+" ج.م للشحن المجاني",unlocked:"🎉 حصلت على الشحن المجاني!",
+    total:"الإجمالي",cur:"ج.م",clearCart:"تفريغ السلة",
     lname:"الاسم",lphone:"رقم الموبايل (مثال 01012345678)",laddr:"العنوان بالتفصيل",lgov:"المحافظة",
     send:"تأكيد الطلب (الدفع عند الاستلام)",wa:"إرسال الطلب عبر واتساب",
     badName:"اكتب الاسم (حرفين على الأقل)",badPhone:"رقم موبايل مصري صحيح (010/011/012/015)",badAddr:"اكتب عنوان واضح (5 حروف على الأقل)",
@@ -507,7 +586,7 @@ const T = {
     unavail:"أحد المنتجات في السلة غير متاح حاليًا.",
     oos:"المنتج خلص من المخزون",
     maxQty:"الحد الأقصى لكل منتج هو "+MAX_QTY+" قطعة.",
-    needLogin:"سجّل دخول أو اعمل حساب عشان تأكد الطلب",
+    needLogin:"سجّل حساب أو سجل دخول عشان تطلب",goLogin:"سجّل الآن",
     fail:"حصلت مشكلة في الإرسال. جرّب تاني أو ابعت الطلب عبر واتساب.",
     done:id=>"تم استلام طلبك (#"+id+"). هنتواصل معاك على الموبايل لتأكيد الشحن.",
     size:"المقاس",color:"اللون",pickOpts:"اختار المقاس/اللون أولاً",stock:n=>"متبقي "+n,
@@ -520,8 +599,12 @@ const T = {
     all:"All",favTab:"❤️ Favorites",offersOnly:"🔥 Deals only",
     sortDefault:"Sort: Default",sortPriceAsc:"Price: Low to High",sortPriceDesc:"Price: High to Low",sortDisc:"Biggest discount",
     buyNow:"Buy now",buy:"Add to cart",saveFav:"Save to favorites",remFav:"Remove from favorites",
-    off:d=>d+"% off",none:"No products match. Try another word.",
-    dtitle:"Checkout",empty:"Your cart is empty.",sub:"Items",ship:"Shipping",free:"Free",left:n=>n+" more for free shipping",total:"Total",cur:"EGP",
+    off:d=>d+"% off",saveAmt:n=>"Save "+n+" EGP",
+    none:"No products match. Try another word.",
+    recentTitle:"👀 Recently viewed",clearRecent:"Clear",
+    dtitle:"Checkout",empty:"Your cart is empty.",sub:"Items",ship:"Shipping",free:"Free",
+    left:n=>n+" more for free shipping",unlocked:"🎉 You unlocked free shipping!",
+    total:"Total",cur:"EGP",clearCart:"Clear cart",
     lname:"Name",lphone:"Mobile number (e.g. 01012345678)",laddr:"Full address",lgov:"Governorate",
     send:"Place order (cash on delivery)",wa:"Send order on WhatsApp",
     badName:"Enter your name (at least 2 characters)",badPhone:"Valid Egyptian mobile (010/011/012/015)",badAddr:"Enter a clear address (at least 5 characters)",
@@ -532,7 +615,7 @@ const T = {
     unavail:"One of the items in your cart is currently unavailable.",
     oos:"Out of stock",
     maxQty:"Maximum quantity per item is "+MAX_QTY+".",
-    needLogin:"Please sign in or create an account to place the order",
+    needLogin:"Please create an account or sign in to order",goLogin:"Sign in",
     fail:"Something went wrong. Try again or send the order on WhatsApp.",
     done:id=>"Order received (#"+id+"). We'll call you to confirm delivery.",
     size:"Size",color:"Color",pickOpts:"Choose size/color first",stock:n=>n+" left",
@@ -547,6 +630,8 @@ let PRODUCTS = [];
 let GOVS = {};
 let FREE_SHIP = FREE_OVER;
 let currentUser = null;
+let authChecked = false;
+let toastTimer = null;
 
 const $ = id => document.getElementById(id);
 let lang = "ar";
@@ -555,6 +640,41 @@ const t = k => {
   const v = T[lang][k];
   return typeof v === "function" ? v : v;
 };
+
+function showToast(text, opts = {}){
+  const el = $("toast");
+  const txtEl = $("toastText");
+  const actBtn = $("toastAction");
+  if(!el || !txtEl) return;
+  txtEl.textContent = text;
+  el.classList.toggle("err", !!opts.err);
+  if(opts.actionLabel && typeof opts.onAction === "function"){
+    actBtn.hidden = false;
+    actBtn.textContent = opts.actionLabel;
+    actBtn.onclick = opts.onAction;
+  } else {
+    actBtn.hidden = true;
+    actBtn.onclick = null;
+  }
+  el.classList.add("on");
+  clearTimeout(toastTimer);
+  toastTimer = setTimeout(() => el.classList.remove("on"), opts.duration || 3600);
+}
+
+function redirectToLogin(pendingItem){
+  try{
+    if(pendingItem) localStorage.setItem(PENDING_BUY_KEY, JSON.stringify(pendingItem));
+  }catch(e){}
+  showToast(t("needLogin"), {
+    err: true,
+    duration: 2500,
+    actionLabel: t("goLogin"),
+    onAction: () => { location.href = "/login.html?next=" + encodeURIComponent("/"); }
+  });
+  setTimeout(() => {
+    location.href = "/login.html?next=" + encodeURIComponent("/");
+  }, 950);
+}
 
 function loadFavs(){
   try{
@@ -572,6 +692,60 @@ function toggleFav(id){
   else favs.add(numId);
   saveFavs();
   renderGrid();
+}
+
+function loadRecent(){
+  try{
+    const raw = JSON.parse(localStorage.getItem(RECENT_KEY) || "[]");
+    return Array.isArray(raw) ? raw.map(Number).filter(Boolean) : [];
+  }catch(e){ return []; }
+}
+let recent = loadRecent();
+function addRecent(id){
+  const numId = +id;
+  if(!numId) return;
+  recent = [numId, ...recent.filter(x => x !== numId)].slice(0, 8);
+  try{ localStorage.setItem(RECENT_KEY, JSON.stringify(recent)); }catch(e){}
+  renderRecent();
+}
+function renderRecent(){
+  const sec = $("recentSec");
+  const track = $("recentTrack");
+  if(!sec || !track) return;
+  const items = recent.map(id => PRODUCTS.find(p => +p.id === id)).filter(Boolean);
+  if(!items.length){
+    sec.hidden = true;
+    track.innerHTML = "";
+    return;
+  }
+  sec.hidden = false;
+  track.innerHTML = items.map(p => {
+    const img = productImage(p);
+    const pname = lang === "ar" ? p.ar : p.en;
+    return `<div class="mini-card" data-id="${p.id}">
+      <div class="mthumb">${img ? `<img src="${img}" alt="${pname || ""}" loading="lazy">` : `<div style="height:100%;display:grid;place-items:center;font-size:32px">${p.e || "🛍️"}</div>`}</div>
+      <div class="mbody">
+        <div class="mname">${pname}</div>
+        <div class="mprice">${money(p.p)}</div>
+      </div>
+    </div>`;
+  }).join("");
+
+  track.querySelectorAll(".mini-card").forEach(mc => {
+    mc.onclick = () => {
+      const id = +mc.dataset.id;
+      const p = PRODUCTS.find(x => +x.id === id);
+      if(!p) return;
+      const opts = parseOpts(p);
+      const size = opts.sizes.length === 1 ? opts.sizes[0] : "";
+      const color = opts.colors.length === 1 ? opts.colors[0] : "";
+      if(!currentUser){
+        redirectToLogin({id, size, color});
+        return;
+      }
+      addProductToCart(null, id, true);
+    };
+  });
 }
 
 function cartKey(id, size, color){ return id + "|" + (size||"") + "|" + (color||""); }
@@ -625,6 +799,7 @@ function setLang(l){
   $("q").placeholder = t("ph");
   renderChips();
   renderGrid();
+  renderRecent();
   renderCart();
   updateCartBtn();
 }
@@ -654,11 +829,19 @@ function parseOpts(p){
 function addProductToCart(card, id, goCheckout){
   const p = PRODUCTS.find(x=>x.id===id);
   if(!p) return false;
+  addRecent(id);
+
   const opts = parseOpts(p);
   const sizeEl = card ? card.querySelector(".opt-size") : null;
   const colorEl = card ? card.querySelector(".opt-color") : null;
   const size = sizeEl ? sizeEl.value : (opts.sizes.length === 1 ? opts.sizes[0] : "");
   const color = colorEl ? colorEl.value : (opts.colors.length === 1 ? opts.colors[0] : "");
+
+  if(goCheckout && !currentUser){
+    redirectToLogin({id, size, color});
+    return false;
+  }
+
   if(opts.sizes.length && !size){
     if(sizeEl) sizeEl.focus();
     setMsg(t("pickOpts"), "err");
@@ -680,6 +863,7 @@ function addProductToCart(card, id, goCheckout){
   updateCartBtn();
   setMsg("");
   if(goCheckout) openCart();
+  else showToast(lang === "ar" ? `تمت إضافة "${p.ar}" للسلة` : `Added "${p.en}" to cart`);
   return true;
 }
 
@@ -707,15 +891,24 @@ function renderGrid(){
     const hasOpts = opts.sizes.length || opts.colors.length;
     const pname = lang==="ar"?p.ar:p.en;
     const isFav = favs.has(+p.id);
+    const disc = Number(p.d) || 0;
+    const priceNum = Number(p.p) || 0;
+    const origPrice = disc > 0 && disc < 95 ? Math.round(priceNum / (1 - disc / 100)) : 0;
+    const savedAmt = origPrice > priceNum ? (origPrice - priceNum) : 0;
+
     return `<article class="card" data-id="${p.id}">
       <div class="thumb" style="background:${p.bg||"#e8e1d8"}" title="${t("buyNow")}">
         ${img?`<img src="${img}" alt="${pname || ""}" loading="lazy">`:`<span class="emoji">${p.e||"🛍️"}</span>`}
-        ${p.d?`<span class="badge">${t("off")(p.d)}</span>`:""}
+        ${disc?`<span class="badge">${t("off")(disc)}</span>`:""}
         <button class="fav-btn${isFav?" on":""}" type="button" aria-label="${isFav?t("remFav"):t("saveFav")}" title="${isFav?t("remFav"):t("saveFav")}">${isFav?"❤️":"🤍"}</button>
       </div>
       <div class="body">
         <div class="name">${pname}</div>
-        <div class="price">${money(p.p)}</div>
+        <div class="price-row">
+          <span class="price">${money(priceNum)}</span>
+          ${origPrice?`<span class="old-price">${money(origPrice)}</span>`:""}
+          ${savedAmt?`<span class="save-tag">${t("saveAmt")(savedAmt)}</span>`:""}
+        </div>
         ${p.stock!=null && p.stock<=5?`<div class="mut" style="font-size:12px">${t("stock")(p.stock)}</div>`:""}
         ${hasOpts?`<div class="opts" style="margin:6px 0;display:flex;flex-wrap:wrap;gap:6px">
           ${opts.sizes.length?`<select class="opt-size f" style="padding:6px;font-size:12px;min-width:70px"><option value="">${t("size")}</option>${opts.sizes.map(s=>`<option value="${s}">${s}</option>`).join("")}</select>`:""}
@@ -788,13 +981,26 @@ function setMsg(text, cls){
 function renderCart(){
   const ids = Object.keys(cart);
   const lines = $("lines");
+  const meter = $("shipMeter");
   if(!ids.length){
+    if(meter) meter.hidden = true;
     lines.innerHTML = `<div class="empty">${t("empty")}</div>`;
     $("sum").innerHTML = "";
     $("form").style.display = "none";
     return;
   }
   $("form").style.display = "";
+
+  const x = totals();
+  if(meter){
+    meter.hidden = false;
+    const pct = Math.min(100, Math.round((x.sub / FREE_SHIP) * 100));
+    const rem = Math.max(0, FREE_SHIP - x.sub);
+    meter.innerHTML = `
+      <div>${rem > 0 ? t("left")(rem) : t("unlocked")}</div>
+      <div class="meter-bar"><div class="meter-fill" style="width:${pct}%"></div></div>`;
+  }
+
   lines.innerHTML = ids.map(k=>{
     const line = cart[k];
     const p = PRODUCTS.find(x=>x.id===line.id);
@@ -830,7 +1036,6 @@ function renderCart(){
     };
   });
 
-  const x = totals();
   let shipTxt = x.ship ? money(x.ship) : t("free");
   let leftTxt = "";
   if(x.sub > 0 && x.sub < FREE_SHIP) leftTxt = `<div class="mut">${t("left")(FREE_SHIP - x.sub)}</div>`;
@@ -886,8 +1091,7 @@ $("send").onclick = async () => {
   if(!Object.keys(cart).length) return;
 
   if(!currentUser){
-    setMsg(t("needLogin"), "err");
-    setTimeout(()=>{ location.href = "/login.html?next=" + encodeURIComponent("/"); }, 1200);
+    redirectToLogin(null);
     return;
   }
 
@@ -909,7 +1113,7 @@ $("send").onclick = async () => {
     if(!data.ok){
       const map = {UNAUTHORIZED:"needLogin", DUPLICATE_ORDER:"dup", RATE_LIMIT:"rate", PRODUCT_UNAVAILABLE:"unavail", OUT_OF_STOCK:"oos", EMPTY_CART:"empty", BAD_GOVERNORATE:"badGov"};
       setMsg(t(map[data.error] || "fail"), "err");
-      if(data.error === "UNAUTHORIZED") setTimeout(()=>{ location.href = "/login.html?next=/"; }, 1000);
+      if(data.error === "UNAUTHORIZED") redirectToLogin(null);
       return;
     }
     lastOrderId = data.id || "";
@@ -948,6 +1152,19 @@ $("wa").onclick = () => {
   window.open("https://wa.me/" + WHATSAPP + "?text=" + encodeURIComponent(txt), "_blank", "noopener,noreferrer");
 };
 
+$("clearCartBtn").onclick = () => {
+  for(const k in cart) delete cart[k];
+  saveCart();
+  updateCartBtn();
+  renderCart();
+};
+
+$("clearRecent").onclick = () => {
+  recent = [];
+  try{ localStorage.removeItem(RECENT_KEY); }catch(e){}
+  renderRecent();
+};
+
 if($("governorate")) $("governorate").onchange = () => renderCart();
 
 $("onlyDiscount").onclick = () => {
@@ -979,6 +1196,23 @@ $("drawer").addEventListener("touchmove", e => {
   if(e.target.closest(".db") === null) e.preventDefault();
 }, {passive:false});
 
+function resumePendingBuy(){
+  if(!currentUser) return;
+  try{
+    const raw = localStorage.getItem(PENDING_BUY_KEY);
+    if(!raw) return;
+    localStorage.removeItem(PENDING_BUY_KEY);
+    const item = JSON.parse(raw);
+    const p = PRODUCTS.find(x => +x.id === +item?.id);
+    if(!p) return;
+    const key = cartKey(p.id, item.size || "", item.color || "");
+    cart[key] = {id: p.id, qty: Math.min(MAX_QTY, (cart[key]?.qty || 0) + 1), size: item.size || "", color: item.color || ""};
+    saveCart();
+    updateCartBtn();
+    openCart();
+  }catch(e){}
+}
+
 async function boot(){
   try{
     const [pr, sh] = await Promise.all([
@@ -997,36 +1231,40 @@ async function boot(){
   cart = loadCart();
   setLang(lang);
   loadCustomer();
+  renderRecent();
 
-  fetch("/api/me", {cache:"no-store"})
-    .then(r => { if(!r.ok) throw 0; return r.json(); })
-    .then(u => {
-      currentUser = u;
-      const b = $("logout");
-      b.hidden = false;
-      b.textContent = (lang === "ar" ? "خروج" : "Logout") + " (" + u.id + ")";
-      b.onclick = async () => {
-        try{ await fetch("/api/logout", {method:"POST"}); }catch(e){}
-        location.reload();
-      };
-      if($("loginLink")) $("loginLink").hidden = true;
-      if($("ordersLink")){
-        $("ordersLink").hidden = false;
-        $("ordersLink").onclick = () => { location.href = "/orders.html"; };
-      }
-      if(u.is_admin){
-        const a = $("adminLink");
-        a.hidden = false;
-        a.onclick = () => { location.href = "/admin.html"; };
-      }
-    })
-    .catch(() => {
-      currentUser = null;
-      if($("loginLink")){
-        $("loginLink").hidden = false;
-        $("loginLink").onclick = () => { location.href = "/login.html"; };
-      }
-    });
+  try{
+    const r = await fetch("/api/me", {cache:"no-store"});
+    if(!r.ok) throw 0;
+    const u = await r.json();
+    currentUser = u;
+    authChecked = true;
+    const b = $("logout");
+    b.hidden = false;
+    b.textContent = (lang === "ar" ? "خروج" : "Logout") + " (" + u.id + ")";
+    b.onclick = async () => {
+      try{ await fetch("/api/logout", {method:"POST"}); }catch(e){}
+      location.reload();
+    };
+    if($("loginLink")) $("loginLink").hidden = true;
+    if($("ordersLink")){
+      $("ordersLink").hidden = false;
+      $("ordersLink").onclick = () => { location.href = "/orders.html"; };
+    }
+    if(u.is_admin){
+      const a = $("adminLink");
+      a.hidden = false;
+      a.onclick = () => { location.href = "/admin.html"; };
+    }
+    resumePendingBuy();
+  }catch{
+    currentUser = null;
+    authChecked = true;
+    if($("loginLink")){
+      $("loginLink").hidden = false;
+      $("loginLink").onclick = () => { location.href = "/login.html?next=" + encodeURIComponent("/"); };
+    }
+  }
 }
 boot();
 </script>
