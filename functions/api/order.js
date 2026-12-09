@@ -1,5 +1,13 @@
-import { json, readBody, getUser, countAttempts, addAttempt, purgeOldAttempts,
-  GOVERNORATES, FREE_SHIPPING_OVER } from "../../lib/auth.js";
+import {
+  json,
+  readBody,
+  getUser,
+  countAttempts,
+  addAttempt,
+  purgeOldAttempts,
+  GOVERNORATES,
+  FREE_SHIPPING_OVER,
+} from "../../lib/auth.js";
 
 const MAX_QTY = 20, MAX_LINES = 20;
 
@@ -52,6 +60,11 @@ async function sendNewOrderEmail(env, payload) {
 
 export async function onRequestPost({ request, env }) {
   try {
+    if (!env || !env.DB) {
+      console.error("Missing env.DB binding");
+      return json({ ok: false, error: "SERVER_ERROR" }, 500);
+    }
+
     // الطلب متاح للمسجلين فقط (الزائر يتسجل/يدخل عند التأكيد)
     const user = await getUser(env, request);
     if (!user) return json({ ok: false, error: "UNAUTHORIZED" }, 401);
@@ -80,9 +93,8 @@ export async function onRequestPost({ request, env }) {
     ).bind(user.id, Date.now() - 60000).first();
     if (recent) return json({ ok: false, error: "DUPLICATE_ORDER" }, 429);
 
-    const items = [];
-    let subtotal = 0;
-
+    // تجميع الكميات المطلوبة لكل منتج أولاً لتجنب نقص المخزون لو اتكرر نفس المنتج في السطور
+    const mergedLines = new Map();
     for (const l of lines) {
       const pid = parseInt(l && l.id, 10);
       const qty = Math.min(MAX_QTY, Math.max(1, parseInt(l && l.qty, 10) || 0));
@@ -90,15 +102,35 @@ export async function onRequestPost({ request, env }) {
       const color = typeof (l && l.color) === "string" ? l.color.trim().slice(0, 30) : "";
       if (!pid || qty < 1) continue;
 
+      const key = `${pid}|${size}|${color}`;
+      const prev = mergedLines.get(key);
+      if (prev) {
+        prev.qty = Math.min(MAX_QTY, prev.qty + qty);
+      } else {
+        mergedLines.set(key, { pid, qty, size, color });
+      }
+    }
+
+    const items = [];
+    const totalRequestedByProduct = new Map();
+    let subtotal = 0;
+
+    for (const entry of mergedLines.values()) {
+      const { pid, qty, size, color } = entry;
       const p = await env.DB.prepare(
         "SELECT id, name_ar, price, stock, sizes, colors FROM products WHERE id = ? AND active = 1"
       ).bind(pid).first();
       if (!p) return json({ ok: false, error: "PRODUCT_UNAVAILABLE" }, 409);
-      if (p.stock < qty) return json({ ok: false, error: "OUT_OF_STOCK", product: p.name_ar }, 409);
+
+      const nextTotalQty = (totalRequestedByProduct.get(pid) || 0) + qty;
+      if (Number(p.stock) < nextTotalQty) {
+        return json({ ok: false, error: "OUT_OF_STOCK", product: p.name_ar }, 409);
+      }
+      totalRequestedByProduct.set(pid, nextTotalQty);
 
       let allowedSizes = [], allowedColors = [];
-      try { allowedSizes = JSON.parse(p.sizes || "[]"); } catch(e) {}
-      try { allowedColors = JSON.parse(p.colors || "[]"); } catch(e) {}
+      try { allowedSizes = JSON.parse(p.sizes || "[]"); } catch (e) {}
+      try { allowedColors = JSON.parse(p.colors || "[]"); } catch (e) {}
 
       if (allowedSizes.length && !allowedSizes.includes(size)) {
         return json({ ok: false, error: "BAD_SIZE", product: p.name_ar }, 400);
@@ -107,41 +139,56 @@ export async function onRequestPost({ request, env }) {
         return json({ ok: false, error: "BAD_COLOR", product: p.name_ar }, 400);
       }
 
-      items.push({ id: p.id, name: p.name_ar, price: p.price, qty, size: size || null, color: color || null });
-      subtotal += p.price * qty;
+      const unitPrice = Number(p.price) || 0;
+      items.push({
+        id: p.id,
+        name: p.name_ar,
+        price: unitPrice,
+        qty,
+        size: size || null,
+        color: color || null,
+      });
+      subtotal += unitPrice * qty;
     }
+
     if (!items.length) return json({ ok: false, error: "EMPTY_CART" }, 400);
 
-    let shipping = GOVERNORATES[governorate];
+    let shipping = Number(GOVERNORATES[governorate]) || 0;
     if (subtotal >= FREE_SHIPPING_OVER) shipping = 0;
     const total = subtotal + shipping;
     const now = Date.now();
 
-    // خصم المخزون + إنشاء الطلب في transaction-ish (D1 batch)
+    // خصم المخزون
     const stmts = [];
-    for (const it of items) {
+    for (const [pid, reqQty] of totalRequestedByProduct.entries()) {
       stmts.push(
         env.DB.prepare("UPDATE products SET stock = stock - ? WHERE id = ? AND stock >= ?")
-          .bind(it.qty, it.id, it.qty)
+          .bind(reqQty, pid, reqQty)
       );
     }
     const batchRes = await env.DB.batch(stmts);
     for (const r of batchRes) {
-      if (r.meta.changes === 0) {
+      if (!r || !r.meta || r.meta.changes === 0) {
         return json({ ok: false, error: "OUT_OF_STOCK" }, 409);
       }
     }
 
+    // إنشاء الطلب
     const ins = await env.DB.prepare(
       "INSERT INTO orders (user_id, customer_name, phone, address, governorate, subtotal, shipping, total, status, created_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, 'pending', ?)"
     ).bind(user.id, name, phone, address, governorate, subtotal, shipping, total, now).run();
 
-    const orderId = ins.meta.last_row_id;
-    for (const it of items) {
-      await env.DB.prepare(
-        "INSERT INTO order_items (order_id, product_id, name, price, qty, size, color) VALUES (?, ?, ?, ?, ?, ?, ?)"
-      ).bind(orderId, it.id, it.name, it.price, it.qty, it.size, it.color).run();
+    const orderId = ins && ins.meta ? ins.meta.last_row_id : null;
+    if (!orderId) {
+      throw new Error("Failed to obtain inserted order id");
     }
+
+    const itemStmts = items.map((it) =>
+      env.DB.prepare(
+        "INSERT INTO order_items (order_id, product_id, name, price, qty, size, color) VALUES (?, ?, ?, ?, ?, ?, ?)"
+      ).bind(orderId, it.id, it.name, it.price, it.qty, it.size, it.color)
+    );
+    await env.DB.batch(itemStmts);
     await addAttempt(env, rateKey);
 
     try {
@@ -154,7 +201,7 @@ export async function onRequestPost({ request, env }) {
 
     return json({ ok: true, id: orderId, total, shipping }, 200);
   } catch (e) {
-    console.error(e);
+    console.error("Order POST error:", e && e.message ? e.message : e);
     return json({ ok: false, error: "SERVER_ERROR" }, 500);
   }
 }
