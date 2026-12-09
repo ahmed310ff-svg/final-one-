@@ -60,9 +60,7 @@
       }
     }
 
-    * {
-      box-sizing: border-box;
-    }
+    * { box-sizing: border-box; }
 
     html {
       min-height: 100%;
@@ -73,30 +71,22 @@
       margin: 0;
       min-height: 100vh;
       min-height: 100dvh;
-
       display: grid;
       place-items: center;
-
       padding: max(16px, env(safe-area-inset-top))
                max(16px, env(safe-area-inset-right))
                max(16px, env(safe-area-inset-bottom))
                max(16px, env(safe-area-inset-left));
-
       background:
         radial-gradient(900px 500px at 110% -10%, color-mix(in srgb, var(--gold) 14%, transparent), transparent 60%),
         var(--bg);
       color: var(--ink);
-
       font-family: "Tajawal", Tahoma, sans-serif;
-
       -webkit-font-smoothing: antialiased;
       text-rendering: optimizeLegibility;
     }
 
-    button,
-    input {
-      font: inherit;
-    }
+    button, input { font: inherit; }
 
     .shell{
       width:min(900px,100%);
@@ -139,66 +129,41 @@
       .visual{display:none}
     }
 
-    .box {
-      padding: 34px 30px;
-    }
+    .box { padding: 34px 30px; }
 
     @keyframes appear {
-      from {
-        opacity: 0;
-        transform: translateY(8px);
-      }
-
-      to {
-        opacity: 1;
-        transform: translateY(0);
-      }
+      from { opacity: 0; transform: translateY(8px); }
+      to { opacity: 1; transform: translateY(0); }
     }
 
     h1 {
       margin: 0 0 5px;
-
       color: var(--navy);
       font-family:"Playfair Display",serif;
-
       font-size: 26px;
       font-weight: 800;
     }
     @media (prefers-color-scheme: dark) { h1 { color: var(--gold-2); } }
 
-    .sub {
-      margin: 0 0 22px;
-
-      color: var(--mute);
-      font-size: 14px;
-    }
+    .sub { margin: 0 0 22px; color: var(--mute); font-size: 14px; }
 
     .tabs {
       display: grid;
       grid-template-columns: 1fr 1fr;
       gap: 8px;
-
       margin-bottom: 20px;
     }
 
     .tab {
       min-height: 46px;
-
       padding: 10px;
-
       border: 1px solid var(--line);
       border-radius: 12px;
-
       background: var(--bg);
       color: var(--ink);
-
       cursor: pointer;
       font-weight: 700;
-
-      transition:
-        background var(--transition),
-        color var(--transition),
-        border-color var(--transition);
+      transition: background var(--transition), color var(--transition), border-color var(--transition);
     }
 
     .tab.on {
@@ -207,15 +172,11 @@
       border-color: var(--navy);
     }
 
-    .field {
-      margin-bottom: 14px;
-    }
+    .field { margin-bottom: 14px; }
 
     label {
       display: block;
-
       margin-bottom: 6px;
-
       color: var(--mute);
       font-size: 14px;
       font-weight: 700;
@@ -223,25 +184,16 @@
 
     input {
       display: block;
-
       width: 100%;
       min-height: 48px;
-
       padding: 12px 14px;
-
       border: 1px solid var(--line);
       border-radius: 12px;
-
       background: var(--bg);
       color: var(--ink);
-
       font-size: 16px;
-
       outline: none;
-
-      transition:
-        border-color var(--transition),
-        box-shadow var(--transition);
+      transition: border-color var(--transition), box-shadow var(--transition);
     }
 
     input:focus {
@@ -252,87 +204,52 @@
     #id {
       direction: ltr;
       text-align: center;
-      letter-spacing: 3px;
+      letter-spacing: 2px;
       font-weight: 700;
     }
 
-    .hint {
-      margin-top: 5px;
-
-      color: var(--mute);
-      font-size: 12px;
-    }
+    .hint { margin-top: 5px; color: var(--mute); font-size: 12px; }
 
     .go {
       width: 100%;
       min-height: 52px;
-
       margin-top: 10px;
       padding: 13px;
-
       border: 0;
       border-radius: 14px;
-
       background: linear-gradient(135deg,var(--gold-2),var(--gold));
       color: var(--gold-ink);
-
       font-size: 17px;
       font-weight: 800;
-
       cursor: pointer;
       box-shadow: 0 12px 26px rgba(201,151,46,.32);
-
-      transition:
-        opacity var(--transition),
-        transform var(--transition);
+      transition: opacity var(--transition), transform var(--transition);
     }
 
-    .go:not(:disabled):hover{
-      transform: translateY(-2px);
-    }
-    .go:not(:disabled):active {
-      transform: scale(.98);
-    }
-
-    .go:disabled {
-      opacity: .55;
-      cursor: wait;
-    }
+    .go:not(:disabled):hover{ transform: translateY(-2px); }
+    .go:not(:disabled):active { transform: scale(.98); }
+    .go:disabled { opacity: .55; cursor: wait; }
 
     .msg {
       min-height: 22px;
-
       margin-top: 13px;
-
       color: var(--err);
       font-size: 14px;
       font-weight: 700;
       text-align: center;
     }
 
-    [hidden] {
-      display: none !important;
-    }
+    [hidden] { display: none !important; }
 
-    :focus-visible {
-      outline: 3px solid var(--sun);
-      outline-offset: 3px;
-    }
+    :focus-visible { outline: 3px solid var(--sun); outline-offset: 3px; }
 
     @media (max-width: 360px) {
-      .box {
-        padding: 22px;
-      }
-
-      h1 {
-        font-size: 22px;
-      }
+      .box { padding: 22px; }
+      h1 { font-size: 22px; }
     }
 
     @media (prefers-reduced-motion: reduce) {
-      *,
-      *::before,
-      *::after {
+      *, *::before, *::after {
         animation-duration: .01ms !important;
         transition-duration: .01ms !important;
         scroll-behavior: auto !important;
@@ -363,52 +280,33 @@
     <p class="sub" style="margin:0 0 6px;color:var(--gold);font-weight:700">اطلب دلوقتي وادفع لما توصلك</p>
 
     <p class="sub" id="sub">
-      ادخل رقم الموبايل وكلمة المرور
+      ادخل رقم الموبايل أو الـ ID (8 أرقام) وكلمة المرور
     </p>
 
     <div class="tabs" role="group" aria-label="نوع الحساب">
-
-      <button
-        type="button"
-        class="tab on"
-        id="tLogin"
-        aria-pressed="true">
-        تسجيل الدخول
-      </button>
-
-      <button
-        type="button"
-        class="tab"
-        id="tReg"
-        aria-pressed="false">
-        حساب جديد
-      </button>
-
+      <button type="button" class="tab on" id="tLogin" aria-pressed="true">تسجيل الدخول</button>
+      <button type="button" class="tab" id="tReg" aria-pressed="false">حساب جديد</button>
     </div>
 
     <form id="authForm" novalidate>
 
       <div class="field">
-
-        <label for="id">ادخل رقم الموبايل</label>
-
+        <label for="id">رقم الموبايل أو ID (8 أرقام)</label>
         <input
           id="id"
           name="id"
-          type="tel"
+          type="text"
           inputmode="tel"
           maxlength="11"
-          minlength="11"
+          minlength="8"
           autocomplete="username"
-          placeholder="01012345678"
+          placeholder="01012345678 أو 12345678"
           required>
-
+        <div class="hint">رقم موبايل مصري (11 رقم) أو ID مكون من 8 أرقام.</div>
       </div>
 
       <div class="field">
-
         <label for="pw">كلمة المرور</label>
-
         <input
           id="pw"
           name="password"
@@ -416,46 +314,24 @@
           maxlength="100"
           autocomplete="current-password"
           required>
-
       </div>
 
       <div id="regOnly" hidden>
-
-        <div class="hint">
-          كلمة المرور يجب أن تكون 6 أحرف على الأقل.
-        </div>
-
+        <div class="hint">كلمة المرور يجب أن تكون 6 أحرف على الأقل.</div>
         <div class="field">
-
           <label for="pw2">تأكيد كلمة المرور</label>
-
           <input
             id="pw2"
             name="password_confirmation"
             type="password"
             maxlength="100"
             autocomplete="new-password">
-
         </div>
-
       </div>
 
-      <button
-        class="go"
-        id="go"
-        type="submit">
+      <button class="go" id="go" type="submit">دخول</button>
 
-        دخول
-
-      </button>
-
-      <div
-        class="msg"
-        id="msg"
-        role="status"
-        aria-live="polite"
-        aria-atomic="true">
-      </div>
+      <div class="msg" id="msg" role="status" aria-live="polite" aria-atomic="true"></div>
 
     </form>
 
@@ -469,10 +345,10 @@
 const $ = id => document.getElementById(id);
 
 const ERR = {
-  INVALID_ID: "اكتب رقم موبايل مصري صحيح (010 / 011 / 012 / 015).",
+  INVALID_ID: "اكتب رقم موبايل مصري (11 رقم) أو ID مكون من 8 أرقام.",
   WEAK_PASSWORD: "كلمة المرور لازم تكون 6 حروف على الأقل.",
-  ID_TAKEN: "رقم الموبايل ده مسجل قبل كده.",
-  BAD_CREDENTIALS: "رقم الموبايل أو كلمة المرور غير صحيحة.",
+  ID_TAKEN: "البيانات دي مسجلة قبل كده. جرب رقم أو ID تاني.",
+  BAD_CREDENTIALS: "رقم الموبايل / الـ ID أو كلمة المرور غير صحيحة.",
   RATE_LIMIT: "محاولات كتير. حاول بعد 10 دقايق.",
   BAD_REQUEST: "بيانات غير صالحة.",
   SERVER_ERROR: "حصلت مشكلة في السيرفر. حاول تاني."
@@ -480,16 +356,24 @@ const ERR = {
 
 const ARABIC_DIGITS = "٠١٢٣٤٥٦٧٨٩";
 const PERSIAN_DIGITS = "۰۱۲۳۴۵۶۷۸۹";
-const PHONE_RE = /^01[0125]\d{8}$/;
+const LOGIN_ID_RE = /^(?:01[0125]\d{8}|\d{8})$/;
 
 let mode = "login";
 let isSubmitting = false;
+
+function getNextUrl(){
+  try{
+    const next = new URLSearchParams(window.location.search).get("next") || "/";
+    return next.startsWith("/") && !next.startsWith("//") ? next : "/";
+  }catch{
+    return "/";
+  }
+}
 
 function toEn(value) {
   return String(value)
     .replace(/[٠-٩۰-۹]/g, digit => {
       const index = ARABIC_DIGITS.indexOf(digit);
-
       return index !== -1
         ? String(index)
         : String(PERSIAN_DIGITS.indexOf(digit));
@@ -505,7 +389,6 @@ function setMode(newMode) {
   if (isSubmitting) return;
 
   mode = newMode;
-
   const isRegister = mode === "register";
 
   $("tLogin").classList.toggle("on", !isRegister);
@@ -515,30 +398,22 @@ function setMode(newMode) {
   $("tReg").setAttribute("aria-pressed", String(isRegister));
 
   $("regOnly").hidden = !isRegister;
-
   $("pw").autocomplete = isRegister ? "new-password" : "current-password";
   $("pw2").required = isRegister;
 
   $("go").textContent = isRegister ? "إنشاء الحساب" : "دخول";
-
   $("sub").textContent = isRegister
-    ? "سجّل برقم الموبايل وكلمة مرور"
-    : "ادخل رقم الموبايل وكلمة المرور";
+    ? "سجّل برقم الموبايل أو ID (8 أرقام) وكلمة مرور"
+    : "ادخل رقم الموبايل أو الـ ID (8 أرقام) وكلمة المرور";
 
   showMessage("");
 }
 
-$("tLogin").addEventListener("click", () => {
-  setMode("login");
-});
-
-$("tReg").addEventListener("click", () => {
-  setMode("register");
-});
+$("tLogin").addEventListener("click", () => setMode("login"));
+$("tReg").addEventListener("click", () => setMode("register"));
 
 $("id").addEventListener("input", event => {
   const input = event.target;
-
   input.value = toEn(input.value)
     .replace(/\D/g, "")
     .slice(0, 11);
@@ -546,7 +421,6 @@ $("id").addEventListener("input", event => {
 
 async function submit(event) {
   event.preventDefault();
-
   if (isSubmitting) return;
 
   const id = toEn($("id").value);
@@ -554,7 +428,7 @@ async function submit(event) {
 
   showMessage("");
 
-  if (!PHONE_RE.test(id)) {
+  if (!LOGIN_ID_RE.test(id)) {
     showMessage(ERR.INVALID_ID);
     $("id").focus();
     return;
@@ -579,7 +453,6 @@ async function submit(event) {
   }
 
   isSubmitting = true;
-
   const button = $("go");
   button.disabled = true;
   button.textContent = mode === "login"
@@ -589,17 +462,11 @@ async function submit(event) {
   try {
     const response = await fetch("/api/" + mode, {
       method: "POST",
-      headers: {
-        "Content-Type": "application/json"
-      },
-      body: JSON.stringify({
-        id,
-        password
-      })
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ id, password })
     });
 
     let data;
-
     try {
       data = await response.json();
     } catch {
@@ -607,7 +474,7 @@ async function submit(event) {
     }
 
     if (data && data.ok) {
-      window.location.assign("/");
+      window.location.assign(getNextUrl());
       return;
     }
 
@@ -618,9 +485,7 @@ async function submit(event) {
   } finally {
     isSubmitting = false;
     button.disabled = false;
-    button.textContent = mode === "login"
-      ? "دخول"
-      : "إنشاء الحساب";
+    button.textContent = mode === "login" ? "دخول" : "إنشاء الحساب";
   }
 }
 
@@ -632,9 +497,8 @@ async function checkSession() {
       method: "GET",
       cache: "no-store"
     });
-
     if (response.ok) {
-      window.location.replace("/");
+      window.location.replace(getNextUrl());
     }
   } catch {
     // Keep the login page available if the server is unreachable.
