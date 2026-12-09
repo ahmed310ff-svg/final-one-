@@ -166,15 +166,19 @@ header{
 .grid{
   display:grid; grid-template-columns:repeat(auto-fill,minmax(175px,1fr));
   gap:16px; padding:6px 16px 50px; max-width:1180px; margin:auto;
+  perspective:1200px;
 }
-
 .card{
   background:var(--card); border:1px solid var(--line);
   border-radius:var(--r-lg); overflow:hidden; display:flex; flex-direction:column;
-  box-shadow:var(--sh-sm); transition:box-shadow .25s ease, transform .25s ease;
+  box-shadow:var(--sh-sm);
+  transform-style:preserve-3d;
+  transition:transform .22s cubic-bezier(.2,.8,.2,1), box-shadow .25s ease;
   will-change:transform;
 }
-.card:hover{box-shadow:var(--sh-lg); transform:translateY(-3px)}
+.card:hover{
+  box-shadow:0 24px 48px rgba(0,0,0,.28), 0 0 0 1px color-mix(in srgb, var(--gold) 35%, transparent);
+}
 .thumb{
   position:relative; height:175px; width:100%;
   display:flex; align-items:center; justify-content:center;
@@ -182,9 +186,13 @@ header{
 }
 .thumb img{
   width:100%; height:100%; object-fit:cover; object-position:center;
-  display:block; transition:transform .35s ease;
+  display:block;
+  transform:translateZ(12px) scale(1.03);
+  transition:transform .35s cubic-bezier(.2,.8,.2,1);
 }
-.card:hover .thumb img{transform:scale(1.06)}
+.card:hover .thumb img{
+  transform:translateZ(24px) scale(1.09);
+}
 .thumb .emoji{
   font-size:52px; line-height:1.15; display:grid; place-items:center;
   padding:8px; user-select:none;
@@ -193,7 +201,8 @@ header{
   position:absolute; top:10px; inset-inline-start:10px; z-index:2;
   background:linear-gradient(135deg,var(--gold-2),var(--gold)); color:var(--gold-ink);
   font-size:11px; font-weight:800; padding:3px 10px; border-radius:999px;
-  box-shadow:0 4px 12px rgba(0,0,0,.25);
+  box-shadow:0 8px 18px rgba(0,0,0,.32);
+  transform:translateZ(32px);
 }
 .body{padding:14px 13px; display:flex; flex-direction:column; gap:5px; flex:1}
 .name{font-weight:700; font-size:15px; line-height:1.35}
@@ -203,9 +212,18 @@ header{
 .add{
   border:0; background:linear-gradient(135deg,var(--navy-3),var(--navy)); color:#fdf8ee;
   border-radius:12px; padding:10px; cursor:pointer; font-weight:800; font-size:14px;
-  margin-top:8px; box-shadow:var(--sh-sm); transition:transform .15s ease, box-shadow .15s ease;
+  margin-top:8px; box-shadow:var(--sh-sm);
+  transform:translateZ(20px);
+  transition:transform .2s ease, box-shadow .2s ease;
 }
-.add:hover{transform:translateY(-2px); box-shadow:var(--sh-md)}
+.add:hover{
+  transform:translateZ(28px) translateY(-2px);
+  box-shadow:var(--sh-md);
+}
+@media (hover:none){
+  .card:hover{transform:none}
+  .card:hover .thumb img{transform:none}
+}
 
 .empty{grid-column:1/-1; text-align:center; color:var(--mute); padding:50px 16px; font-size:15px}
 .shade{
