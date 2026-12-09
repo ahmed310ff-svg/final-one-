@@ -164,10 +164,12 @@ header{
 }
 .chip.on{background:linear-gradient(135deg,var(--gold-2),var(--gold)); color:var(--gold-ink); border-color:var(--gold); box-shadow:0 8px 18px rgba(201,151,46,.3)}
 .grid{
-  display:grid; grid-template-columns:repeat(auto-fill,minmax(175px,1fr));
+  display:grid; grid-template-columns:repeat(auto-fill,minmax(185px,1fr));
   gap:16px; padding:6px 16px 50px; max-width:1180px; margin:auto;
   perspective:1200px;
 }
+
+/* كروت المنتجات والصور 3D */
 .card{
   background:var(--card); border:1px solid var(--line);
   border-radius:var(--r-lg); overflow:hidden; display:flex; flex-direction:column;
@@ -183,6 +185,7 @@ header{
   position:relative; height:175px; width:100%;
   display:flex; align-items:center; justify-content:center;
   overflow:hidden; background-color:var(--card-2);
+  cursor:pointer;
 }
 .thumb img{
   width:100%; height:100%; object-fit:cover; object-position:center;
@@ -190,7 +193,8 @@ header{
   transform:translateZ(12px) scale(1.03);
   transition:transform .35s cubic-bezier(.2,.8,.2,1);
 }
-.card:hover .thumb img{
+.card:hover .thumb img,
+.thumb:hover img{
   transform:translateZ(24px) scale(1.09);
 }
 .thumb .emoji{
@@ -204,22 +208,52 @@ header{
   box-shadow:0 8px 18px rgba(0,0,0,.32);
   transform:translateZ(32px);
 }
-.body{padding:14px 13px; display:flex; flex-direction:column; gap:5px; flex:1}
+.fav-btn{
+  position:absolute; top:10px; inset-inline-end:10px; z-index:3;
+  width:34px; height:34px; border-radius:50%;
+  border:1px solid rgba(255,255,255,.28);
+  background:rgba(14,27,51,.68);
+  backdrop-filter:blur(6px);
+  color:#fff; font-size:16px; line-height:1;
+  display:grid; place-items:center; cursor:pointer;
+  box-shadow:0 6px 16px rgba(0,0,0,.28);
+  transform:translateZ(34px);
+  transition:transform .18s ease, background .18s ease, color .18s ease;
+}
+.fav-btn:hover{transform:translateZ(40px) scale(1.08)}
+.fav-btn.on{
+  background:linear-gradient(135deg,#ff4d6d,#c9184a);
+  color:#fff; border-color:transparent;
+}
+.body{padding:14px 13px; display:flex; flex-direction:column; gap:6px; flex:1}
 .name{font-weight:700; font-size:15px; line-height:1.35}
 .price{font-weight:800; color:var(--gold); font-size:16px; margin-top:auto}
 @media(prefers-color-scheme:dark){.price{color:var(--gold-2)}}
 .mut{color:var(--mute)}
-.add{
-  border:0; background:linear-gradient(135deg,var(--navy-3),var(--navy)); color:#fdf8ee;
+.card-acts{display:grid; gap:7px; margin-top:8px}
+.buy-now{
+  border:0;
+  background:linear-gradient(135deg,var(--gold-2),var(--gold));
+  color:var(--gold-ink);
   border-radius:12px; padding:10px; cursor:pointer; font-weight:800; font-size:14px;
-  margin-top:8px; box-shadow:var(--sh-sm);
-  transform:translateZ(20px);
+  box-shadow:0 8px 18px rgba(201,151,46,.28);
+  transform:translateZ(22px);
   transition:transform .2s ease, box-shadow .2s ease;
 }
-.add:hover{
-  transform:translateZ(28px) translateY(-2px);
-  box-shadow:var(--sh-md);
+.buy-now:hover{
+  transform:translateZ(30px) translateY(-2px);
+  box-shadow:0 12px 24px rgba(201,151,46,.36);
 }
+.add{
+  border:1px solid var(--line);
+  background:linear-gradient(135deg,var(--navy-3),var(--navy));
+  color:#fdf8ee;
+  border-radius:12px; padding:8px; cursor:pointer; font-weight:700; font-size:13px;
+  box-shadow:var(--sh-sm);
+  transform:translateZ(18px);
+  transition:transform .2s ease, box-shadow .2s ease;
+}
+.add:hover{transform:translateZ(24px) translateY(-1px)}
 @media (hover:none){
   .card:hover{transform:none}
   .card:hover .thumb img{transform:none}
@@ -380,6 +414,7 @@ const WHATSAPP = "201064305933";
 const FREE_OVER = 1000, MAX_QTY = 20;
 const CART_KEY = "demo_store_cart_v2";
 const CUST_KEY = "demo_store_customer_v1";
+const FAV_KEY = "demo_store_favorites_v1";
 
 function productImage(p){
   if(!p || typeof window.findProductImage !== "function") return "";
@@ -390,7 +425,9 @@ const T = {
   ar:{
     title:"طلبات",logo:"🛍️ طلبات",tagline:"اطلب دلوقتي وادفع لما توصلك",ph:"ابحث عن منتج",cartBtn:"مشترياتك",
     h1:"منتجات مميزة بأسعار مناسبة",hp:"اطلب دلوقتي وادفع عند الاستلام. شحن مجاني فوق 1000 ج.م",shop:"تسوق الآن",
-    f1:"🚚 شحن سريع",f2:"💵 الدفع عند الاستلام",f3:"↩️ استرجاع خلال 14 يوم",all:"الكل",buy:"أضف للسلة",off:d=>d+"% خصم",none:"مفيش منتجات مطابقة. جرّب كلمة تانية.",
+    f1:"🚚 شحن سريع",f2:"💵 الدفع عند الاستلام",f3:"↩️ استرجاع خلال 14 يوم",all:"الكل",favTab:"❤️ المفضلة",
+    buyNow:"اطلب الآن",buy:"أضف للسلة",saveFav:"حفظ في المفضلة",remFav:"إزالة من المفضلة",
+    off:d=>d+"% خصم",none:"مفيش منتجات مطابقة. جرّب كلمة تانية.",
     dtitle:"إتمام الطلب",empty:"اختار منتج من القائمة.",sub:"المنتجات",ship:"الشحن",free:"مجاني",left:n=>"باقي "+n+" ج.م للشحن المجاني",total:"الإجمالي",cur:"ج.م",
     lname:"الاسم",lphone:"رقم الموبايل (مثال 01012345678)",laddr:"العنوان بالتفصيل",lgov:"المحافظة",
     send:"تأكيد الطلب (الدفع عند الاستلام)",wa:"إرسال الطلب عبر واتساب",
@@ -411,7 +448,9 @@ const T = {
   en:{
     title:"Talabat",logo:"🛍️ Talabat",tagline:"Order now, pay on delivery",ph:"Search products",cartBtn:"Cart",
     h1:"Great products at fair prices",hp:"Buy now and pay on delivery. Free shipping over 1,000 EGP.",shop:"Shop now",
-    f1:"🚚 Fast shipping",f2:"💵 Cash on delivery",f3:"↩️ 14-day returns",all:"All",buy:"Add to cart",off:d=>d+"% off",none:"No products match. Try another word.",
+    f1:"🚚 Fast shipping",f2:"💵 Cash on delivery",f3:"↩️ 14-day returns",all:"All",favTab:"❤️ Favorites",
+    buyNow:"Buy now",buy:"Add to cart",saveFav:"Save to favorites",remFav:"Remove from favorites",
+    off:d=>d+"% off",none:"No products match. Try another word.",
     dtitle:"Checkout",empty:"Pick a product from the list.",sub:"Items",ship:"Shipping",free:"Free",left:n=>n+" more for free shipping",total:"Total",cur:"EGP",
     lname:"Name",lphone:"Mobile number (e.g. 01012345678)",laddr:"Full address",lgov:"Governorate",
     send:"Place order (cash on delivery)",wa:"Send order on WhatsApp",
@@ -446,6 +485,24 @@ const t = k => {
   const v = T[lang][k];
   return typeof v === "function" ? v : v;
 };
+
+function loadFavs(){
+  try{
+    const raw = JSON.parse(localStorage.getItem(FAV_KEY) || "[]");
+    return new Set(Array.isArray(raw) ? raw.map(Number).filter(Boolean) : []);
+  }catch(e){ return new Set(); }
+}
+let favs = loadFavs();
+function saveFavs(){
+  try{ localStorage.setItem(FAV_KEY, JSON.stringify([...favs])); }catch(e){}
+}
+function toggleFav(id){
+  const numId = +id;
+  if(favs.has(numId)) favs.delete(numId);
+  else favs.add(numId);
+  saveFavs();
+  renderGrid();
+}
 
 function cartKey(id, size, color){ return id + "|" + (size||"") + "|" + (color||""); }
 
@@ -503,9 +560,9 @@ function setLang(l){
 }
 
 function renderChips(){
-  const cats = ["all", ...new Set(PRODUCTS.map(p=>p.c))];
+  const cats = ["all", "favs", ...new Set(PRODUCTS.map(p=>p.c))];
   $("chips").innerHTML = cats.map(c=>{
-    const label = c === "all" ? t("all") : catLabel(c);
+    const label = c === "all" ? t("all") : (c === "favs" ? `${t("favTab")} (${favs.size})` : catLabel(c));
     return `<button class="chip${c===activeCat?" on":""}" data-c="${c}" type="button">${label}</button>`;
   }).join("");
   $("chips").querySelectorAll(".chip").forEach(b=>b.onclick=()=>{
@@ -524,10 +581,32 @@ function parseOpts(p){
   };
 }
 
+function addProductToCart(card, id, goCheckout){
+  const p = PRODUCTS.find(x=>x.id===id);
+  if(!p) return false;
+  const opts = parseOpts(p);
+  const sizeEl = card ? card.querySelector(".opt-size") : null;
+  const colorEl = card ? card.querySelector(".opt-color") : null;
+  const size = sizeEl ? sizeEl.value : (opts.sizes.length === 1 ? opts.sizes[0] : "");
+  const color = colorEl ? colorEl.value : (opts.colors.length === 1 ? opts.colors[0] : "");
+  if(opts.sizes.length && !size){ alert(t("pickOpts")); return false; }
+  if(opts.colors.length && !color){ alert(t("pickOpts")); return false; }
+  const key = cartKey(id, size, color);
+  const cur = cart[key] ? cart[key].qty : 0;
+  if(cur >= MAX_QTY){ setMsg(t("maxQty"), "err"); if(goCheckout) openCart(); return false; }
+  if(p.stock != null && cur + 1 > p.stock){ setMsg(t("oos"), "err"); if(goCheckout) openCart(); return false; }
+  cart[key] = {id, qty: cur+1, size, color};
+  saveCart();
+  updateCartBtn();
+  if(goCheckout) openCart();
+  return true;
+}
+
 function renderGrid(){
   const q = term.toLowerCase();
   const list = PRODUCTS.filter(p=>{
-    if(activeCat !== "all" && p.c !== activeCat) return false;
+    if(activeCat === "favs" && !favs.has(+p.id)) return false;
+    if(activeCat !== "all" && activeCat !== "favs" && p.c !== activeCat) return false;
     if(!q) return true;
     return (p.ar||"").toLowerCase().includes(q) || (p.en||"").toLowerCase().includes(q);
   });
@@ -540,10 +619,12 @@ function renderGrid(){
     const opts = parseOpts(p);
     const hasOpts = opts.sizes.length || opts.colors.length;
     const pname = lang==="ar"?p.ar:p.en;
+    const isFav = favs.has(+p.id);
     return `<article class="card" data-id="${p.id}">
-      <div class="thumb" style="background:${p.bg||"#e8e1d8"}">
+      <div class="thumb" style="background:${p.bg||"#e8e1d8"}" title="${t("buyNow")}">
         ${img?`<img src="${img}" alt="${pname || ""}" loading="lazy">`:`<span class="emoji">${p.e||"🛍️"}</span>`}
         ${p.d?`<span class="badge">${t("off")(p.d)}</span>`:""}
+        <button class="fav-btn${isFav?" on":""}" type="button" aria-label="${isFav?t("remFav"):t("saveFav")}" title="${isFav?t("remFav"):t("saveFav")}">${isFav?"❤️":"🤍"}</button>
       </div>
       <div class="body">
         <div class="name">${pname}</div>
@@ -553,31 +634,42 @@ function renderGrid(){
           ${opts.sizes.length?`<select class="opt-size f" style="padding:6px;font-size:12px;min-width:70px"><option value="">${t("size")}</option>${opts.sizes.map(s=>`<option value="${s}">${s}</option>`).join("")}</select>`:""}
           ${opts.colors.length?`<select class="opt-color f" style="padding:6px;font-size:12px;min-width:70px"><option value="">${t("color")}</option>${opts.colors.map(c=>`<option value="${c}">${c}</option>`).join("")}</select>`:""}
         </div>`:""}
-        <button class="add" type="button">${t("buy")}</button>
+        <div class="card-acts">
+          <button class="buy-now" type="button">${t("buyNow")}</button>
+          <button class="add" type="button">${t("buy")}</button>
+        </div>
       </div>
     </article>`;
   }).join("");
 
   $("grid").querySelectorAll(".card").forEach(card=>{
-    card.querySelector(".add").onclick = ()=>{
-      const id = +card.dataset.id;
-      const p = PRODUCTS.find(x=>x.id===id);
-      if(!p) return;
-      const opts = parseOpts(p);
-      const sizeEl = card.querySelector(".opt-size");
-      const colorEl = card.querySelector(".opt-color");
-      const size = sizeEl ? sizeEl.value : "";
-      const color = colorEl ? colorEl.value : "";
-      if(opts.sizes.length && !size){ alert(t("pickOpts")); return; }
-      if(opts.colors.length && !color){ alert(t("pickOpts")); return; }
-      const key = cartKey(id, size, color);
-      const cur = cart[key] ? cart[key].qty : 0;
-      if(cur >= MAX_QTY){ setMsg(t("maxQty"), "err"); return; }
-      if(p.stock != null && cur + 1 > p.stock){ setMsg(t("oos"), "err"); return; }
-      cart[key] = {id, qty: cur+1, size, color};
-      saveCart();
-      updateCartBtn();
-    };
+    const id = +card.dataset.id;
+    const favBtn = card.querySelector(".fav-btn");
+    if(favBtn){
+      favBtn.onclick = e => {
+        e.stopPropagation();
+        toggleFav(id);
+        renderChips();
+      };
+    }
+    const thumb = card.querySelector(".thumb");
+    if(thumb){
+      thumb.onclick = () => addProductToCart(card, id, true);
+    }
+    const buyNowBtn = card.querySelector(".buy-now");
+    if(buyNowBtn){
+      buyNowBtn.onclick = e => {
+        e.stopPropagation();
+        addProductToCart(card, id, true);
+      };
+    }
+    const addBtn = card.querySelector(".add");
+    if(addBtn){
+      addBtn.onclick = e => {
+        e.stopPropagation();
+        addProductToCart(card, id, false);
+      };
+    }
   });
 }
 
