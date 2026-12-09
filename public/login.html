@@ -252,7 +252,7 @@
     #id {
       direction: ltr;
       text-align: center;
-      letter-spacing: 4px;
+      letter-spacing: 3px;
       font-weight: 700;
     }
 
@@ -363,7 +363,7 @@
     <p class="sub" style="margin:0 0 6px;color:var(--gold);font-weight:700">اطلب دلوقتي وادفع لما توصلك</p>
 
     <p class="sub" id="sub">
-      ادخل الـ ID وكلمة المرور
+      ادخل رقم الموبايل وكلمة المرور
     </p>
 
     <div class="tabs" role="group" aria-label="نوع الحساب">
@@ -390,15 +390,15 @@
 
       <div class="field">
 
-        <label for="id">رقم الموبايل أو الـ ID</label>
+        <label for="id">ادخل رقم الموبايل</label>
 
         <input
           id="id"
           name="id"
-          type="text"
+          type="tel"
           inputmode="tel"
           maxlength="11"
-          minlength="7"
+          minlength="11"
           autocomplete="username"
           placeholder="01012345678"
           required>
@@ -469,10 +469,10 @@
 const $ = id => document.getElementById(id);
 
 const ERR = {
-  INVALID_ID: "الـ ID لازم يكون رقم الموبايل بالظبط.",
+  INVALID_ID: "اكتب رقم موبايل مصري صحيح (010 / 011 / 012 / 015).",
   WEAK_PASSWORD: "كلمة المرور لازم تكون 6 حروف على الأقل.",
-  ID_TAKEN: "الـ ID ده مستخدم قبل كده. اختار رقم تاني.",
-  BAD_CREDENTIALS: "الـ ID أو كلمة المرور غير صحيحة.",
+  ID_TAKEN: "رقم الموبايل ده مسجل قبل كده.",
+  BAD_CREDENTIALS: "رقم الموبايل أو كلمة المرور غير صحيحة.",
   RATE_LIMIT: "محاولات كتير. حاول بعد 10 دقايق.",
   BAD_REQUEST: "بيانات غير صالحة.",
   SERVER_ERROR: "حصلت مشكلة في السيرفر. حاول تاني."
@@ -480,11 +480,11 @@ const ERR = {
 
 const ARABIC_DIGITS = "٠١٢٣٤٥٦٧٨٩";
 const PERSIAN_DIGITS = "۰۱۲۳۴۵۶۷۸۹";
+const PHONE_RE = /^01[0125]\d{8}$/;
 
 let mode = "login";
 let isSubmitting = false;
 
-// Convert Arabic and Persian digits to English.
 function toEn(value) {
   return String(value)
     .replace(/[٠-٩۰-۹]/g, digit => {
@@ -497,14 +497,11 @@ function toEn(value) {
     .trim();
 }
 
-// Show an error message safely.
 function showMessage(message) {
   $("msg").textContent = message;
 }
 
-// Switch between login and registration.
 function setMode(newMode) {
-
   if (isSubmitting) return;
 
   mode = newMode;
@@ -514,36 +511,23 @@ function setMode(newMode) {
   $("tLogin").classList.toggle("on", !isRegister);
   $("tReg").classList.toggle("on", isRegister);
 
-  $("tLogin").setAttribute(
-    "aria-pressed",
-    String(!isRegister)
-  );
-
-  $("tReg").setAttribute(
-    "aria-pressed",
-    String(isRegister)
-  );
+  $("tLogin").setAttribute("aria-pressed", String(!isRegister));
+  $("tReg").setAttribute("aria-pressed", String(isRegister));
 
   $("regOnly").hidden = !isRegister;
 
-  $("pw").autocomplete = isRegister
-    ? "new-password"
-    : "current-password";
-
+  $("pw").autocomplete = isRegister ? "new-password" : "current-password";
   $("pw2").required = isRegister;
 
-  $("go").textContent = isRegister
-    ? "إنشاء الحساب"
-    : "دخول";
+  $("go").textContent = isRegister ? "إنشاء الحساب" : "دخول";
 
   $("sub").textContent = isRegister
-    ? "اختار ID من رقم الموبايل وكلمة مرور"
-    : "ادخل الـ ID وكلمة المرور";
+    ? "سجّل برقم الموبايل وكلمة مرور"
+    : "ادخل رقم الموبايل وكلمة المرور";
 
   showMessage("");
 }
 
-// Tab events.
 $("tLogin").addEventListener("click", () => {
   setMode("login");
 });
@@ -552,23 +536,17 @@ $("tReg").addEventListener("click", () => {
   setMode("register");
 });
 
-// ID input validation.
 $("id").addEventListener("input", event => {
-
   const input = event.target;
 
   input.value = toEn(input.value)
     .replace(/\D/g, "")
     .slice(0, 11);
-
 });
 
-// Main authentication handler.
 async function submit(event) {
-
   event.preventDefault();
 
-  // Prevent duplicate requests.
   if (isSubmitting) return;
 
   const id = toEn($("id").value);
@@ -576,16 +554,13 @@ async function submit(event) {
 
   showMessage("");
 
-  // Validate ID.
-  if (!/^(01[0125]\d{8}|\d{7})$/.test(id)) {
+  if (!PHONE_RE.test(id)) {
     showMessage(ERR.INVALID_ID);
     $("id").focus();
     return;
   }
 
-  // Validate registration.
   if (mode === "register") {
-
     if (password.length < 6) {
       showMessage(ERR.WEAK_PASSWORD);
       $("pw").focus();
@@ -597,44 +572,32 @@ async function submit(event) {
       $("pw2").focus();
       return;
     }
-
   } else if (!password) {
-
     showMessage(ERR.BAD_CREDENTIALS);
     $("pw").focus();
     return;
-
   }
 
   isSubmitting = true;
 
   const button = $("go");
-
   button.disabled = true;
-
   button.textContent = mode === "login"
     ? "جاري تسجيل الدخول..."
     : "جاري إنشاء الحساب...";
 
   try {
-
-    // Original API endpoint preserved.
     const response = await fetch("/api/" + mode, {
-
       method: "POST",
-
       headers: {
         "Content-Type": "application/json"
       },
-
       body: JSON.stringify({
         id,
         password
       })
-
     });
 
-    // Safely parse server response.
     let data;
 
     try {
@@ -644,69 +607,42 @@ async function submit(event) {
     }
 
     if (data && data.ok) {
-
-      // Original redirect preserved.
       window.location.assign("/");
-
       return;
     }
 
     const error = data?.error;
-
-    showMessage(
-      ERR[error] || ERR.SERVER_ERROR
-    );
-
+    showMessage(ERR[error] || ERR.SERVER_ERROR);
   } catch (error) {
-
     showMessage(ERR.SERVER_ERROR);
-
   } finally {
-
     isSubmitting = false;
-
     button.disabled = false;
-
     button.textContent = mode === "login"
       ? "دخول"
       : "إنشاء الحساب";
-
   }
-
 }
 
-// Form submission supports button and Enter.
 $("authForm").addEventListener("submit", submit);
 
-// Check existing session.
 async function checkSession() {
-
   try {
-
-    // Original session endpoint preserved.
     const response = await fetch("/api/me", {
       method: "GET",
       cache: "no-store"
     });
 
     if (response.ok) {
-
-      // Original redirect preserved.
       window.location.replace("/");
-
     }
-
   } catch {
     // Keep the login page available if the server is unreachable.
   }
-
 }
 
-// Initialize page.
 setMode("login");
-
 checkSession();
-
 </script>
 
 </body>
