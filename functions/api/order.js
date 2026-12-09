@@ -200,8 +200,8 @@ export async function onRequestPost({ request, env }) {
     }
 
     return json({ ok: true, id: orderId, total, shipping }, 200);
-  } catch (e) {
+ } catch (e) {
     console.error("Order POST error:", e && e.message ? e.message : e);
-    return json({ ok: false, error: "SERVER_ERROR" }, 500);
+    return json({ ok: false, error: (e && e.message) ? e.message : String(e) }, 500);
   }
 }
