@@ -58,7 +58,7 @@ body{
   padding-bottom:var(--safe-bottom);
 }
 h1,.serif{font-family:"Playfair Display",Tajawal,serif}
-button,input,textarea{font:inherit; color:inherit}
+button,input,textarea,select{font:inherit; color:inherit}
 header{
   position:sticky; top:0; z-index:5;
   background:color-mix(in srgb, var(--bg) 86%, transparent);
@@ -164,68 +164,50 @@ header{
 }
 .chip.on{background:linear-gradient(135deg,var(--gold-2),var(--gold)); color:var(--gold-ink); border-color:var(--gold); box-shadow:0 8px 18px rgba(201,151,46,.3)}
 .grid{
-  display:grid; grid-template-columns:repeat(auto-fill,minmax(168px,1fr));
+  display:grid; grid-template-columns:repeat(auto-fill,minmax(175px,1fr));
   gap:16px; padding:6px 16px 50px; max-width:1180px; margin:auto;
 }
-.p{
+
+/* كروت المنتجات والصور */
+.card{
   background:var(--card); border:1px solid var(--line);
   border-radius:var(--r-lg); overflow:hidden; display:flex; flex-direction:column;
   box-shadow:var(--sh-sm); transition:box-shadow .25s ease, transform .25s ease;
   will-change:transform;
 }
-.p:hover{box-shadow:var(--sh-lg)}
-.pic{
-  position:relative; height:200px; background-size:cover; background-position:center;
-  background-color:var(--card-2); overflow:hidden;
-  transition:background-size .45s cubic-bezier(.2,.8,.2,1);
+.card:hover{box-shadow:var(--sh-lg); transform:translateY(-3px)}
+.thumb{
+  position:relative; height:175px; width:100%;
+  display:flex; align-items:center; justify-content:center;
+  overflow:hidden; background-color:var(--card-2);
 }
-.p:hover .pic{ background-size:116%; }
-.pic::after{
-  content:""; position:absolute; inset:0;
-  background:linear-gradient(180deg, transparent 70%, rgba(10,12,18,.18) 100%);
+.thumb img{
+  width:100%; height:100%; object-fit:cover; object-position:center;
+  display:block; transition:transform .35s ease;
 }
-.pic::before{
-  content:""; position:absolute; inset:-40% -10%; z-index:1;
-  background:linear-gradient(115deg, transparent 40%, rgba(255,255,255,.28) 50%, transparent 60%);
-  transform:translateX(-120%); transition:transform .7s ease;
-  pointer-events:none;
+.card:hover .thumb img{transform:scale(1.06)}
+.thumb .emoji{
+  font-size:52px; line-height:1.15; display:grid; place-items:center;
+  padding:8px; user-select:none;
 }
-.p:hover .pic::before{ transform:translateX(60%); }
-.pic.noimg{ background:linear-gradient(135deg, var(--tint,#e8e1d8), color-mix(in srgb, var(--tint,#e8e1d8) 55%, #fff)); }
-.pic.noimg::after{ background:none; }
-.pic.noimg .big-e{ position:absolute; inset:0; display:grid; place-items:center; font-size:64px; z-index:1; }
 .badge{
   position:absolute; top:10px; inset-inline-start:10px; z-index:2;
   background:linear-gradient(135deg,var(--gold-2),var(--gold)); color:var(--gold-ink);
   font-size:11px; font-weight:800; padding:3px 10px; border-radius:999px;
   box-shadow:0 4px 12px rgba(0,0,0,.25);
 }
-.emoji-badge{
-  position:absolute; bottom:-16px; inset-inline-end:12px; z-index:2;
-  width:46px; height:46px; border-radius:50%;
-  background:var(--card); display:grid; place-items:center; font-size:22px;
-  box-shadow:0 10px 20px rgba(0,0,0,.3), 0 0 0 4px var(--card);
-  animation:floaty 3s ease-in-out infinite;
-}
-@keyframes floaty{
-  0%,100%{ transform:translateY(0); }
-  50%{ transform:translateY(-4px); }
-}
-@media (prefers-reduced-motion: reduce){
-  .emoji-badge{ animation:none; }
-}
-.pb{padding:22px 13px 14px; display:flex; flex-direction:column; gap:4px; flex:1}
-.pn{font-weight:700; font-size:15px}
-.pc{color:var(--mute); font-size:12px}
-.pr{font-weight:800; color:var(--gold); margin-top:auto; font-size:16px}
-@media(prefers-color-scheme:dark){.pr{color:var(--gold-2)}}
-.old{color:var(--mute); text-decoration:line-through; font-size:12px; margin-inline-start:6px; font-weight:400}
-.buy{
+.body{padding:14px 13px; display:flex; flex-direction:column; gap:5px; flex:1}
+.name{font-weight:700; font-size:15px; line-height:1.35}
+.price{font-weight:800; color:var(--gold); font-size:16px; margin-top:auto}
+@media(prefers-color-scheme:dark){.price{color:var(--gold-2)}}
+.mut{color:var(--mute)}
+.add{
   border:0; background:linear-gradient(135deg,var(--navy-3),var(--navy)); color:#fdf8ee;
   border-radius:12px; padding:10px; cursor:pointer; font-weight:800; font-size:14px;
   margin-top:8px; box-shadow:var(--sh-sm); transition:transform .15s ease, box-shadow .15s ease;
 }
-.buy:hover{transform:translateY(-2px); box-shadow:var(--sh-md)}
+.add:hover{transform:translateY(-2px); box-shadow:var(--sh-md)}
+
 .empty{grid-column:1/-1; text-align:center; color:var(--mute); padding:50px 16px; font-size:15px}
 .shade{
   position:fixed; inset:0; background:rgba(8,10,16,.55); display:none; z-index:9;
@@ -255,19 +237,20 @@ html[dir] .drawer.on{transform:none; visibility:visible}
   display:flex; gap:12px; align-items:center;
   padding:12px 0; border-bottom:1px solid var(--line);
 }
-.row .e{font-size:30px; flex-shrink:0; width:46px; height:46px; display:grid; place-items:center; background:var(--card-2); border-radius:12px}
-.row .t{flex:1; min-width:0}
-.q{display:flex; align-items:center; gap:8px}
-.q button{
+.row .e{font-size:28px; line-height:1.1; flex-shrink:0; width:46px; height:46px; display:grid; place-items:center; background:var(--card-2); border-radius:12px}
+.row .info{flex:1; min-width:0}
+.row .n{font-weight:700; font-size:14px}
+.row .pc{color:var(--mute); font-size:13px}
+.qty{display:flex; align-items:center; gap:8px}
+.qty button{
   width:34px; height:34px; border-radius:10px;
   border:1px solid var(--line); background:var(--card); cursor:pointer;
   font-size:17px; display:grid; place-items:center; box-shadow:var(--sh-sm);
 }
 .sum{margin:14px 0; font-size:15px}
-.sum div{display:flex; justify-content:space-between; padding:3px 0}
-.tot{font-weight:800; font-size:18px; border-top:1px solid var(--line); padding-top:10px; margin-top:6px; color:var(--gold)}
-@media(prefers-color-scheme:dark){.tot{color:var(--gold-2)}}
-.free{color:var(--mute); font-size:13px; margin-top:4px}
+.sum .srow{display:flex; justify-content:space-between; padding:3px 0}
+.sum .total{font-weight:800; font-size:18px; border-top:1px solid var(--line); padding-top:10px; margin-top:6px; color:var(--gold)}
+@media(prefers-color-scheme:dark){.sum .total{color:var(--gold-2)}}
 label{display:block; font-size:13px; margin:11px 0 4px; color:var(--mute); font-weight:700}
 .f{
   width:100%; padding:13px; border:1px solid var(--line);
@@ -295,6 +278,7 @@ label{display:block; font-size:13px; margin:11px 0 4px; color:var(--mute); font-
   .feat{grid-template-columns:1fr; gap:6px}
   .feat div{padding:10px}
   .grid{grid-template-columns:repeat(2,1fr); gap:12px}
+  .thumb{height:145px}
 }
 </style>
 </head>
@@ -381,8 +365,8 @@ const CART_KEY = "demo_store_cart_v2";
 const CUST_KEY = "demo_store_customer_v1";
 
 function productImage(p){
-  if(typeof window.findProductImage !== "function") return "";
-  return window.findProductImage(p) || "";
+  if(!p || typeof window.findProductImage !== "function") return "";
+  return window.findProductImage(p.en, p.ar, p.img) || "";
 }
 
 const T = {
@@ -539,13 +523,14 @@ function renderGrid(){
     const img = productImage(p);
     const opts = parseOpts(p);
     const hasOpts = opts.sizes.length || opts.colors.length;
+    const pname = lang==="ar"?p.ar:p.en;
     return `<article class="card" data-id="${p.id}">
       <div class="thumb" style="background:${p.bg||"#e8e1d8"}">
-        ${img?`<img src="${img}" alt="" loading="lazy">`:`<span class="emoji">${p.e||"🛍️"}</span>`}
+        ${img?`<img src="${img}" alt="${pname || ""}" loading="lazy">`:`<span class="emoji">${p.e||"🛍️"}</span>`}
         ${p.d?`<span class="badge">${t("off")(p.d)}</span>`:""}
       </div>
       <div class="body">
-        <div class="name">${lang==="ar"?p.ar:p.en}</div>
+        <div class="name">${pname}</div>
         <div class="price">${money(p.p)}</div>
         ${p.stock!=null && p.stock<=5?`<div class="mut" style="font-size:12px">${t("stock")(p.stock)}</div>`:""}
         ${hasOpts?`<div class="opts" style="margin:6px 0;display:flex;flex-wrap:wrap;gap:6px">
@@ -808,7 +793,6 @@ async function boot(){
   setLang(lang);
   loadCustomer();
 
-  // جلسة اختيارية — مفيش تحويل إجباري
   fetch("/api/me", {cache:"no-store"})
     .then(r => { if(!r.ok) throw 0; return r.json(); })
     .then(u => {
@@ -843,3 +827,4 @@ boot();
 </script>
 </body>
 </html>
+```[cite: 10]
