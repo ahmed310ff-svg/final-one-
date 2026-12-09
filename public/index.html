@@ -168,7 +168,6 @@ header{
   gap:16px; padding:6px 16px 50px; max-width:1180px; margin:auto;
 }
 
-/* كروت المنتجات والصور */
 .card{
   background:var(--card); border:1px solid var(--line);
   border-radius:var(--r-lg); overflow:hidden; display:flex; flex-direction:column;
@@ -430,7 +429,6 @@ const t = k => {
   return typeof v === "function" ? v : v;
 };
 
-// cart: key = id|size|color  -> {id, qty, size, color}
 function cartKey(id, size, color){ return id + "|" + (size||"") + "|" + (color||""); }
 
 function loadCart(){
@@ -827,4 +825,3 @@ boot();
 </script>
 </body>
 </html>
-
