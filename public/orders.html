@@ -19,7 +19,7 @@
 body{margin:0;font-family:Tajawal,Tahoma,sans-serif;background:var(--bg);color:var(--ink);min-height:100vh;padding:16px}
 header{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:20px;flex-wrap:wrap}
 .logo{font-weight:800;font-size:20px}
-a.btn,button.btn{display:inline-block;text-decoration:none;border:0;background:var(--navy);color:#fdf8ee;padding:10px 16px;border-radius:999px;font-weight:700;cursor:pointer;font:inherit}
+a.btn,button.btn{display:inline-block;text-decoration:none;border:0;background:var(--navy);color:#fdf8ee;padding:10px 16px;border-radius:999px;font-weight:700;cursor:pointer;font:inherit;font-size:13px}
 .btn.brand{background:linear-gradient(135deg,var(--gold-2),var(--gold));color:var(--gold-ink)}
 .order{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:16px;margin-bottom:14px;box-shadow:0 2px 10px rgba(14,27,51,.06)}
 .order .top{display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap;margin-bottom:10px}
@@ -34,32 +34,51 @@ a.btn,button.btn{display:inline-block;text-decoration:none;border:0;background:v
 .item{display:flex;justify-content:space-between;gap:8px;padding:4px 0;font-size:14px}
 .total{font-weight:800;margin-top:8px}
 .empty{text-align:center;padding:48px 16px;color:var(--mute)}
-h1{font-size:22px;margin:0}
+h1{font-size:22px;margin:0 0 16px}
+.timeline{display:flex;gap:4px;margin:12px 0 4px;flex-wrap:wrap}
+.tl-step{flex:1;min-width:60px;text-align:center;font-size:11px;font-weight:700;color:var(--mute)}
+.tl-step .bar{height:6px;border-radius:99px;background:var(--line);margin-bottom:6px}
+.tl-step.on .bar{background:var(--gold)}
+.tl-step.done .bar{background:var(--ok)}
+.tl-step.on,.tl-step.done{color:var(--ink)}
 </style>
 </head>
 <body>
 <header>
   <div class="logo">🛍️ طلباتي</div>
-  <div style="display:flex;gap:8px">
+  <div style="display:flex;gap:8px;flex-wrap:wrap">
     <a class="btn" href="/">المتجر</a>
+    <a class="btn" href="/track.html">تتبع طلب</a>
     <button class="btn" id="logout" type="button">خروج</button>
   </div>
 </header>
-<h1 style="margin-bottom:16px">متابعة الطلبات</h1>
+<h1>متابعة الطلبات</h1>
 <div id="list"><div class="empty">جاري التحميل...</div></div>
 <script>
 const STATUS = {
-  pending: {ar:"قيد المراجعة", en:"Pending"},
-  confirmed: {ar:"تم التأكيد", en:"Confirmed"},
-  processing: {ar:"قيد التجهيز", en:"Processing"},
-  shipped: {ar:"تم الشحن", en:"Shipped"},
-  delivered: {ar:"تم التسليم", en:"Delivered"},
-  cancelled: {ar:"ملغي", en:"Cancelled"}
+  pending: {ar:"قيد المراجعة", order:0},
+  confirmed: {ar:"تم التأكيد", order:1},
+  processing: {ar:"قيد التجهيز", order:2},
+  shipped: {ar:"تم الشحن", order:3},
+  delivered: {ar:"تم التسليم", order:4},
+  cancelled: {ar:"ملغي", order:-1}
 };
+const STEPS = ["pending","confirmed","processing","shipped","delivered"];
 const money = n => Number(n).toLocaleString("ar-EG") + " ج.م";
 const fmtDate = ts => {
   try { return new Date(ts).toLocaleString("ar-EG"); } catch(e){ return ""; }
 };
+
+function timelineHtml(status){
+  const st = STATUS[status] || {order:0};
+  if(status === "cancelled") return `<div class="mut">الطلب ملغي</div>`;
+  return `<div class="timeline">${STEPS.map((k,i)=>{
+    let cls = "tl-step";
+    if(i < st.order) cls += " done";
+    else if(i === st.order) cls += " on";
+    return `<div class="${cls}"><div class="bar"></div>${STATUS[k].ar}</div>`;
+  }).join("")}</div>`;
+}
 
 async function load(){
   const box = document.getElementById("list");
@@ -84,10 +103,14 @@ async function load(){
           <div><strong>#${o.id}</strong> <span class="mut">${fmtDate(o.created_at)}</span></div>
           <span class="badge ${o.status}">${st.ar}</span>
         </div>
+        ${timelineHtml(o.status)}
         <div class="mut">${o.governorate||""} — ${o.address||""}</div>
         <div class="items">${items}</div>
         <div class="mut">شحن: ${o.shipping?money(o.shipping):"مجاني"}</div>
         <div class="total">الإجمالي: ${money(o.total)}</div>
+        <div style="margin-top:10px">
+          <a class="btn" href="/track.html?id=${o.id}" style="font-size:12px;padding:8px 12px">تتبع</a>
+        </div>
       </article>`;
     }).join("");
   }catch(e){

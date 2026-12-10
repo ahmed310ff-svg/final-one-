@@ -15,7 +15,7 @@ export async function onRequestGet({ env }) {
        FROM order_items oi JOIN orders o ON o.id = oi.order_id
        WHERE o.status != 'cancelled'
        GROUP BY oi.product_id, oi.name
-       ORDER BY qty DESC LIMIT 5`
+       ORDER BY qty DESC LIMIT 8`
     ).all();
 
     const usersCount = await env.DB.prepare("SELECT COUNT(*) AS n FROM users").first();
@@ -26,6 +26,20 @@ export async function onRequestGet({ env }) {
       "SELECT COUNT(*) AS n, COALESCE(SUM(total),0) AS revenue FROM orders WHERE created_at > ? AND status != 'cancelled'"
     ).bind(since).first();
 
+    // daily revenue last 14 days
+    const since14 = Date.now() - 14 * 24 * 60 * 60 * 1000;
+    const { results: daily } = await env.DB.prepare(
+      `SELECT date(created_at/1000, 'unixepoch') AS day,
+              COUNT(*) AS orders, COALESCE(SUM(total),0) AS revenue
+       FROM orders
+       WHERE created_at > ? AND status != 'cancelled'
+       GROUP BY day ORDER BY day ASC`
+    ).bind(since14).all();
+
+    const lowStock = await env.DB.prepare(
+      "SELECT id, name_ar, stock FROM products WHERE active = 1 AND stock <= 5 ORDER BY stock ASC LIMIT 10"
+    ).all();
+
     return json({
       ok: true,
       orders_count: totals.orders_count,
@@ -35,7 +49,9 @@ export async function onRequestGet({ env }) {
       users_count: usersCount.n,
       products_count: productsCount.n,
       last30_orders: last30.n,
-      last30_revenue: last30.revenue
+      last30_revenue: last30.revenue,
+      daily: daily || [],
+      low_stock: lowStock.results || []
     });
   } catch (e) {
     return json({ ok: false, error: "SERVER_ERROR" }, 500);

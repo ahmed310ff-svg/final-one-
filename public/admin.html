@@ -137,6 +137,14 @@ select.st{border:1px solid var(--line);border-radius:10px;padding:6px 10px;backg
         <h2>الطلبات حسب الحالة</h2>
         <table id="statusTable"><thead><tr><th>الحالة</th><th>عدد الطلبات</th></tr></thead><tbody></tbody></table>
       </div>
+      <div class="panel">
+        <h2>إيراد آخر 14 يوم</h2>
+        <div id="dailyChart" style="display:flex;align-items:flex-end;gap:6px;height:140px;padding:10px 0"></div>
+      </div>
+      <div class="panel">
+        <h2>مخزون منخفض (≤ 5)</h2>
+        <table id="lowStockTable"><thead><tr><th>المنتج</th><th>المخزون</th></tr></thead><tbody></tbody></table>
+      </div>
     </section>
 
     <!-- الطلبات -->
@@ -181,6 +189,16 @@ select.st{border:1px solid var(--line);border-radius:10px;padding:6px 10px;backg
             <div><label>المخزون</label><input id="pf-stock" type="number" min="0" value="100"></div>
             <div style="grid-column:1/-1"><label>المقاسات (مفصولة بفاصلة، مثال: S,M,L,XL)</label><input id="pf-sizes" placeholder="S,M,L,XL أو فاضي لو مفيش"></div>
             <div style="grid-column:1/-1"><label>الألوان (مفصولة بفاصلة)</label><input id="pf-colors" placeholder="أبيض,أسود أو فاضي"></div>
+            <div style="grid-column:1/-1"><label>رابط الصورة الرئيسية</label><input id="pf-img" placeholder="https://..."></div>
+            <div style="grid-column:1/-1"><label>صور إضافية (روابط مفصولة بفاصلة)</label><input id="pf-images" placeholder="https://..., https://..."></div>
+            <div style="grid-column:1/-1"><label>الوصف عربي</label><textarea id="pf-desc-ar" rows="2" style="width:100%;padding:10px;border:1px solid var(--line);border-radius:10px;background:var(--bg)"></textarea></div>
+            <div style="grid-column:1/-1"><label>Description EN</label><textarea id="pf-desc-en" rows="2" style="width:100%;padding:10px;border:1px solid var(--line);border-radius:10px;background:var(--bg)"></textarea></div>
+            <div style="grid-column:1/-1">
+              <label>رفع صورة إلى R2 (اختياري)</label>
+              <input type="file" id="pf-file" accept="image/jpeg,image/png,image/webp,image/gif">
+              <button class="btn ghost" id="pf-upload" type="button" style="margin-top:8px">رفع الصورة</button>
+              <span class="mut" id="pf-upload-msg"></span>
+            </div>
           </div>
           <div class="toolbar" style="margin-top:10px">
             <button class="btn brand" id="saveProductBtn" type="button">حفظ</button>
@@ -247,6 +265,30 @@ async function loadOverview(){
   $("statusTable").querySelector("tbody").innerHTML = (data.by_status || []).map(s =>
     "<tr><td><span class='badge st-"+esc(s.status)+"'>"+esc(STATUS_LABEL[s.status]||s.status)+"</span></td><td>"+s.n+"</td></tr>"
   ).join("") || '<tr><td colspan="2" class="empty">لسه مفيش طلبات</td></tr>';
+
+  // daily chart
+  const daily = data.daily || [];
+  const chart = $("dailyChart");
+  if(chart){
+    if(!daily.length){ chart.innerHTML = '<div class="empty">لا بيانات بعد</div>'; }
+    else {
+      const maxR = Math.max(1, ...daily.map(d => +d.revenue || 0));
+      chart.innerHTML = daily.map(d => {
+        const h = Math.max(8, Math.round((+d.revenue||0) / maxR * 120));
+        const label = (d.day||"").slice(5);
+        return '<div style="flex:1;display:flex;flex-direction:column;align-items:center;justify-content:flex-end;min-width:28px">'+
+          '<div title="'+money(d.revenue)+' / '+d.orders+' طلب" style="width:100%;max-width:28px;height:'+h+'px;background:linear-gradient(180deg,var(--gold-2),var(--gold));border-radius:8px 8px 4px 4px"></div>'+
+          '<div style="font-size:10px;color:var(--mute);margin-top:4px">'+label+'</div></div>';
+      }).join("");
+    }
+  }
+  const lowBody = $("lowStockTable") && $("lowStockTable").querySelector("tbody");
+  if(lowBody){
+    const low = data.low_stock || [];
+    lowBody.innerHTML = low.length
+      ? low.map(p => "<tr><td>"+esc(p.name_ar)+"</td><td><strong style='color:var(--err)'>"+p.stock+"</strong></td></tr>").join("")
+      : '<tr><td colspan="2" class="empty">كل المنتجات مخزونها كويس</td></tr>';
+  }
 }
 
 // ---------- الطلبات ----------
@@ -314,6 +356,10 @@ function fillProductForm(p){
   $("pf-stock").value = p ? (p.stock != null ? p.stock : 100) : 100;
   $("pf-sizes").value = p && p.sizes ? (Array.isArray(p.sizes) ? p.sizes.join(",") : p.sizes) : "";
   $("pf-colors").value = p && p.colors ? (Array.isArray(p.colors) ? p.colors.join(",") : p.colors) : "";
+  if($("pf-img")) $("pf-img").value = p && p.image_url ? p.image_url : "";
+  if($("pf-images")) $("pf-images").value = p && p.images ? (Array.isArray(p.images) ? p.images.join(", ") : p.images) : "";
+  if($("pf-desc-ar")) $("pf-desc-ar").value = p && p.description_ar ? p.description_ar : "";
+  if($("pf-desc-en")) $("pf-desc-en").value = p && p.description_en ? p.description_en : "";
 }
 
 async function loadProducts(){
@@ -377,7 +423,11 @@ $("saveProductBtn").onclick = async () => {
     price: parseInt($("pf-price").value, 10),
     discount: parseInt($("pf-disc").value, 10) || 0,
     emoji: $("pf-emoji").value.trim() || "🛍️",
-    bg_color: $("pf-bg").value, stock: +$("pf-stock").value || 0, sizes: $("pf-sizes").value, colors: $("pf-colors").value
+    bg_color: $("pf-bg").value, stock: +$("pf-stock").value || 0, sizes: $("pf-sizes").value, colors: $("pf-colors").value,
+    image_url: $("pf-img") ? $("pf-img").value.trim() : "",
+    images: $("pf-images") ? $("pf-images").value.split(/[,\n]/).map(s=>s.trim()).filter(Boolean) : [],
+    description_ar: $("pf-desc-ar") ? $("pf-desc-ar").value.trim() : "",
+    description_en: $("pf-desc-en") ? $("pf-desc-en").value.trim() : ""
   };
   if(!body.name_ar || !body.name_en || !body.category || !body.price){
     $("productMsg").textContent = "لازم تملأ الاسم (عربي/إنجليزي) والفئة والسعر.";
@@ -495,6 +545,31 @@ $("logout").onclick = async () => {
   $("app").hidden = false;
   loadOverview();
 })();
+
+// R2 image upload
+if($("pf-upload")){
+  $("pf-upload").onclick = async () => {
+    const f = $("pf-file") && $("pf-file").files && $("pf-file").files[0];
+    const msg = $("pf-upload-msg");
+    if(!f){ if(msg) msg.textContent = "اختار ملف أولاً"; return; }
+    if(msg) msg.textContent = "جاري الرفع...";
+    try{
+      const fd = new FormData();
+      fd.append("file", f);
+      const r = await fetch("/api/admin/upload", {method:"POST", body: fd});
+      const data = await r.json();
+      if(data.ok && data.url){
+        if($("pf-img")) $("pf-img").value = data.url;
+        if(msg) msg.textContent = "تم الرفع ✓";
+      } else {
+        if(msg) msg.textContent = data.error === "R2_NOT_CONFIGURED" ? "R2 مش مضبوط (IMAGES binding)" : (data.error || "فشل الرفع");
+      }
+    }catch(e){ if(msg) msg.textContent = "خطأ شبكة"; }
+  };
+}
+
+// low stock in overview if present
+
 </script>
 </body>
 </html>
