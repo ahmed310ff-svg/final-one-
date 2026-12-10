@@ -61,6 +61,10 @@ export async function onRequestPut({ request, env, params }) {
   }
 }
 
+export async function onRequestPost(context) {
+  return onRequestPut(context);
+}
+
 export async function onRequestDelete({ env, params }) {
   try {
     const id = parseInt(params.id, 10);
