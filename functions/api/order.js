@@ -8,6 +8,12 @@ import {
   GOVERNORATES,
   FREE_SHIPPING_OVER,
 } from "../../lib/auth.js";
+import {
+  normalizeVariants,
+  totalStockFromVariants,
+  getVariantStock,
+  deductVariantStock,
+} from "../../lib/variants.js";
 
 const MAX_QTY = 20, MAX_LINES = 20;
 
@@ -65,7 +71,6 @@ export async function onRequestPost({ request, env }) {
       return json({ ok: false, error: "SERVER_ERROR" }, 500);
     }
 
-    // الطلب متاح للمسجلين فقط (الزائر يتسجل/يدخل عند التأكيد)
     const user = await getUser(env, request);
     if (!user) return json({ ok: false, error: "UNAUTHORIZED" }, 401);
 
@@ -93,7 +98,7 @@ export async function onRequestPost({ request, env }) {
     ).bind(user.id, Date.now() - 60000).first();
     if (recent) return json({ ok: false, error: "DUPLICATE_ORDER" }, 429);
 
-    // تجميع الكميات المطلوبة لكل منتج أولاً لتجنب نقص المخزون لو اتكرر نفس المنتج في السطور
+    // تجميع حسب product|size|color
     const mergedLines = new Map();
     for (const l of lines) {
       const pid = parseInt(l && l.id, 10);
@@ -112,43 +117,64 @@ export async function onRequestPost({ request, env }) {
     }
 
     const items = [];
-    const totalRequestedByProduct = new Map();
     let subtotal = 0;
+    // سنحفظ تحديثات الـ variants لكل منتج
+    const productUpdates = new Map(); // pid -> { variants, totalStock, name_ar, price }
 
     for (const entry of mergedLines.values()) {
       const { pid, qty, size, color } = entry;
-      const p = await env.DB.prepare(
-        "SELECT id, name_ar, price, stock, sizes, colors FROM products WHERE id = ? AND active = 1"
-      ).bind(pid).first();
-      if (!p) return json({ ok: false, error: "PRODUCT_UNAVAILABLE" }, 409);
 
-      const nextTotalQty = (totalRequestedByProduct.get(pid) || 0) + qty;
-      if (Number(p.stock) < nextTotalQty) {
+      let p = productUpdates.get(pid);
+      if (!p) {
+        const row = await env.DB.prepare(
+          "SELECT id, name_ar, price, stock, sizes, colors, variants, images FROM products WHERE id = ? AND active = 1"
+        ).bind(pid).first();
+        if (!row) return json({ ok: false, error: "PRODUCT_UNAVAILABLE" }, 409);
+
+        let sizes = [], colors = [], images = [];
+        try { sizes = JSON.parse(row.sizes || "[]"); } catch (e) {}
+        try { colors = JSON.parse(row.colors || "[]"); } catch (e) {}
+        try { images = JSON.parse(row.images || "[]"); } catch (e) {}
+
+        const variants = normalizeVariants(row.variants, colors, sizes, row.stock, images);
+        p = {
+          id: row.id,
+          name_ar: row.name_ar,
+          price: Number(row.price) || 0,
+          variants,
+          totalStock: totalStockFromVariants(variants)
+        };
+        productUpdates.set(pid, p);
+      }
+
+      // التحقق من المخزون الدقيق للون + المقاس
+      const available = getVariantStock(p.variants, color, size);
+      if (available < qty) {
+        return json({
+          ok: false,
+          error: "OUT_OF_STOCK",
+          product: p.name_ar,
+          detail: color || size ? `اللون/المقاس غير متوفر بالكمية المطلوبة` : undefined
+        }, 409);
+      }
+
+      // خصم من النسخة في الذاكرة
+      const deducted = deductVariantStock(p.variants, color, size, qty);
+      if (!deducted) {
         return json({ ok: false, error: "OUT_OF_STOCK", product: p.name_ar }, 409);
       }
-      totalRequestedByProduct.set(pid, nextTotalQty);
+      p.variants = deducted.variants;
+      p.totalStock = deducted.totalStock;
 
-      let allowedSizes = [], allowedColors = [];
-      try { allowedSizes = JSON.parse(p.sizes || "[]"); } catch (e) {}
-      try { allowedColors = JSON.parse(p.colors || "[]"); } catch (e) {}
-
-      if (allowedSizes.length && !allowedSizes.includes(size)) {
-        return json({ ok: false, error: "BAD_SIZE", product: p.name_ar }, 400);
-      }
-      if (allowedColors.length && !allowedColors.includes(color)) {
-        return json({ ok: false, error: "BAD_COLOR", product: p.name_ar }, 400);
-      }
-
-      const unitPrice = Number(p.price) || 0;
       items.push({
         id: p.id,
         name: p.name_ar,
-        price: unitPrice,
+        price: p.price,
         qty,
         size: size || null,
         color: color || null,
       });
-      subtotal += unitPrice * qty;
+      subtotal += p.price * qty;
     }
 
     if (!items.length) return json({ ok: false, error: "EMPTY_CART" }, 400);
@@ -158,12 +184,13 @@ export async function onRequestPost({ request, env }) {
     const total = subtotal + shipping;
     const now = Date.now();
 
-    // خصم المخزون
+    // تطبيق خصم المخزون في قاعدة البيانات (variants + stock الإجمالي)
     const stmts = [];
-    for (const [pid, reqQty] of totalRequestedByProduct.entries()) {
+    for (const [pid, p] of productUpdates.entries()) {
       stmts.push(
-        env.DB.prepare("UPDATE products SET stock = stock - ? WHERE id = ? AND stock >= ?")
-          .bind(reqQty, pid, reqQty)
+        env.DB.prepare(
+          "UPDATE products SET variants = ?, stock = ? WHERE id = ? AND active = 1"
+        ).bind(JSON.stringify(p.variants), p.totalStock, pid)
       );
     }
     const batchRes = await env.DB.batch(stmts);
@@ -200,7 +227,7 @@ export async function onRequestPost({ request, env }) {
     }
 
     return json({ ok: true, id: orderId, total, shipping }, 200);
- } catch (e) {
+  } catch (e) {
     console.error("Order POST error:", e && e.message ? e.message : e);
     return json({ ok: false, error: (e && e.message) ? e.message : String(e) }, 500);
   }
