@@ -1010,6 +1010,7 @@ async function openProductDetail(id){
   addRecent(id);
 
   const pname = lang==="ar"?p.ar:p.en;
+  const isUnavailable = productIsUnavailable(p);
   const disc = Number(p.d)||0;
   const priceNum = Number(p.p)||0;
   const origPrice = disc > 0 && disc < 95 ? Math.round(priceNum / (1 - disc/100)) : 0;
@@ -1500,6 +1501,7 @@ function renderGrid(){
     const hasOpts = opts.sizes.length || opts.colors.length;
     const pname = lang==="ar"?p.ar:p.en;
     const isFav = favs.has(+p.id);
+    const isUnavailable = productIsUnavailable(p);
     const disc = Number(p.d) || 0;
     const priceNum = Number(p.p) || 0;
     const origPrice = disc > 0 && disc < 95 ? Math.round(priceNum / (1 - disc / 100)) : 0;
@@ -1871,17 +1873,26 @@ function resumePendingBuy(){
 async function boot(){
   try{
     $("grid").innerHTML = Array.from({length:8},()=>'<div class="card sk"><div class="thumb"></div><div class="body"><div class="sk-line"></div><div class="sk-line w60"></div></div></div>').join("");
-    const [pr, sh] = await Promise.all([
-      fetch("/api/products", {cache:"no-store"}).then(r=>r.json()),
-      fetch("/api/shipping", {cache:"no-store"}).then(r=>r.json()).catch(()=>({}))
+    const [productsResponse, shippingResponse] = await Promise.all([
+      fetch("/api/products", {cache:"no-store"}),
+      fetch("/api/shipping", {cache:"no-store"}).catch(()=>null)
     ]);
-    PRODUCTS = (pr && pr.ok && pr.products) || [];
+    if (!productsResponse.ok) throw new Error("تعذر تحميل المنتجات (" + productsResponse.status + ")");
+    const pr = await productsResponse.json();
+    const sh = shippingResponse && shippingResponse.ok ? await shippingResponse.json() : {};
+    if (!pr || pr.ok !== true || !Array.isArray(pr.products)) {
+      throw new Error("استجابة المنتجات غير صحيحة");
+    }
+    PRODUCTS = pr.products;
     if(sh && sh.ok){
       GOVS = sh.governorates || {};
       FREE_SHIP = sh.free_over || FREE_OVER;
     }
   }catch(e){
+    console.error("Storefront products load error:", e);
     PRODUCTS = [];
+    const grid = $("grid");
+    if (grid) grid.innerHTML = '<div style="grid-column:1/-1;padding:36px 16px;text-align:center;color:#8b5e3c"><div style="font-size:34px;margin-bottom:10px">⚠️</div><strong>تعذر تحميل المنتجات</strong><div style="margin-top:7px;font-size:13px;color:#777">حدّث الصفحة، وإذا استمرت المشكلة افحص سجلّ Functions في Cloudflare.</div><button onclick="location.reload()" style="margin-top:14px;padding:10px 18px;border:0;border-radius:10px;cursor:pointer">إعادة المحاولة</button></div>';
   }
   fillGovernorates();
   cart = loadCart();

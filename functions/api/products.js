@@ -1,50 +1,72 @@
 import { json } from "../../lib/auth.js";
 import { normalizeVariants, totalStockFromVariants, colorNames } from "../../lib/variants.js";
 
+const DEFAULTS = {
+  name_ar: "''", name_en: "''", category: "''", price: "0", discount: "0",
+  emoji: "'🛍️'", bg_color: "'#e8e1d8'", stock: "0", sizes: "'[]'",
+  colors: "'[]'", image_url: "''", images: "'[]'", description_ar: "''",
+  description_en: "''", rating_avg: "0", reviews_count: "0", variants: "'[]'"
+};
+
+function parseArray(value) {
+  if (Array.isArray(value)) return value;
+  if (typeof value !== "string" || !value) return [];
+  try {
+    const parsed = JSON.parse(value);
+    return Array.isArray(parsed) ? parsed : [];
+  } catch {
+    return [];
+  }
+}
+
 export async function onRequestGet({ env }) {
   try {
+    // Read the actual D1 schema first. This keeps the storefront compatible
+    // with databases created before optional product columns were added.
+    const info = await env.DB.prepare("PRAGMA table_info(products)").all();
+    const columns = new Set((info.results || []).map(c => c.name));
+    if (!columns.has("id")) throw new Error("products table is missing id");
+
+    const fields = Object.entries(DEFAULTS).map(([column, fallback]) =>
+      `${columns.has(column) ? column : fallback} AS ${column}`
+    );
+    const activeFilter = columns.has("active") ? " WHERE active = 1" : "";
     const { results } = await env.DB.prepare(
-      `SELECT id, name_ar AS ar, name_en AS en, category AS c, price AS p, discount AS d,
-              emoji AS e, bg_color AS bg, stock, sizes, colors,
-              image_url AS img, images, description_ar AS desc_ar, description_en AS desc_en,
-              rating_avg AS rating, reviews_count AS reviews, variants
-       FROM products WHERE active = 1 ORDER BY id`
+      `SELECT id, ${fields.join(", ")} FROM products${activeFilter} ORDER BY id`
     ).all();
 
     const products = (results || []).map(r => {
-      let sizes = [], colors = [], images = [];
-      try { sizes = JSON.parse(r.sizes || "[]"); } catch (e) {}
-      try { colors = JSON.parse(r.colors || "[]"); } catch (e) {}
-      try { images = JSON.parse(r.images || "[]"); } catch (e) {}
-
+      const sizes = parseArray(r.sizes);
+      const colors = parseArray(r.colors);
+      const images = parseArray(r.images);
       const variants = normalizeVariants(r.variants, colors, sizes, r.stock, images);
       const totalStock = totalStockFromVariants(variants);
-      // إخفاء المنتجات النافدة تماماً
+
+      // Hide only products that are explicitly out of stock.
       if (totalStock <= 0 && Number(r.stock) <= 0) return null;
 
       const colorList = colorNames(variants);
-      // صور العرض الرئيسية: أول صور من أول لون أو image_url
-      const mainImages = (variants[0] && variants[0].images && variants[0].images.length)
+      const mainImages = variants[0]?.images?.length
         ? variants[0].images
-        : (images.length ? images : (r.img ? [r.img] : []));
-      const img = r.img || mainImages[0] || "";
+        : (images.length ? images : (r.image_url ? [r.image_url] : []));
+      const image = r.image_url || mainImages[0] || "";
 
       return {
-        id: r.id, ar: r.ar, en: r.en, c: r.c, p: r.p, d: r.d,
-        e: r.e, bg: r.bg,
+        id: r.id, ar: r.name_ar, en: r.name_en, c: r.category,
+        p: Number(r.price) || 0, d: Number(r.discount) || 0,
+        e: r.emoji || "🛍️", bg: r.bg_color || "#e8e1d8",
         stock: totalStock || Number(r.stock) || 0,
-        sizes, // للتوافق
-        colors: colorList.length ? colorList : colors,
-        variants,
-        img, images: mainImages,
-        desc_ar: r.desc_ar || "", desc_en: r.desc_en || "",
-        rating: Number(r.rating) || 0, reviews: Number(r.reviews) || 0
+        sizes, colors: colorList.length ? colorList : colors,
+        variants, img: image, images: mainImages,
+        desc_ar: r.description_ar || "", desc_en: r.description_en || "",
+        rating: Number(r.rating_avg) || 0,
+        reviews: Number(r.reviews_count) || 0
       };
     }).filter(Boolean);
 
     return json({ ok: true, products });
   } catch (e) {
-    console.error(e);
-    return json({ ok: false, error: "SERVER_ERROR" }, 500);
+    console.error("GET /api/products failed:", e);
+    return json({ ok: false, error: "PRODUCTS_LOAD_FAILED" }, 500);
   }
 }

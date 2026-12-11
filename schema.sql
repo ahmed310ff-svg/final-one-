@@ -248,6 +248,7 @@ INSERT OR IGNORE INTO banned_patterns (pattern, note, active, created_at) VALUES
 ('www.', 'رابط', 1, strftime('%s','now')*1000);
 
 
+-- Customer tools and operational records (fresh-install schema)
 CREATE TABLE IF NOT EXISTS customer_addresses (
   id INTEGER PRIMARY KEY AUTOINCREMENT, user_id TEXT NOT NULL, label TEXT DEFAULT 'المنزل',
   customer_name TEXT NOT NULL, phone TEXT NOT NULL, governorate TEXT NOT NULL, address TEXT NOT NULL,
@@ -260,6 +261,23 @@ CREATE TABLE IF NOT EXISTS order_status_history (
   note TEXT DEFAULT '', created_at INTEGER NOT NULL
 );
 CREATE INDEX IF NOT EXISTS idx_order_history_order ON order_status_history(order_id, created_at);
+
+CREATE TABLE IF NOT EXISTS coupons (
+  id INTEGER PRIMARY KEY AUTOINCREMENT, code TEXT NOT NULL UNIQUE COLLATE NOCASE, discount_type TEXT NOT NULL CHECK(discount_type IN ('percent','fixed')),
+  discount_value INTEGER NOT NULL CHECK(discount_value > 0), min_subtotal INTEGER NOT NULL DEFAULT 0,
+  max_uses INTEGER, uses_count INTEGER NOT NULL DEFAULT 0, starts_at INTEGER, expires_at INTEGER, active INTEGER NOT NULL DEFAULT 1, created_at INTEGER NOT NULL
+);
+CREATE TABLE IF NOT EXISTS coupon_redemptions (
+  id INTEGER PRIMARY KEY AUTOINCREMENT, coupon_id INTEGER NOT NULL, user_id TEXT NOT NULL, order_id INTEGER NOT NULL UNIQUE, discount_amount INTEGER NOT NULL, created_at INTEGER NOT NULL,
+  UNIQUE(coupon_id,user_id,order_id)
+);
+CREATE INDEX IF NOT EXISTS idx_coupon_redemptions_user ON coupon_redemptions(user_id,coupon_id);
+
+CREATE TABLE IF NOT EXISTS abandoned_carts (
+  id INTEGER PRIMARY KEY AUTOINCREMENT, user_id TEXT NOT NULL, cart_json TEXT NOT NULL, updated_at INTEGER NOT NULL, recovered_at INTEGER,
+  UNIQUE(user_id)
+);
+
 
 -- Coupons and redemption ledger (fresh-install schema)
 CREATE TABLE IF NOT EXISTS coupons (
@@ -296,11 +314,3 @@ CREATE TABLE IF NOT EXISTS coupon_user_usage (
   updated_at INTEGER NOT NULL,
   PRIMARY KEY (coupon_id,user_id)
 );
-
--- Abandoned carts
-CREATE TABLE IF NOT EXISTS abandoned_carts (
-  id INTEGER PRIMARY KEY AUTOINCREMENT, user_id TEXT NOT NULL, cart_json TEXT NOT NULL, updated_at INTEGER NOT NULL, recovered_at INTEGER,
-  UNIQUE(user_id)
-);
-
-
