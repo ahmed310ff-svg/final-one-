@@ -1,4 +1,4 @@
--- هذا الملف لتنصيب جديد بالكامل (D1 فاضية). لو عندك قاعدة شغالة فعلاً، استخدم migration_admin.sql ثم migration_v2.sql ثم migration_v3.sql.
+-- هذا الملف لتنصيب جديد بالكامل على قاعدة D1 فارغة. نفّذه مرة واحدة فقط.
 
 CREATE TABLE IF NOT EXISTS users (
   id TEXT PRIMARY KEY,
@@ -52,6 +52,9 @@ CREATE TABLE IF NOT EXISTS orders (
   subtotal INTEGER NOT NULL,
   shipping INTEGER NOT NULL,
   total INTEGER NOT NULL,
+  coupon_id INTEGER,
+  coupon_code TEXT,
+  discount_amount INTEGER NOT NULL DEFAULT 0,
   status TEXT NOT NULL DEFAULT 'pending',
   notes TEXT DEFAULT '',
   created_at INTEGER NOT NULL
@@ -243,3 +246,61 @@ INSERT OR IGNORE INTO banned_patterns (pattern, note, active, created_at) VALUES
 ('http://', 'رابط', 1, strftime('%s','now')*1000),
 ('https://', 'رابط', 1, strftime('%s','now')*1000),
 ('www.', 'رابط', 1, strftime('%s','now')*1000);
+
+
+CREATE TABLE IF NOT EXISTS customer_addresses (
+  id INTEGER PRIMARY KEY AUTOINCREMENT, user_id TEXT NOT NULL, label TEXT DEFAULT 'المنزل',
+  customer_name TEXT NOT NULL, phone TEXT NOT NULL, governorate TEXT NOT NULL, address TEXT NOT NULL,
+  is_default INTEGER NOT NULL DEFAULT 0, created_at INTEGER NOT NULL, updated_at INTEGER NOT NULL
+);
+CREATE INDEX IF NOT EXISTS idx_customer_addresses_user ON customer_addresses(user_id);
+
+CREATE TABLE IF NOT EXISTS order_status_history (
+  id INTEGER PRIMARY KEY AUTOINCREMENT, order_id INTEGER NOT NULL, old_status TEXT, new_status TEXT NOT NULL,
+  note TEXT DEFAULT '', created_at INTEGER NOT NULL
+);
+CREATE INDEX IF NOT EXISTS idx_order_history_order ON order_status_history(order_id, created_at);
+
+-- Coupons and redemption ledger (fresh-install schema)
+CREATE TABLE IF NOT EXISTS coupons (
+  id INTEGER PRIMARY KEY AUTOINCREMENT,
+  code TEXT NOT NULL UNIQUE COLLATE NOCASE,
+  discount_type TEXT NOT NULL CHECK(discount_type IN ('percent','fixed')),
+  discount_value INTEGER NOT NULL CHECK(discount_value > 0),
+  min_order INTEGER NOT NULL DEFAULT 0,
+  max_discount INTEGER,
+  usage_limit INTEGER,
+  uses_count INTEGER NOT NULL DEFAULT 0,
+  per_user_limit INTEGER NOT NULL DEFAULT 1,
+  starts_at INTEGER,
+  ends_at INTEGER,
+  active INTEGER NOT NULL DEFAULT 1,
+  created_at INTEGER NOT NULL,
+  updated_at INTEGER NOT NULL
+);
+CREATE INDEX IF NOT EXISTS idx_coupons_active_code ON coupons(code, active);
+CREATE TABLE IF NOT EXISTS coupon_redemptions (
+  id INTEGER PRIMARY KEY AUTOINCREMENT,
+  coupon_id INTEGER NOT NULL,
+  user_id TEXT NOT NULL,
+  order_id INTEGER NOT NULL UNIQUE,
+  discount_amount INTEGER NOT NULL,
+  created_at INTEGER NOT NULL
+);
+CREATE INDEX IF NOT EXISTS idx_coupon_redemptions_user ON coupon_redemptions(coupon_id,user_id);
+
+CREATE TABLE IF NOT EXISTS coupon_user_usage (
+  coupon_id INTEGER NOT NULL,
+  user_id TEXT NOT NULL,
+  uses_count INTEGER NOT NULL DEFAULT 0,
+  updated_at INTEGER NOT NULL,
+  PRIMARY KEY (coupon_id,user_id)
+);
+
+-- Abandoned carts
+CREATE TABLE IF NOT EXISTS abandoned_carts (
+  id INTEGER PRIMARY KEY AUTOINCREMENT, user_id TEXT NOT NULL, cart_json TEXT NOT NULL, updated_at INTEGER NOT NULL, recovered_at INTEGER,
+  UNIQUE(user_id)
+);
+
+

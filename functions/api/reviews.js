@@ -18,7 +18,7 @@ export async function onRequestGet({ request, env }) {
         comment: x.comment || "",
         created_at: x.created_at,
         user: String(x.user_id || "").slice(0, 3) + "****" + String(x.user_id || "").slice(-2),
-        verified: true // يمكن ربطه بطلب فعلي لاحقاً
+        verified: true
       }))
     });
   } catch (e) {
@@ -52,11 +52,11 @@ export async function onRequestPost({ request, env }) {
     const product = await env.DB.prepare("SELECT id FROM products WHERE id = ? AND active = 1").bind(productId).first();
     if (!product) return json({ ok: false, error: "NOT_FOUND" }, 404);
 
-    // يجب أن يكون قد اشترى المنتج سابقاً
+    // التقييم متاح فقط بعد تسليم طلب يحتوي المنتج
     const bought = await env.DB.prepare(
       `SELECT 1 FROM order_items oi
        JOIN orders o ON o.id = oi.order_id
-       WHERE o.user_id = ? AND oi.product_id = ? AND o.status != 'cancelled' LIMIT 1`
+       WHERE o.user_id = ? AND oi.product_id = ? AND o.status = 'delivered' LIMIT 1`
     ).bind(user.id, productId).first();
     if (!bought) return json({ ok: false, error: "MUST_PURCHASE" }, 403);
 

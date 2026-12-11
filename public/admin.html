@@ -187,6 +187,7 @@ tr:hover td{background:var(--card-2)}
     <button class="tab on" data-view="overview">📊 نظرة عامة</button>
     <button class="tab" data-view="orders">🧾 الطلبات</button>
     <button class="tab" data-view="products">🛒 المنتجات</button>
+    <button class="tab" data-view="coupons">🎟️ كوبونات الخصم</button>
     <button class="tab" data-view="users">👤 المستخدمين</button>
   </nav>
 
@@ -275,6 +276,30 @@ tr:hover td{background:var(--card-2)}
           <thead><tr><th>المنتج</th><th>الفئة</th><th>السعر</th><th>المخزون</th><th>الخصم</th><th>مفعّل؟</th><th></th></tr></thead>
           <tbody id="productsBody"></tbody>
         </table>
+      </div>
+    </section>
+
+    <!-- كوبونات الخصم -->
+    <section class="view" id="view-coupons">
+      <div class="panel">
+        <h2>🎟️ إدارة كوبونات الخصم</h2>
+        <p class="mut">أنشئ أكواد خصم تظهر للعملاء في سلة الشراء. كل التحقق والحساب يتم على السيرفر.</p>
+        <div class="form-grid">
+          <div><label>كود الكوبون</label><input id="cp-code" maxlength="32" placeholder="WELCOME15" style="text-transform:uppercase"></div>
+          <div><label>نوع الخصم</label><select id="cp-type"><option value="percent">نسبة مئوية %</option><option value="fixed">مبلغ ثابت (ج.م)</option></select></div>
+          <div><label>قيمة الخصم</label><input id="cp-value" type="number" min="1" value="15"></div>
+          <div><label>الحد الأدنى للطلب (ج.م)</label><input id="cp-min" type="number" min="0" value="0"></div>
+          <div><label>أقصى خصم (اختياري)</label><input id="cp-max" type="number" min="1" placeholder="بدون حد"></div>
+          <div><label>إجمالي مرات الاستخدام (اختياري)</label><input id="cp-limit" type="number" min="1" placeholder="غير محدود"></div>
+          <div><label>لكل عميل</label><input id="cp-user-limit" type="number" min="1" value="1"></div>
+          <div><label>يبدأ في (اختياري)</label><input id="cp-start" type="datetime-local"></div>
+          <div><label>ينتهي في (اختياري)</label><input id="cp-end" type="datetime-local"></div>
+        </div>
+        <div class="toolbar" style="margin-top:14px"><button class="btn brand" id="createCoupon" type="button">إنشاء الكوبون</button><span id="couponMsg" class="msg"></span></div>
+      </div>
+      <div class="panel">
+        <div class="toolbar"><h2 style="margin:0">الكوبونات الحالية</h2><button class="btn ghost" id="refreshCoupons" type="button">تحديث</button></div>
+        <div class="table-wrap"><table><thead><tr><th>الكود</th><th>الخصم</th><th>الحد الأدنى</th><th>الاستخدام</th><th>إجمالي الخصومات</th><th>الصلاحية</th><th>الحالة</th><th></th></tr></thead><tbody id="couponsBody"></tbody></table></div>
       </div>
     </section>
 
@@ -543,6 +568,30 @@ $("importCatalogBtn").onclick = async () => {
   loadProducts();
 };
 
+// ---------- كوبونات الخصم ----------
+const dateInputMs = id => { const v=$(id).value; return v ? new Date(v).getTime() : null; };
+async function loadCoupons(){
+  const {ok,data}=await api("/api/admin/coupons");
+  if(!ok || !data || !data.ok){ $("couponsBody").innerHTML='<tr><td colspan="8" class="empty">تعذر تحميل الكوبونات</td></tr>'; return; }
+  $("couponsBody").innerHTML=(data.coupons||[]).map(c=>{
+    const discount=c.discount_type==="percent" ? c.discount_value+"%" : money(c.discount_value);
+    const uses=c.usage_limit==null ? c.uses_count+" / ∞" : c.uses_count+" / "+c.usage_limit;
+    const validity=(c.starts_at?dt(c.starts_at):"فوري")+" — "+(c.ends_at?dt(c.ends_at):"بدون انتهاء");
+    return `<tr><td><strong style="letter-spacing:1px">${esc(c.code)}</strong></td><td>${discount}</td><td>${money(c.min_order)}</td><td>${uses}</td><td>${money(c.total_discount)}</td><td>${esc(validity)}</td><td>${c.active?"<span class='badge st-delivered'>مفعّل</span>":"<span class='badge st-cancelled'>متوقف</span>"}</td><td><button class="btn ghost coupon-toggle" data-id="${c.id}" data-active="${c.active}">${c.active?"إيقاف":"تفعيل"}</button>${+c.uses_count===0?` <button class="btn danger coupon-delete" data-id="${c.id}">حذف</button>`:""}</td></tr>`;
+  }).join("") || '<tr><td colspan="8" class="empty">لسه مفيش كوبونات. أنشئ أول كوبون من النموذج بالأعلى.</td></tr>';
+  $("couponsBody").querySelectorAll(".coupon-toggle").forEach(b=>b.onclick=async()=>{const r=await api("/api/admin/coupons/"+b.dataset.id,{method:"POST",body:JSON.stringify({active:b.dataset.active!=="1"})});if(!r.ok)alert("تعذر تحديث الكوبون");loadCoupons();});
+  $("couponsBody").querySelectorAll(".coupon-delete").forEach(b=>b.onclick=async()=>{if(!confirm("حذف الكوبون نهائيًا؟"))return;const r=await api("/api/admin/coupons/"+b.dataset.id,{method:"DELETE"});if(!r.ok)alert("تعذر حذف الكوبون");loadCoupons();});
+}
+$("createCoupon").onclick=async()=>{
+  const msg=$("couponMsg"); const code=$("cp-code").value.trim().toUpperCase();
+  const body={code,discount_type:$("cp-type").value,discount_value:+$("cp-value").value,min_order:+$("cp-min").value||0,max_discount:$("cp-max").value||null,usage_limit:$("cp-limit").value||null,per_user_limit:+$("cp-user-limit").value||1,starts_at:dateInputMs("cp-start")?new Date(dateInputMs("cp-start")).toISOString():null,ends_at:dateInputMs("cp-end")?new Date(dateInputMs("cp-end")).toISOString():null};
+  if(!body.code||!body.discount_value){msg.className="msg err";msg.textContent="اكتب كود وقيمة خصم صحيحة.";return;}
+  const r=await api("/api/admin/coupons",{method:"POST",body:JSON.stringify(body)});
+  if(!r.ok||!r.data||!r.data.ok){const errors={CODE_EXISTS:"الكود ده مستخدم بالفعل.",INVALID_CODE:"الكود من 3 إلى 32 حرفًا/رقمًا بدون مسافات.",INVALID_VALUE:"قيمة الخصم غير صحيحة.",INVALID_DATES:"راجع تاريخ البداية والنهاية."};msg.className="msg err";msg.textContent=errors[r.data&&r.data.error]||"حصل خطأ أثناء إنشاء الكوبون.";return;}
+  msg.className="msg ok";msg.textContent="تم إنشاء الكوبون بنجاح.";$("cp-code").value="";loadCoupons();
+};
+$("refreshCoupons").onclick=loadCoupons;
+
 // ---------- المستخدمين ----------
 async function loadUsers(){
   const {ok, data} = await api("/api/admin/users");
@@ -587,6 +636,7 @@ document.querySelectorAll(".tab").forEach(tab => {
     if(tab.dataset.view === "overview") loadOverview();
     if(tab.dataset.view === "orders") loadOrders();
     if(tab.dataset.view === "products") loadProducts();
+    if(tab.dataset.view === "coupons") loadCoupons();
     if(tab.dataset.view === "users") loadUsers();
   };
 });

@@ -526,6 +526,51 @@ html[dir] .drawer.on{transform:none !important}
 .sk-line{height:14px;border-radius:7px;margin:8px 0;background:linear-gradient(90deg,var(--card-2) 25%,var(--line) 40%,var(--card-2) 55%);background-size:200% 100%;animation:sk 1.2s infinite}
 .sk-line.w60{width:60%}
 @keyframes sk{to{background-position:-200% 0}}
+
+/* Professional review form */
+.review-composer{margin-top:14px;padding:16px;border:1px solid rgba(255,255,255,.09);border-radius:16px;background:linear-gradient(145deg,rgba(255,255,255,.045),rgba(255,255,255,.018));}
+.review-composer-title{font-size:15px;font-weight:800;margin-bottom:10px;color:var(--text,#f8fafc);}
+.review-star-picker{display:flex;align-items:center;justify-content:center;gap:8px;width:max-content;max-width:100%;margin:0 auto 12px;padding:8px 14px;border:1px solid rgba(255,196,65,.22);border-radius:13px;background:#101522;direction:ltr;}
+.review-star{appearance:none!important;border:0!important;background:transparent!important;box-shadow:none!important;padding:0 2px!important;margin:0!important;min-width:28px;min-height:34px;color:#596273!important;font-size:29px!important;line-height:1;cursor:pointer;transition:color .16s ease,transform .16s ease;}
+.review-star.is-active{color:#ffc247!important;text-shadow:0 2px 12px rgba(255,194,71,.24);}
+.review-star:hover{transform:translateY(-2px) scale(1.08);}
+.review-comment{display:block;width:100%;min-height:88px;resize:vertical;padding:12px 14px!important;border:1px solid rgba(255,255,255,.12)!important;border-radius:12px!important;background:#0d121e!important;color:#f8fafc!important;font:inherit;line-height:1.6;outline:none;transition:border-color .18s,box-shadow .18s;}
+.review-comment::placeholder{color:#7f899b;}
+.review-comment:focus{border-color:#d6ad48!important;box-shadow:0 0 0 3px rgba(214,173,72,.12);}
+.review-submit{display:block;width:100%;max-width:240px;margin:12px auto 0!important;min-height:44px;}
+@media(max-width:600px){.review-composer{padding:13px}.review-star-picker{gap:6px}.review-star{font-size:27px!important;min-width:26px}}
+
+/* Unified premium surfaces + micro-interactions */
+.pd-modal,.drawer{background:linear-gradient(160deg,var(--card),color-mix(in srgb,var(--card) 90%,var(--navy) 10%));border:1px solid color-mix(in srgb,var(--gold) 16%,var(--line));}
+.pd-modal{box-shadow:0 28px 90px rgba(0,0,0,.38);}
+.drawer{box-shadow:-24px 0 70px rgba(0,0,0,.28);}
+.pd-shade,.shade{background:rgba(4,8,16,.68);backdrop-filter:blur(9px);-webkit-backdrop-filter:blur(9px);}
+.pd-close,.x{transition:transform .2s ease,background .2s ease;}
+.pd-close:hover,.x:hover{transform:rotate(90deg);background:rgba(201,151,46,.28);}
+button,.card,.mini-card,.pd-thumbs img,.pd-gallery img{transition:transform .2s ease,box-shadow .22s ease,border-color .2s ease,filter .2s ease;}
+button:not(:disabled):active{transform:scale(.97);}
+.card:hover,.mini-card:hover{box-shadow:var(--sh-md);}
+.card:hover .thumb img,.pd-gallery img:hover{filter:saturate(1.06);}
+.pd-size-btn{min-width:48px;min-height:42px;padding:7px 12px;border-radius:11px;border:1px solid var(--line);background:var(--card-2);color:var(--ink);display:inline-flex;flex-direction:column;align-items:center;justify-content:center;gap:0;font-weight:800;cursor:pointer;transition:all .18s ease;}
+.pd-size-btn.is-available:hover{border-color:var(--gold);background:#20283a;transform:translateY(-1px);}
+.pd-size-btn.is-selected{border-color:var(--gold)!important;background:linear-gradient(145deg,#303044,#1b2231)!important;color:#ffdc83!important;box-shadow:0 0 0 2px rgba(232,194,82,.18),0 5px 16px rgba(0,0,0,.18);}
+.pd-size-btn.is-unavailable{background:#10141d;color:#717989;border-color:#252b38;cursor:not-allowed;opacity:.78;}
+.pd-size-btn:disabled{background:#10141d!important;color:#717989!important;border-color:#252b38!important;cursor:not-allowed;opacity:.82;}.card-acts button:disabled,#pdBuyNow:disabled,#pdAdd:disabled,.is-product-unavailable{background:#111722!important;color:#858b98!important;border-color:#252b38!important;cursor:not-allowed;opacity:.9;box-shadow:none!important;transform:none!important;}.pd-size-btn .size-state{font-size:9px;font-weight:600;color:#8b93a2;white-space:nowrap;}
+#pdStock{font-size:12px;color:var(--mute);font-weight:700;}
+.rating-summary{display:grid;grid-template-columns:minmax(90px,.7fr) 1.6fr;gap:16px;align-items:center;padding:14px;margin:10px 0 16px;border:1px solid var(--line);border-radius:15px;background:color-mix(in srgb,var(--card-2) 82%,transparent);}
+.rating-average{display:flex;flex-direction:column;align-items:center;gap:2px;}
+.rating-average strong{font-size:34px;line-height:1.1;font-weight:800;}
+.rating-average small{font-size:11px;color:var(--mute);}
+.rating-gold{color:#f5ad24;letter-spacing:2px;font-size:14px;}
+.rating-distribution{display:grid;gap:5px;}
+.rating-bar-row{display:grid;grid-template-columns:34px 1fr 22px;gap:7px;align-items:center;font-size:11px;color:var(--mute);}
+.rating-bar-row>span{color:var(--ink);font-weight:700;direction:ltr;}
+.rating-bar{height:7px;border-radius:99px;background:var(--line);overflow:hidden;}
+.rating-bar i{display:block;height:100%;border-radius:99px;background:linear-gradient(90deg,#d79a24,#f5d477);}
+.rating-bar-row small{text-align:end;font-variant-numeric:tabular-nums;}
+@media(max-width:480px){.rating-summary{grid-template-columns:82px 1fr;gap:10px;padding:11px}.rating-average strong{font-size:29px}}
+@media(prefers-reduced-motion:reduce){*,*::before,*::after{scroll-behavior:auto!important;animation-duration:.01ms!important;transition-duration:.01ms!important}}
+
 </style>
 </head>
 <body>
@@ -656,6 +701,12 @@ html[dir] .drawer.on{transform:none !important}
       </select>
       <div class="field-err" id="err-gov"></div>
 
+      <div style="margin:12px 0;padding:12px;border:1px solid var(--line);border-radius:14px;background:var(--card-2)">
+        <label for="couponCode" style="display:block;margin-bottom:6px;font-weight:700">🎟️ كود الخصم</label>
+        <div style="display:flex;gap:8px"><input class="f" id="couponCode" maxlength="32" placeholder="اكتب كود الخصم" style="margin:0;text-transform:uppercase"><button class="btn" id="applyCoupon" type="button" style="white-space:nowrap">تطبيق</button></div>
+        <div id="couponMsg" class="mut" style="font-size:12px;margin-top:6px" aria-live="polite"></div>
+      </div>
+
       <label for="addr" data-i="laddr"></label>
       <textarea class="f" id="addr" rows="2" maxlength="300" autocomplete="street-address"></textarea>
       <div class="field-err" id="err-addr"></div>
@@ -673,6 +724,7 @@ html[dir] .drawer.on{transform:none !important}
 <script src="/catalog.js"></script>
 <script>
 const WHATSAPP = "201064305933";
+let appliedCoupon = null;
 const FREE_OVER = 1000, MAX_QTY = 20;
 const CART_KEY = "demo_store_cart_v2";
 const CUST_KEY = "demo_store_customer_v1";
@@ -968,9 +1020,11 @@ async function openProductDetail(id){
     (origPrice?`<span class="old-price">${money(origPrice)}</span>`:"") +
     (disc?`<span class="save-tag">${t("off")(disc)}</span>`:"");
   $("pdDesc").textContent = (lang==="ar" ? (p.desc_ar||"") : (p.desc_en||"")) || (lang==="ar"?"وصف المنتج قريبًا.":"Description coming soon.");
-  $("pdStock").textContent = p.stock!=null ? t("stock")(p.stock) : "";
-  $("pdBuyNow").textContent = t("buyNow");
-  $("pdAdd").textContent = t("buy");
+  $("pdStock").textContent = productIsUnavailable(p) ? unavailableMessage() : (p.stock!=null ? t("stock")(p.stock) : "");
+  $("pdBuyNow").textContent = productIsUnavailable(p) ? unavailableMessage() : t("buyNow");
+  $("pdAdd").textContent = productIsUnavailable(p) ? unavailableMessage() : t("buy");
+  $("pdBuyNow").classList.toggle("is-product-unavailable",productIsUnavailable(p));
+  $("pdAdd").classList.toggle("is-product-unavailable",productIsUnavailable(p));
 
   // === متغيرات الألوان المستقلة ===
   const variants = Array.isArray(p.variants) && p.variants.length ? p.variants : null;
@@ -1037,16 +1091,16 @@ async function openProductDetail(id){
             sizeKeys.forEach(sz => {
               const st = Number(sizes[sz])||0;
               const dis = st <= 0;
-              optsHtml += `<button type="button" class="pd-size-btn" data-size="${sz}" data-stock="${st}"
-                style="padding:8px 12px;border-radius:10px;border:1px solid var(--line);background:${dis?"#eee":"var(--card)"};color:${dis?"#999":"inherit"};cursor:${dis?"not-allowed":"pointer"};font-weight:700;opacity:${dis?0.5:1}"
-                ${dis?"disabled":""}>${sz}${st>0 && st<=5 ? ` <small>(${st})</small>`:""}</button>`;
+              optsHtml += `<button type="button" class="pd-size-btn ${dis?"is-unavailable":"is-available"}" data-size="${sz}" data-stock="${st}"
+                aria-label="${sz} - ${dis?(lang==="ar"?"غير متاح":"Unavailable"):(lang==="ar"?"متاح":"Available")}" ${dis?"disabled":""}>
+                <span>${sz}</span>${dis?`<small class="size-state">${lang==="ar"?"غير متاح":"Unavailable"}</small>`:""}</button>`;
             });
             optsHtml += `</div>`;
             const totalC = Object.values(sizes).reduce((a,b)=>a+(Number(b)||0),0);
-            $("pdStock").textContent = t("stock")(totalC);
+            $("pdStock").textContent = totalC > 0 ? (lang==="ar"?"المقاسات المتاحة":"Available sizes") : (lang==="ar"?"لا توجد مقاسات متاحة":"No sizes available");
           } else {
             const st = Number(sizes[""])||0;
-            $("pdStock").textContent = t("stock")(st);
+            $("pdStock").textContent = st > 0 ? (lang==="ar"?"متاح":"Available") : (lang==="ar"?"غير متاح":"Unavailable");
           }
           // صور اللون
           const imgs = (v.images && v.images.length) ? v.images : (p.images||[]);
@@ -1062,7 +1116,7 @@ async function openProductDetail(id){
     } else {
       // النظام القديم
       const opts = parseOpts(p);
-      if(opts.sizes.length) optsHtml += `<select id="pdSize"><option value="">${t("size")}</option>${opts.sizes.map(s=>`<option value="${s}">${s}</option>`).join("")}</select>`;
+      if(opts.sizes.length) optsHtml += `<select id="pdSize"><option value="">${t("size")}</option>${opts.sizes.map(s=>`<option value="${s}" ${isUnavailable?"disabled":""}>${s}</option>`).join("")}</select>`;
       if(opts.colors.length) optsHtml += `<select id="pdColor"><option value="">${t("color")}</option>${opts.colors.map(c=>`<option value="${c}">${c}</option>`).join("")}</select>`;
       const imgs = [];
       const main = productImage(p);
@@ -1079,8 +1133,8 @@ async function openProductDetail(id){
     // ربط أزرار المقاسات
     $("pdOpts").querySelectorAll(".pd-size-btn").forEach(btn => {
       btn.onclick = () => {
-        $("pdOpts").querySelectorAll(".pd-size-btn").forEach(b => b.style.outline = "");
-        btn.style.outline = "2px solid var(--gold)";
+        $("pdOpts").querySelectorAll(".pd-size-btn").forEach(b => b.classList.remove("is-selected"));
+        btn.classList.add("is-selected");
         btn.dataset.selected = "1";
         $("pdOpts").querySelectorAll(".pd-size-btn").forEach(b => { if(b!==btn) delete b.dataset.selected; });
       };
@@ -1105,6 +1159,12 @@ async function openProductDetail(id){
       const full = data.product;
       const idx = PRODUCTS.findIndex(x => +x.id === +id);
       if(idx>=0) Object.assign(PRODUCTS[idx], full);
+      const fullUnavailable = productIsUnavailable(full);
+      $("pdBuyNow").classList.toggle("is-product-unavailable",fullUnavailable);
+      $("pdAdd").classList.toggle("is-product-unavailable",fullUnavailable);
+      $("pdBuyNow").textContent = fullUnavailable ? unavailableMessage() : t("buyNow");
+      $("pdAdd").textContent = fullUnavailable ? unavailableMessage() : t("buy");
+      if(fullUnavailable) $("pdStock").textContent = unavailableMessage();
       if(full.desc_ar || full.desc_en){
         $("pdDesc").textContent = (lang==="ar" ? (full.desc_ar||"") : (full.desc_en||"")) || $("pdDesc").textContent;
       }
@@ -1115,11 +1175,21 @@ async function openProductDetail(id){
       }
     }
     const revs = (data.reviews||[]);
+    const validRatings = revs.map(rv=>Number(rv.rating)).filter(n=>Number.isFinite(n) && n>=1 && n<=5);
+    if(validRatings.length){
+      const avg = validRatings.reduce((a,b)=>a+b,0)/validRatings.length;
+      const distribution = [5,4,3,2,1].map(n=>{
+        const count=validRatings.filter(v=>v===n).length;
+        const pct=Math.round(count/validRatings.length*100);
+        return `<div class="rating-bar-row"><span>${n} ★</span><div class="rating-bar"><i style="width:${pct}%"></i></div><small>${count}</small></div>`;
+      }).join("");
+      var ratingSummary = `<section class="rating-summary"><div class="rating-average"><strong>${avg.toFixed(1)}</strong><span class="rating-gold">★★★★★</span><small>${revs.length} ${lang==="ar"?"تقييم":"reviews"}</small></div><div class="rating-distribution">${distribution}</div></section>`;
+    } else { var ratingSummary = ""; }
     if(!revs.length){
-      $("pdReviews").innerHTML = `<div class="mut" style="padding:16px;text-align:center;border:1px dashed var(--line);border-radius:12px">${lang==="ar"?"لا توجد تقييمات بعد — كن أول من يقيّم هذا المنتج بعد الشراء":"No reviews yet — be the first after purchase"}</div>
+      $("pdReviews").innerHTML = ratingSummary + `<div class="mut" style="padding:16px;text-align:center;border:1px dashed var(--line);border-radius:12px">${lang==="ar"?"لا توجد تقييمات بعد — كن أول من يقيّم هذا المنتج بعد الشراء":"No reviews yet — be the first after purchase"}</div>
         <div style="margin-top:10px" id="pdReviewForm"></div>`;
     } else {
-      $("pdReviews").innerHTML = `<div style="font-weight:800;margin-bottom:8px">${lang==="ar"?"التقييمات":"Reviews"} (${revs.length})</div>` +
+      $("pdReviews").innerHTML = ratingSummary + `<div style="font-weight:800;margin:14px 0 8px">${lang==="ar"?"آراء العملاء":"Customer reviews"}</div>` +
         revs.map(rv => `<div style="padding:10px 0;border-bottom:1px solid var(--line)">
           <div style="display:flex;align-items:center;gap:8px">${starsHtml(rv.rating,0)} <span class="mut">${rv.user||""}</span>
           ${rv.verified?`<span style="font-size:11px;background:#dcfce7;color:#166534;padding:2px 6px;border-radius:999px">${lang==="ar"?"مشتري مؤكد":"Verified"}</span>`:""}
@@ -1141,13 +1211,28 @@ function renderReviewForm(productId){
     return;
   }
   box.innerHTML = `
-    <div style="font-weight:700;margin-bottom:6px">${lang==="ar"?"قيّم المنتج":"Rate this product"}</div>
-    <select id="pdRating" style="padding:8px;border-radius:10px;border:1px solid var(--line);margin-bottom:6px">
-      <option value="5">★★★★★</option><option value="4">★★★★</option><option value="3">★★★</option><option value="2">★★</option><option value="1">★</option>
-    </select>
-    <textarea id="pdComment" rows="2" maxlength="500" placeholder="${lang==="ar"?"تعليقك (اختياري)":"Your comment (optional)"}" style="width:100%;padding:10px;border-radius:10px;border:1px solid var(--line);background:var(--bg);color:inherit;font:inherit"></textarea>
-    <button class="add" type="button" id="pdSubmitReview" style="margin-top:8px">${lang==="ar"?"إرسال التقييم":"Submit review"}</button>
-    <div class="mut" id="pdRevMsg" style="margin-top:6px"></div>`;
+    <section class="review-composer">
+      <div class="review-composer-title">${lang==="ar"?"قيّم المنتج":"Rate this product"}</div>
+      <input id="pdRating" type="hidden" value="5">
+      <div class="review-star-picker" role="group" aria-label="${lang==="ar"?"اختر تقييمك من نجمة إلى خمس نجوم":"Choose a rating from one to five stars"}">
+        ${[1,2,3,4,5].map(n=>`<button class="review-star is-active" type="button" data-rating="${n}" aria-label="${n} ${lang==="ar"?"نجوم":"stars"}" aria-pressed="true">★</button>`).join("")}
+      </div>
+      <textarea id="pdComment" class="review-comment" rows="3" maxlength="500" placeholder="${lang==="ar"?"اكتب رأيك في المنتج (اختياري)...":"Share your thoughts about this product (optional)..."}"></textarea>
+      <button class="add review-submit" type="button" id="pdSubmitReview">${lang==="ar"?"إرسال التقييم":"Submit review"}</button>
+      <div class="mut" id="pdRevMsg" role="status" style="margin-top:8px"></div>
+    </section>`;
+  const ratingInput = $("pdRating");
+  box.querySelectorAll(".review-star").forEach(star => {
+    star.onclick = () => {
+      const selected = Number(star.dataset.rating);
+      ratingInput.value = String(selected);
+      box.querySelectorAll(".review-star").forEach(item => {
+        const active = Number(item.dataset.rating) <= selected;
+        item.classList.toggle("is-active", active);
+        item.setAttribute("aria-pressed", active && Number(item.dataset.rating) === selected ? "true" : "false");
+      });
+    };
+  });
   $("pdSubmitReview").onclick = async () => {
     const rating = +($("pdRating").value||5);
     const comment = ($("pdComment").value||"").trim();
@@ -1176,6 +1261,7 @@ function pdAddToCart(goCheckout){
   const qty = Math.max(1, Math.min(MAX_QTY, +($("pdQty")?.textContent||1)));
   const p = PRODUCTS.find(x => +x.id === pdCurrentId);
   if(!p) return;
+  if(productIsUnavailable(p)) return rejectUnavailable();
 
   let size = "", color = "";
   // من أزرار المتغيرات الجديدة
@@ -1205,6 +1291,9 @@ function pdAddToCart(goCheckout){
     if(opts.sizes.length && !size){ if(sizeEl) sizeEl.focus(); return; }
     if(opts.colors.length && !color){ if(colorEl) colorEl.focus(); return; }
   }
+
+  const available = selectedStock(p,size,color);
+  if(available !== null && available < qty) return rejectUnavailable();
 
   if(goCheckout){
     const pending = {id: pdCurrentId, size, color, qty, buyNow: true};
@@ -1282,9 +1371,41 @@ function parseOpts(p){
   };
 }
 
+function productIsUnavailable(p){
+  if(!p) return true;
+  if(p.stock != null && Number(p.stock) <= 0) return true;
+  if(Array.isArray(p.variants) && p.variants.length){
+    const hasSizeInventory = p.variants.some(v => v && v.sizes && Object.keys(v.sizes).length);
+    if(hasSizeInventory){
+      const total = p.variants.reduce((sum,v)=>sum+Object.values(v.sizes||{}).reduce((a,n)=>a+(Number(n)||0),0),0);
+      return total <= 0;
+    }
+  }
+  return false;
+}
+function selectedStock(p,size,color){
+  if(!p) return 0;
+  if(Array.isArray(p.variants) && p.variants.length){
+    const v = p.variants.find(x => (x.name||"") === (color||""));
+    if(v && v.sizes && Object.keys(v.sizes).length){
+      return Number(v.sizes[size || ""]) || 0;
+    }
+  }
+  if(p.stock != null) return Number(p.stock)||0;
+  return null;
+}
+function unavailableMessage(){
+  return lang==="ar" ? "المنتج غير متاح حاليًا أو الكمية نفدت." : "This product is unavailable or out of stock.";
+}
+function rejectUnavailable(){
+  showToast(unavailableMessage());
+  return false;
+}
+
 function addProductToCart(card, id, goCheckout){
   const p = PRODUCTS.find(x=>x.id===id);
   if(!p) return false;
+  if(productIsUnavailable(p)) return rejectUnavailable();
   addRecent(id);
 
   const opts = parseOpts(p);
@@ -1303,6 +1424,8 @@ function addProductToCart(card, id, goCheckout){
     setMsg(t("pickOpts"), "err");
     return false;
   }
+  const available = selectedStock(p,size,color);
+  if(available !== null && available <= 0) return rejectUnavailable();
 
   if(goCheckout){
     // شراء مباشر: احفظ السلة الحالية جانباً، وحط المنتج ده لوحده
@@ -1328,7 +1451,8 @@ function addProductToCart(card, id, goCheckout){
   const key = cartKey(id, size, color);
   const cur = cart[key] ? cart[key].qty : 0;
   if(cur >= MAX_QTY){ setMsg(t("maxQty"), "err"); return false; }
-  if(p.stock != null && cur + 1 > p.stock){ setMsg(t("oos"), "err"); return false; }
+  const currentStock = selectedStock(p,size,color);
+  if(currentStock !== null && cur + 1 > currentStock){ rejectUnavailable(); return false; }
   cart[key] = {id, qty: cur+1, size, color};
   saveCart();
   updateCartBtn();
@@ -1401,8 +1525,8 @@ function renderGrid(){
           ${opts.colors.length?`<select class="opt-color f" style="padding:6px;font-size:12px;min-width:70px"><option value="">${t("color")}</option>${opts.colors.map(c=>`<option value="${c}">${c}</option>`).join("")}</select>`:""}
         </div>`:""}
         <div class="card-acts">
-          <button class="buy-now" type="button">${t("buyNow")}</button>
-          <button class="add" type="button">${t("buy")}</button>
+          <button class="buy-now${isUnavailable?" is-product-unavailable":""}" type="button">${isUnavailable?unavailableMessage():t("buyNow")}</button>
+          <button class="add${isUnavailable?" is-product-unavailable":""}" type="button">${isUnavailable?unavailableMessage():t("buy")}</button>
         </div>
       </div>
     </article>`;
@@ -1467,7 +1591,8 @@ function totals(){
     if(p) sub += p.p * line.qty;
   }
   const ship = shippingCost(sub);
-  return {sub, ship, total: sub+ship};
+  const discount = appliedCoupon ? Math.min(sub, appliedCoupon.discount || 0) : 0;
+  return {sub, ship, discount, total: sub-discount+ship};
 }
 
 function setMsg(text, cls){
@@ -1522,14 +1647,17 @@ function renderCart(){
     const k = r.dataset.k;
     r.querySelector(".minus").onclick = ()=>{
       if(cart[k].qty <= 1) delete cart[k]; else cart[k].qty--;
+      appliedCoupon=null; if($("couponMsg")) $("couponMsg").textContent="تغيرت السلة؛ أعد تطبيق الكوبون.";
       saveCart(); updateCartBtn(); renderCart();
     };
     r.querySelector(".plus").onclick = ()=>{
       const line = cart[k];
       const p = PRODUCTS.find(x=>x.id===line.id);
       if(line.qty >= MAX_QTY){ setMsg(t("maxQty"),"err"); return; }
-      if(p && p.stock != null && line.qty+1 > p.stock){ setMsg(t("oos"),"err"); return; }
-      cart[k].qty++;
+      if(p && productIsUnavailable(p)) return rejectUnavailable();
+      const available = p ? selectedStock(p,line.size,line.color) : null;
+      if(available !== null && line.qty+1 > available){ rejectUnavailable(); return; }
+      cart[k].qty++; appliedCoupon=null; if($("couponMsg")) $("couponMsg").textContent="تغيرت السلة؛ أعد تطبيق الكوبون.";
       saveCart(); updateCartBtn(); renderCart();
     };
   });
@@ -1540,6 +1668,7 @@ function renderCart(){
   $("sum").innerHTML = `
     <div class="srow"><span>${t("sub")}</span><span>${money(x.sub)}</span></div>
     <div class="srow"><span>${t("ship")}</span><span>${shipTxt}</span></div>
+    ${appliedCoupon ? `<div class="srow" style="color:var(--ok)"><span>خصم الكوبون (${appliedCoupon.code})</span><span>− ${money(x.discount)}</span></div>` : ""}
     ${leftTxt}
     <div class="srow total"><span>${t("total")}</span><span>${money(x.total)}</span></div>`;
 }
@@ -1583,11 +1712,29 @@ function fillGovernorates(){
 }
 
 let sendingNow = false, lastOrderId = "";
+if($("applyCoupon")) $("applyCoupon").onclick = async () => {
+  const code=$("couponCode").value.trim().toUpperCase(); const x=totals();
+  if(!code){$("couponMsg").textContent="اكتب كود الخصم أولاً.";return;}
+  if(!currentUser){$("couponMsg").textContent="سجّل الدخول لتطبيق الكوبون.";return;}
+  const btn=$("applyCoupon"); btn.disabled=true; $("couponMsg").textContent="جاري التحقق...";
+  try{
+    const r=await fetch("/api/coupons",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({code,subtotal:x.sub})});
+    const d=await r.json();
+    if(!r.ok||!d.ok){const m={COUPON_INVALID:"الكود غير صحيح أو غير مفعّل.",COUPON_EXPIRED:"الكوبون خارج فترة الصلاحية.",COUPON_MIN_ORDER:"قيمة السلة أقل من الحد الأدنى للكوبون.",COUPON_LIMIT:"الكوبون وصل للحد الأقصى للاستخدام.",COUPON_USER_LIMIT:"استخدمت الكوبون ده قبل كده بالحد المسموح."};appliedCoupon=null;$("couponMsg").textContent=m[d.error]||"تعذر تطبيق الكوبون.";$("couponMsg").style.color="var(--err)";
+    }else{appliedCoupon={code:d.code,discount:d.discount};$("couponMsg").textContent="تم تطبيق الكوبون — وفرت "+money(d.discount);$("couponMsg").style.color="var(--ok)";renderCart();}
+  }catch(e){$("couponMsg").textContent="تعذر الاتصال. حاول مرة أخرى.";}finally{btn.disabled=false;}
+};
 
 $("send").onclick = async () => {
   if(sendingNow) return;
   const c = customer(); if(!c) return;
   if(!Object.keys(cart).length) return;
+  for(const line of Object.values(cart)){
+    const p = PRODUCTS.find(x=>+x.id===+line.id);
+    if(!p || productIsUnavailable(p)) return rejectUnavailable();
+    const available = selectedStock(p,line.size,line.color);
+    if(available !== null && line.qty > available) return rejectUnavailable();
+  }
 
   if(!currentUser){
     redirectToLogin(null);
@@ -1606,7 +1753,7 @@ $("send").onclick = async () => {
     const r = await fetch("/api/order", {
       method:"POST",
       headers:{"Content-Type":"application/json"},
-      body: JSON.stringify({name:c.name, phone:c.phone, address:c.address, governorate:c.governorate, lines})
+      body: JSON.stringify({name:c.name, phone:c.phone, address:c.address, governorate:c.governorate, lines, coupon_code: appliedCoupon ? appliedCoupon.code : ""})
     });
     const data = await r.json();
     if(!data.ok){
@@ -1616,6 +1763,9 @@ $("send").onclick = async () => {
       return;
     }
     lastOrderId = data.id || "";
+    appliedCoupon = null;
+    if($("couponCode")) $("couponCode").value = "";
+    if($("couponMsg")) $("couponMsg").textContent = "";
     saveCustomer(c);
     for(const k in cart) delete cart[k];
     saveCart();

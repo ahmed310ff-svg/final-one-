@@ -1,22 +1,20 @@
 import { json, readBody } from "../../../../lib/auth.js";
+import { normalizeVariants, restoreVariantStock } from "../../../../lib/variants.js";
 
 const STATUSES = ["pending", "processing", "shipped", "delivered", "cancelled"];
+const ALLOWED = { pending: ["processing", "cancelled"], processing: ["shipped", "cancelled"], shipped: ["delivered"], delivered: [], cancelled: [] };
 
 export async function onRequestGet({ params, env }) {
   try {
     const id = parseInt(params.id, 10);
     if (!id) return json({ ok: false, error: "BAD_REQUEST" }, 400);
-    const order = await env.DB.prepare(
-      "SELECT id, user_id, customer_name, phone, address, subtotal, shipping, total, status, created_at FROM orders WHERE id = ?"
-    ).bind(id).first();
+    const order = await env.DB.prepare("SELECT id,user_id,customer_name,phone,address,governorate,subtotal,shipping,total,status,created_at FROM orders WHERE id=?").bind(id).first();
     if (!order) return json({ ok: false, error: "NOT_FOUND" }, 404);
-    const { results: items } = await env.DB.prepare(
-      "SELECT product_id, name, price, qty, size, color FROM order_items WHERE order_id = ?"
-    ).bind(id).all();
-    return json({ ok: true, order, items: items || [] });
-  } catch (e) {
-    return json({ ok: false, error: "SERVER_ERROR" }, 500);
-  }
+    const { results: items } = await env.DB.prepare("SELECT product_id,name,price,qty,size,color FROM order_items WHERE order_id=?").bind(id).all();
+    let history = [];
+    try { const h = await env.DB.prepare("SELECT old_status,new_status,note,created_at FROM order_status_history WHERE order_id=? ORDER BY created_at DESC").bind(id).all(); history = h.results || []; } catch (_) {}
+    return json({ ok: true, order, items: items || [], history });
+  } catch (_) { return json({ ok: false, error: "SERVER_ERROR" }, 500); }
 }
 
 export async function onRequestPost({ params, request, env }) {
@@ -25,9 +23,29 @@ export async function onRequestPost({ params, request, env }) {
     if (!id) return json({ ok: false, error: "BAD_REQUEST" }, 400);
     const body = await readBody(request);
     if (!body || !STATUSES.includes(body.status)) return json({ ok: false, error: "BAD_STATUS" }, 400);
-    await env.DB.prepare("UPDATE orders SET status = ? WHERE id = ?").bind(body.status, id).run();
+    const order = await env.DB.prepare("SELECT id,status FROM orders WHERE id=?").bind(id).first();
+    if (!order) return json({ ok: false, error: "NOT_FOUND" }, 404);
+    if (order.status === body.status) return json({ ok: true, unchanged: true });
+    if (!(ALLOWED[order.status] || []).includes(body.status)) return json({ ok: false, error: "INVALID_TRANSITION", current: order.status }, 409);
+
+    // Restore stock exactly once when a cancellable order is cancelled.
+    if (body.status === "cancelled") {
+      const { results: lines } = await env.DB.prepare("SELECT product_id,qty,size,color FROM order_items WHERE order_id=?").bind(id).all();
+      for (const line of (lines || [])) {
+        if (!line.product_id) continue;
+        const product = await env.DB.prepare("SELECT id,stock,sizes,colors,variants,images FROM products WHERE id=?").bind(line.product_id).first();
+        if (!product) continue;
+        const variants = normalizeVariants(product.variants, product.colors, product.sizes, product.stock, product.images);
+        const restored = restoreVariantStock(variants, line.color, line.size, line.qty);
+        if (!restored) throw new Error("INVENTORY_RESTORE_FAILED:" + line.product_id);
+        const update = await env.DB.prepare("UPDATE products SET variants=?,stock=? WHERE id=? AND stock=?").bind(JSON.stringify(restored.variants), restored.totalStock, line.product_id, product.stock).run();
+        if (!update?.meta || update.meta.changes !== 1) throw new Error("INVENTORY_CONFLICT:" + line.product_id);
+      }
+    }
+    const now = Date.now();
+    const upd = await env.DB.prepare("UPDATE orders SET status=? WHERE id=? AND status=?").bind(body.status, id, order.status).run();
+    if (!upd?.meta || upd.meta.changes !== 1) return json({ ok: false, error: "ORDER_CONFLICT" }, 409);
+    await env.DB.prepare("INSERT INTO order_status_history(order_id,old_status,new_status,note,created_at) VALUES(?,?,?,?,?)").bind(id, order.status, body.status, String(body.note || "").slice(0,300), now).run();
     return json({ ok: true });
-  } catch (e) {
-    return json({ ok: false, error: "SERVER_ERROR" }, 500);
-  }
+  } catch (e) { console.error("Order status update failed", e); return json({ ok: false, error: "STATUS_UPDATE_FAILED" }, 500); }
 }

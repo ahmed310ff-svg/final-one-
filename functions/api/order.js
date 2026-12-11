@@ -38,6 +38,7 @@ async function sendNewOrderEmail(env, payload) {
     `العنوان: ${payload.address}`,
     `المجموع الفرعي: ${payload.subtotal} ج.م`,
     `الشحن: ${payload.shipping} ج.م`,
+    `كوبون الخصم: ${payload.couponCode || "—"} (${payload.discount || 0} ج.م)`,
     `الإجمالي النهائي: ${payload.total} ج.م`,
     "",
     "المنتجات:",
@@ -65,6 +66,7 @@ async function sendNewOrderEmail(env, payload) {
 }
 
 export async function onRequestPost({ request, env }) {
+  let reservedCouponId = null, reservedUserCouponId = null;
   try {
     if (!env || !env.DB) {
       console.error("Missing env.DB binding");
@@ -82,6 +84,7 @@ export async function onRequestPost({ request, env }) {
     const address = typeof body.address === "string" ? body.address.trim().slice(0, 300) : "";
     const governorate = typeof body.governorate === "string" ? body.governorate.trim().slice(0, 50) : "";
     const lines = Array.isArray(body.lines) ? body.lines.slice(0, MAX_LINES) : [];
+    const couponCode = typeof body.coupon_code === "string" ? body.coupon_code.trim().toUpperCase().replace(/\s+/g, "") : "";
 
     if (name.length < 2) return json({ ok: false, error: "BAD_NAME" }, 400);
     if (!/^01[0125]\d{8}$/.test(phone)) return json({ ok: false, error: "BAD_PHONE" }, 400);
@@ -181,7 +184,32 @@ export async function onRequestPost({ request, env }) {
 
     let shipping = Number(GOVERNORATES[governorate]) || 0;
     if (subtotal >= FREE_SHIPPING_OVER) shipping = 0;
-    const total = subtotal + shipping;
+    let coupon = null, discount = 0;
+    if (couponCode) {
+      if (!/^[A-Z0-9_-]{3,32}$/.test(couponCode)) return json({ok:false,error:"COUPON_INVALID"},400);
+      coupon = await env.DB.prepare("SELECT c.*, (SELECT COUNT(*) FROM coupon_redemptions r WHERE r.coupon_id=c.id) AS uses_count FROM coupons c WHERE c.code=? AND c.active=1").bind(couponCode).first();
+      if (!coupon) return json({ok:false,error:"COUPON_INVALID"},400);
+      const nowCheck = Date.now();
+      if ((coupon.starts_at && nowCheck < coupon.starts_at) || (coupon.ends_at && nowCheck > coupon.ends_at)) return json({ok:false,error:"COUPON_EXPIRED"},400);
+      if (subtotal < coupon.min_order) return json({ok:false,error:"COUPON_MIN_ORDER",min_order:coupon.min_order},400);
+      if (coupon.usage_limit != null && coupon.uses_count >= coupon.usage_limit) return json({ok:false,error:"COUPON_LIMIT"},400);
+      const userUses = await env.DB.prepare("SELECT uses_count AS n FROM coupon_user_usage WHERE coupon_id=? AND user_id=?").bind(coupon.id,user.id).first();
+      if (userUses && userUses.n >= coupon.per_user_limit) return json({ok:false,error:"COUPON_USER_LIMIT"},400);
+      discount = coupon.discount_type === "percent" ? Math.floor(subtotal * coupon.discount_value / 100) : coupon.discount_value;
+      if (coupon.max_discount != null) discount = Math.min(discount,coupon.max_discount);
+      discount = Math.max(0,Math.min(subtotal,discount));
+      const reserve = await env.DB.prepare("UPDATE coupons SET uses_count=uses_count+1, updated_at=? WHERE id=? AND active=1 AND (usage_limit IS NULL OR uses_count < usage_limit)").bind(Date.now(),coupon.id).run();
+      if (!reserve.meta || reserve.meta.changes !== 1) return json({ok:false,error:"COUPON_LIMIT"},409);
+      reservedCouponId = coupon.id;
+      const userReserve = await env.DB.prepare("INSERT INTO coupon_user_usage (coupon_id,user_id,uses_count,updated_at) VALUES (?,?,1,?) ON CONFLICT(coupon_id,user_id) DO UPDATE SET uses_count=uses_count+1, updated_at=excluded.updated_at WHERE uses_count < ? RETURNING uses_count").bind(coupon.id,user.id,Date.now(),coupon.per_user_limit).first();
+      if (!userReserve) {
+        await env.DB.prepare("UPDATE coupons SET uses_count=CASE WHEN uses_count>0 THEN uses_count-1 ELSE 0 END, updated_at=? WHERE id=?").bind(Date.now(),coupon.id).run();
+        reservedCouponId = null;
+        return json({ok:false,error:"COUPON_USER_LIMIT"},409);
+      }
+      reservedUserCouponId = coupon.id;
+    }
+    const total = subtotal - discount + shipping;
     const now = Date.now();
 
     // تطبيق خصم المخزون في قاعدة البيانات (variants + stock الإجمالي)
@@ -196,18 +224,26 @@ export async function onRequestPost({ request, env }) {
     const batchRes = await env.DB.batch(stmts);
     for (const r of batchRes) {
       if (!r || !r.meta || r.meta.changes === 0) {
+        if (reservedCouponId) { try { await env.DB.prepare("UPDATE coupons SET uses_count=CASE WHEN uses_count>0 THEN uses_count-1 ELSE 0 END, updated_at=? WHERE id=?").bind(Date.now(),reservedCouponId).run(); reservedCouponId=null; } catch (_) {} }
+        if (reservedUserCouponId) { try { await env.DB.prepare("UPDATE coupon_user_usage SET uses_count=CASE WHEN uses_count>0 THEN uses_count-1 ELSE 0 END, updated_at=? WHERE coupon_id=? AND user_id=?").bind(Date.now(),reservedUserCouponId,user.id).run(); reservedUserCouponId=null; } catch (_) {} }
         return json({ ok: false, error: "OUT_OF_STOCK" }, 409);
       }
     }
 
     // إنشاء الطلب
     const ins = await env.DB.prepare(
-      "INSERT INTO orders (user_id, customer_name, phone, address, governorate, subtotal, shipping, total, status, created_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, 'pending', ?)"
-    ).bind(user.id, name, phone, address, governorate, subtotal, shipping, total, now).run();
+      "INSERT INTO orders (user_id, customer_name, phone, address, governorate, subtotal, shipping, total, coupon_id, coupon_code, discount_amount, status, created_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 'pending', ?)"
+    ).bind(user.id, name, phone, address, governorate, subtotal, shipping, total, coupon ? coupon.id : null, couponCode || null, discount, now).run();
 
     const orderId = ins && ins.meta ? ins.meta.last_row_id : null;
     if (!orderId) {
       throw new Error("Failed to obtain inserted order id");
+    }
+
+    if (coupon) {
+      await env.DB.prepare("INSERT INTO coupon_redemptions (coupon_id,user_id,order_id,discount_amount,created_at) VALUES (?,?,?,?,?)").bind(coupon.id,user.id,orderId,discount,now).run();
+      reservedCouponId = null;
+      reservedUserCouponId = null;
     }
 
     const itemStmts = items.map((it) =>
@@ -220,14 +256,16 @@ export async function onRequestPost({ request, env }) {
 
     try {
       await sendNewOrderEmail(env, {
-        orderId, name, phone, address, governorate, subtotal, shipping, total, items,
+        orderId, name, phone, address, governorate, subtotal, shipping, total, couponCode, discount, items,
       });
     } catch (emailErr) {
       console.error("Order email notification failed:", emailErr);
     }
 
-    return json({ ok: true, id: orderId, total, shipping }, 200);
+    return json({ ok: true, id: orderId, total, shipping, discount, coupon_code: couponCode || null }, 200);
   } catch (e) {
+    if (reservedCouponId) { try { await env.DB.prepare("UPDATE coupons SET uses_count=CASE WHEN uses_count>0 THEN uses_count-1 ELSE 0 END, updated_at=? WHERE id=?").bind(Date.now(),reservedCouponId).run(); } catch (_) {} }
+    if (reservedUserCouponId) { try { await env.DB.prepare("UPDATE coupon_user_usage SET uses_count=CASE WHEN uses_count>0 THEN uses_count-1 ELSE 0 END, updated_at=? WHERE coupon_id=? AND user_id=?").bind(Date.now(),reservedUserCouponId,user.id).run(); } catch (_) {} }
     console.error("Order POST error:", e && e.message ? e.message : e);
     return json({ ok: false, error: (e && e.message) ? e.message : String(e) }, 500);
   }
