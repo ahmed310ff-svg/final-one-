@@ -1,0 +1,73 @@
+import { json, readBody } from "../../../lib/auth.js";
+
+export async function onRequestGet({ env }) {
+  try {
+    const { results } = await env.DB.prepare(
+      `SELECT v.id, v.user_id, v.product_id, v.original_text, v.normalized_text,
+              v.violation_type, v.created_at, v.status, v.admin_note,
+              u.comment_banned_until
+       FROM violations v
+       LEFT JOIN users u ON u.id = v.user_id
+       ORDER BY v.created_at DESC LIMIT 200`
+    ).all();
+    return json({ ok: true, violations: results || [] });
+  } catch (e) {
+    console.error(e);
+    return json({ ok: false, error: "SERVER_ERROR" }, 500);
+  }
+}
+
+export async function onRequestPost({ request, env }) {
+  try {
+    const body = await readBody(request);
+    if (!body) return json({ ok: false, error: "BAD_REQUEST" }, 400);
+
+    const id = parseInt(body.id, 10);
+    const action = String(body.action || "").trim();
+
+    if (!id || !action) return json({ ok: false, error: "BAD_INPUT" }, 400);
+
+    const row = await env.DB.prepare("SELECT * FROM violations WHERE id = ?").bind(id).first();
+    if (!row) return json({ ok: false, error: "NOT_FOUND" }, 404);
+
+    if (action === "close") {
+      await env.DB.prepare("UPDATE violations SET status = 'closed', admin_note = ? WHERE id = ?")
+        .bind(String(body.note || "").slice(0, 300), id).run();
+      return json({ ok: true });
+    }
+
+    if (action === "unban") {
+      await env.DB.prepare("UPDATE users SET comment_banned_until = 0 WHERE id = ?").bind(row.user_id).run();
+      await env.DB.prepare("UPDATE violations SET status = 'closed', admin_note = ? WHERE id = ?")
+        .bind("تم فك الحظر", id).run();
+      return json({ ok: true });
+    }
+
+    if (action === "extend_ban") {
+      const days = Math.max(1, Math.min(90, parseInt(body.days, 10) || 7));
+      const until = Date.now() + days * 24 * 60 * 60 * 1000;
+      await env.DB.prepare("UPDATE users SET comment_banned_until = ? WHERE id = ?").bind(until, row.user_id).run();
+      await env.DB.prepare("UPDATE violations SET status = 'open', admin_note = ? WHERE id = ?")
+        .bind(`تمديد الحظر ${days} أيام`, id).run();
+      return json({ ok: true, banUntil: until });
+    }
+
+    if (action === "delete_user") {
+      // حذف نهائي للحساب (sessions + reviews + wishlist + user)
+      await env.DB.batch([
+        env.DB.prepare("DELETE FROM sessions WHERE user_id = ?").bind(row.user_id),
+        env.DB.prepare("DELETE FROM reviews WHERE user_id = ?").bind(row.user_id),
+        env.DB.prepare("DELETE FROM wishlist WHERE user_id = ?").bind(row.user_id),
+        env.DB.prepare("DELETE FROM users WHERE id = ?").bind(row.user_id),
+        env.DB.prepare("UPDATE violations SET status = 'closed', admin_note = ? WHERE id = ?")
+          .bind("تم حذف الحساب", id)
+      ]);
+      return json({ ok: true });
+    }
+
+    return json({ ok: false, error: "UNKNOWN_ACTION" }, 400);
+  } catch (e) {
+    console.error(e);
+    return json({ ok: false, error: "SERVER_ERROR" }, 500);
+  }
+}
