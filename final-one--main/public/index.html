@@ -571,6 +571,28 @@ button:not(:disabled):active{transform:scale(.97);}
 @media(max-width:480px){.rating-summary{grid-template-columns:82px 1fr;gap:10px;padding:11px}.rating-average strong{font-size:29px}}
 @media(prefers-reduced-motion:reduce){*,*::before,*::after{scroll-behavior:auto!important;animation-duration:.01ms!important;transition-duration:.01ms!important}}
 
+
+/* Product cards: tidy variant selectors and premium product presentation */
+#grid{align-items:stretch}
+#grid .card{overflow:hidden;border:1px solid var(--line);border-radius:18px;background:var(--card);box-shadow:0 8px 24px rgba(14,27,51,.07);transition:transform .22s ease,box-shadow .22s ease,border-color .22s ease}
+#grid .card:hover{box-shadow:0 18px 38px rgba(14,27,51,.13);border-color:color-mix(in srgb,var(--gold) 45%,var(--line))}
+#grid .thumb{height:220px;min-height:190px;background:var(--card-2);overflow:hidden}
+#grid .thumb img{object-fit:contain;padding:10px;transform:none!important;transition:transform .35s ease}
+#grid .card:hover .thumb img{transform:scale(1.045)!important}
+#grid .body{padding:14px 15px 16px;gap:7px}
+#grid .name{font-size:15px;font-weight:800;line-height:1.5;min-height:44px}
+#grid .price-row{align-items:center;gap:7px;flex-wrap:wrap}
+#grid .product-choices{min-height:50px}
+#grid .variant-swatches{display:flex;align-items:center;gap:9px;flex-wrap:wrap}
+#grid .variant-swatch-btn{width:28px;height:28px;border-radius:50%;padding:3px;border:1px solid var(--line);background:var(--card);display:grid;place-items:center;cursor:pointer;transition:transform .16s,border-color .16s}
+#grid .variant-swatch-btn span{width:19px;height:19px;border-radius:50%;display:block;background:var(--swatch);border:1px solid rgba(0,0,0,.12)}
+#grid .variant-swatch-btn.selected{border:2px solid var(--gold);box-shadow:0 0 0 2px color-mix(in srgb,var(--gold) 22%,transparent);transform:scale(1.08)}
+#grid .variant-swatch-btn:disabled{opacity:.28;cursor:not-allowed;filter:grayscale(1)}
+#grid .variant-current-label{font-size:11px;color:var(--mute);margin-top:-5px;min-height:16px}
+#grid .opt-size{max-width:100%;border:1px solid var(--line);border-radius:9px;background:var(--bg);color:var(--ink)}
+#grid .card-acts{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:auto}
+#grid .card-acts button{border-radius:10px;min-height:39px;font-weight:800}
+@media(max-width:520px){#grid .thumb{height:175px;min-height:160px}#grid .body{padding:11px}#grid .name{font-size:13px;min-height:40px}#grid .variant-swatch-btn{width:26px;height:26px}}
 </style>
 </head>
 <body>
@@ -1412,10 +1434,14 @@ function addProductToCart(card, id, goCheckout){
   const opts = parseOpts(p);
   const sizeEl = card ? card.querySelector(".opt-size") : null;
   const colorEl = card ? card.querySelector(".opt-color") : null;
-  const size = sizeEl ? sizeEl.value : (opts.sizes.length === 1 ? opts.sizes[0] : "");
-  const color = colorEl ? colorEl.value : (opts.colors.length === 1 ? opts.colors[0] : "");
+  const swatchHost = card ? card.querySelector(".variant-swatches") : null;
+  const selectedSwatch = swatchHost ? swatchHost.querySelector(".variant-swatch-btn.selected") : null;
+  const color = selectedSwatch ? selectedSwatch.dataset.color : (colorEl ? colorEl.value : (opts.colors.length === 1 ? opts.colors[0] : ""));
+  const selectedVariant = Array.isArray(p.variants) ? p.variants.find(v => String(v.name||"") === String(color||"")) : null;
+  const variantSizes = selectedVariant && selectedVariant.sizes ? Object.keys(selectedVariant.sizes).filter(k=>k!=="") : opts.sizes;
+  const size = sizeEl ? sizeEl.value : (variantSizes.length === 1 ? variantSizes[0] : "");
 
-  if(opts.sizes.length && !size){
+  if(variantSizes.length && !size){
     if(sizeEl) sizeEl.focus();
     setMsg(t("pickOpts"), "err");
     return false;
@@ -1522,9 +1548,9 @@ function renderGrid(){
           ${savedAmt?`<span class="save-tag">${t("saveAmt")(savedAmt)}</span>`:""}
         </div>
         ${p.stock!=null && p.stock<=5?`<div class="mut" style="font-size:12px">${t("stock")(p.stock)}</div>`:""}
-        ${hasOpts?`<div class="opts" style="margin:6px 0;display:flex;flex-wrap:wrap;gap:6px">
-          ${opts.sizes.length?`<select class="opt-size f" style="padding:6px;font-size:12px;min-width:70px"><option value="">${t("size")}</option>${opts.sizes.map(s=>`<option value="${s}">${s}</option>`).join("")}</select>`:""}
-          ${opts.colors.length?`<select class="opt-color f" style="padding:6px;font-size:12px;min-width:70px"><option value="">${t("color")}</option>${opts.colors.map(c=>`<option value="${c}">${c}</option>`).join("")}</select>`:""}
+        ${hasOpts?`<div class="opts product-choices" style="margin:8px 0;display:flex;flex-direction:column;gap:8px">
+          ${Array.isArray(p.variants)&&p.variants.length>1?`<div class="variant-swatches" aria-label="${t("color")}">${p.variants.map((v,i)=>{const total=Object.values(v.sizes||{}).reduce((a,n)=>a+(Number(n)||0),0);const hex=/^#[0-9a-f]{3,8}$/i.test(v.hex||"")?v.hex:"#b9b9b9";return `<button type="button" class="variant-swatch-btn${i===0?" selected":""}" data-color="${String(v.name||"").replace(/&/g,"&amp;").replace(/"/g,"&quot;").replace(/</g,"&lt;")}" title="${String(v.name||"").replace(/&/g,"&amp;").replace(/"/g,"&quot;").replace(/</g,"&lt;")}" aria-label="${String(v.name||"").replace(/&/g,"&amp;").replace(/"/g,"&quot;").replace(/</g,"&lt;")}" style="--swatch:${hex}" ${total<=0?"disabled":""}><span></span></button>`;}).join("")}</div><div class="variant-current-label">${String(p.variants[0].name||"")}</div>`:opts.colors.length?`<select class="opt-color f" style="padding:6px;font-size:12px;min-width:70px"><option value="">${t("color")}</option>${opts.colors.map(c=>`<option value="${c}">${c}</option>`).join("")}</select>`:""}
+          ${opts.sizes.length?`<select class="opt-size f" style="padding:7px 10px;font-size:12px;min-width:100px"><option value="">${t("size")}</option>${opts.sizes.map(s=>`<option value="${s}">${s}</option>`).join("")}</select>`:""}
         </div>`:""}
         <div class="card-acts">
           <button class="buy-now${isUnavailable?" is-product-unavailable":""}" type="button">${isUnavailable?unavailableMessage():t("buyNow")}</button>
@@ -1543,6 +1569,32 @@ function renderGrid(){
         toggleFav(id);
         renderChips();
       };
+    }
+    const swatches = card.querySelectorAll(".variant-swatch-btn");
+    if(swatches.length){
+      const variants = Array.isArray(PRODUCTS.find(x=>+x.id===id)?.variants) ? PRODUCTS.find(x=>+x.id===id).variants : [];
+      const updateVariantCard = (btn) => {
+        swatches.forEach(b=>b.classList.toggle("selected",b===btn));
+        const color = btn.dataset.color || "";
+        const variant = variants.find(v=>String(v.name||"")===color);
+        card.dataset.selectedColor = color;
+        const label = card.querySelector(".variant-current-label");
+        if(label) label.textContent = color;
+        const image = card.querySelector(".thumb img");
+        if(image && !image.dataset.defaultSrc) image.dataset.defaultSrc = image.src;
+        const variantImage = variant && Array.isArray(variant.images) ? variant.images[0] : "";
+        if(image) image.src = variantImage || image.dataset.defaultSrc || image.src;
+        const sizeSelect = card.querySelector(".opt-size");
+        if(sizeSelect){
+          const oldSize = sizeSelect.value;
+          const keys = variant && variant.sizes ? Object.keys(variant.sizes).filter(k=>k!=="") : [];
+          sizeSelect.innerHTML = `<option value="">${t("size")}</option>` + keys.map(k=>`<option value="${k}">${k} · ${Number(variant.sizes[k])||0}</option>`).join("");
+          if(keys.includes(oldSize) && Number(variant.sizes[oldSize])>0) sizeSelect.value = oldSize;
+        }
+      };
+      const initial = [...swatches].find(b=>!b.disabled) || swatches[0];
+      if(initial) updateVariantCard(initial);
+      swatches.forEach(btn=>btn.addEventListener("click",()=>updateVariantCard(btn)));
     }
     const thumb = card.querySelector(".thumb");
     if(thumb){
@@ -1873,17 +1925,26 @@ function resumePendingBuy(){
 async function boot(){
   try{
     $("grid").innerHTML = Array.from({length:8},()=>'<div class="card sk"><div class="thumb"></div><div class="body"><div class="sk-line"></div><div class="sk-line w60"></div></div></div>').join("");
-    const [pr, sh] = await Promise.all([
-      fetch("/api/products", {cache:"no-store"}).then(r=>r.json()),
-      fetch("/api/shipping", {cache:"no-store"}).then(r=>r.json()).catch(()=>({}))
+    const [productsResponse, shippingResponse] = await Promise.all([
+      fetch("/api/products", {cache:"no-store"}),
+      fetch("/api/shipping", {cache:"no-store"}).catch(()=>null)
     ]);
-    PRODUCTS = (pr && pr.ok && pr.products) || [];
+    if (!productsResponse.ok) throw new Error("تعذر تحميل المنتجات (" + productsResponse.status + ")");
+    const pr = await productsResponse.json();
+    const sh = shippingResponse && shippingResponse.ok ? await shippingResponse.json() : {};
+    if (!pr || pr.ok !== true || !Array.isArray(pr.products)) {
+      throw new Error("استجابة المنتجات غير صحيحة");
+    }
+    PRODUCTS = pr.products;
     if(sh && sh.ok){
       GOVS = sh.governorates || {};
       FREE_SHIP = sh.free_over || FREE_OVER;
     }
   }catch(e){
+    console.error("Storefront products load error:", e);
     PRODUCTS = [];
+    const grid = $("grid");
+    if (grid) grid.innerHTML = '<div style="grid-column:1/-1;padding:36px 16px;text-align:center;color:#8b5e3c"><div style="font-size:34px;margin-bottom:10px">⚠️</div><strong>تعذر تحميل المنتجات</strong><div style="margin-top:7px;font-size:13px;color:#777">حدّث الصفحة، وإذا استمرت المشكلة افحص سجلّ Functions في Cloudflare.</div><button onclick="location.reload()" style="margin-top:14px;padding:10px 18px;border:0;border-radius:10px;cursor:pointer">إعادة المحاولة</button></div>';
   }
   fillGovernorates();
   cart = loadCart();

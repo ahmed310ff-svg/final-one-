@@ -34,7 +34,8 @@ function parseVariantsInput(body) {
       if (v.sizes && typeof v.sizes === "object" && !Array.isArray(v.sizes)) {
         for (const [k, val] of Object.entries(v.sizes)) {
           const sk = String(k).trim();
-          if (sk) sizes[sk] = Math.max(0, parseInt(val, 10) || 0);
+          // Empty key represents stock for a color that has no size options.
+          sizes[sk] = Math.max(0, parseInt(val, 10) || 0);
         }
       } else if (Array.isArray(v.sizes)) {
         for (const s of v.sizes) {
@@ -42,8 +43,8 @@ function parseVariantsInput(body) {
           else if (s && s.size) sizes[String(s.size).trim()] = Math.max(0, parseInt(s.stock, 10) || 0);
         }
       }
-      return { name: name || `لون ${idx + 1}`, hex, images, sizes };
-    }).filter(v => v.name);
+      return { name, hex, images, sizes };
+    }).filter(v => v.name || body.variants.length === 1);
   }
   return null;
 }
@@ -55,6 +56,14 @@ export async function onRequestPut({ request, env, params }) {
 
     const body = await readBody(request);
     if (!body) return json({ ok: false, error: "BAD_REQUEST" }, 400);
+
+    // Allow the dashboard to toggle visibility without resending the full product.
+    if (Object.keys(body).length === 1 && Object.prototype.hasOwnProperty.call(body, "active")) {
+      const activeOnly = body.active === 0 || body.active === false ? 0 : 1;
+      const changed = await env.DB.prepare("UPDATE products SET active = ? WHERE id = ?").bind(activeOnly, id).run();
+      if (!changed.meta.changes) return json({ ok: false, error: "NOT_FOUND" }, 404);
+      return json({ ok: true });
+    }
 
     const name_ar = String(body.name_ar || "").trim().slice(0, 100);
     const name_en = String(body.name_en || "").trim().slice(0, 100);

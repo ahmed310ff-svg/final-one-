@@ -35,7 +35,8 @@ function parseVariantsInput(body) {
       if (v.sizes && typeof v.sizes === "object" && !Array.isArray(v.sizes)) {
         for (const [k, val] of Object.entries(v.sizes)) {
           const sk = String(k).trim();
-          if (sk) sizes[sk] = Math.max(0, parseInt(val, 10) || 0);
+          // Empty key represents stock for a color that has no size options.
+          sizes[sk] = Math.max(0, parseInt(val, 10) || 0);
         }
       } else if (Array.isArray(v.sizes)) {
         for (const s of v.sizes) {
@@ -43,8 +44,8 @@ function parseVariantsInput(body) {
           else if (s && s.size) sizes[String(s.size).trim()] = Math.max(0, parseInt(s.stock, 10) || 0);
         }
       }
-      return { name: name || `لون ${idx + 1}`, hex, images, sizes };
-    }).filter(v => v.name);
+      return { name, hex, images, sizes };
+    }).filter(v => v.name || body.variants.length === 1);
   }
   return null;
 }

@@ -170,10 +170,69 @@ tr:hover td{background:var(--card-2)}
 .toast.on{opacity:1; transform:none}
 .toast.err{background:#7f1d1d}
 
+
+/* ===== Premium dashboard redesign ===== */
+:root{--bg:#f4f6fa;--bg-2:#edf1f7;--card:#fff;--card-2:#f8faff;--ink:#182235;--mute:#778196;--line:#e5eaf2;--navy:#17243a;--navy-2:#223653;--navy-3:#2c4568;--gold:#c99a45;--gold-2:#e7c477;--gold-ink:#2b210d;--sh-sm:0 5px 18px rgba(26,42,68,.045);--sh-md:0 16px 38px rgba(26,42,68,.09);--sh-lg:0 30px 80px rgba(17,30,50,.2)}
+@media(prefers-color-scheme:dark){:root{--bg:#0c1220;--bg-2:#111a2b;--card:#151f31;--card-2:#1b2940;--ink:#eef3fb;--mute:#9caac0;--line:#29364b;--navy:#0b1424;--navy-2:#14243b;--navy-3:#203754;--gold:#e0b85e;--gold-2:#f0d18a;--gold-ink:#2b210d}}
+body{padding:0;background:var(--bg);line-height:1.55}
+.global-topbar{height:68px;padding:0 28px;border:0;border-bottom:1px solid var(--line);background:var(--card);backdrop-filter:none;display:flex;flex-wrap:nowrap;box-shadow:0 2px 12px rgba(20,35,58,.025)}
+.logo{font-size:16px;color:var(--ink);letter-spacing:-.2px}
+.global-topbar .spacer{flex:1}
+.global-topbar .btn{border-radius:11px;padding:9px 15px;box-shadow:none}
+.dashboard-shell{display:grid;grid-template-columns:248px minmax(0,1fr);min-height:calc(100vh - 68px)}
+.sidebar{background:var(--navy);color:#f5f7fb;padding:24px 16px 18px;display:flex;flex-direction:column;min-height:calc(100vh - 68px);position:sticky;top:68px;align-self:start;height:calc(100vh - 68px)}
+.sidebar-brand{display:flex;align-items:center;gap:12px;padding:4px 9px 28px;border-bottom:1px solid rgba(255,255,255,.1)}
+.brand-mark{width:38px;height:38px;display:grid;place-items:center;border-radius:13px;background:linear-gradient(145deg,#f0d18a,#bd8c37);color:#241a08;font:800 20px Georgia;box-shadow:0 7px 20px rgba(201,154,69,.22)}
+.sidebar-brand strong{display:block;font:800 11px Arial,sans-serif;letter-spacing:1.2px;color:#f5d99d}.sidebar-brand small{display:block;color:#aab6c9;font-size:11px;margin-top:3px}
+.sidebar-caption{font-size:10px;color:#8594aa;font-weight:800;padding:23px 12px 9px;letter-spacing:.5px}
+.tabs{display:flex;flex-direction:column;gap:6px;padding:0;border:0;overflow:visible}
+.tab{width:100%;text-align:right;border:0;border-radius:12px;background:transparent;color:#c4cede;box-shadow:none;padding:12px 14px!important;font-size:14px!important;font-weight:700;transition:background .18s,color .18s;white-space:nowrap}
+.tab:hover{background:rgba(255,255,255,.07);color:#fff}.tab.on{background:linear-gradient(100deg,rgba(225,184,94,.22),rgba(225,184,94,.08));color:#f2d38f;border:1px solid rgba(225,184,94,.18);box-shadow:none}
+.sidebar-foot{margin-top:auto;padding:18px 12px 4px;border-top:1px solid rgba(255,255,255,.1);font-size:11px;color:#aab6c9}.live-dot{display:inline-block;width:7px;height:7px;border-radius:50%;background:#52d39a;margin-inline-end:7px;box-shadow:0 0 0 4px rgba(82,211,154,.12)}
+.workspace{min-width:0}.workspace-bar{min-height:72px;background:var(--card);border-bottom:1px solid var(--line);display:flex;align-items:center;justify-content:space-between;padding:13px 34px;gap:16px}.workspace-bar strong{display:block;font-size:17px;color:var(--ink)}.eyebrow{display:block;color:var(--gold);font-size:10px;font-weight:800;letter-spacing:.7px;margin-bottom:3px}.workspace-note{font-size:12px;color:var(--mute)}
+main{max-width:1440px;margin:0 auto;padding:30px 34px 60px}
+.view{display:none}.view.on{display:block;animation:viewIn .22s ease}@keyframes viewIn{from{opacity:.5;transform:translateY(5px)}to{opacity:1;transform:none}}
+.view-head{display:flex;align-items:center;justify-content:space-between;gap:18px;margin:0 0 24px}.view-head h1{font-size:25px;line-height:1.2;margin:0;color:var(--ink);font-family:Tajawal,sans-serif;font-weight:800}.view-head p{margin:7px 0 0;color:var(--mute);font-size:13px}.page-chip{border:1px solid var(--line);background:var(--card);color:var(--mute);font-size:11px;padding:8px 13px;border-radius:999px;white-space:nowrap}
+.cards{grid-template-columns:repeat(3,minmax(0,1fr));gap:14px;margin-bottom:18px}.card{border:1px solid var(--line);border-radius:16px;padding:20px 20px 18px;box-shadow:var(--sh-sm);min-height:105px}.card:hover{transform:translateY(-2px);box-shadow:var(--sh-md)}.card::before{width:3px}.card .v{font-size:25px;color:var(--ink)}.card .l{font-size:12px;color:var(--mute)}
+.panel{border:1px solid var(--line);border-radius:17px;padding:21px;margin-bottom:16px;box-shadow:var(--sh-sm);background:var(--card)}.panel h2{font-family:Tajawal,sans-serif;color:var(--ink);font-size:16px;font-weight:800;margin-bottom:16px}
+.toolbar{gap:9px;margin-bottom:15px}.btn{border-radius:10px;padding:9px 15px;font-size:12px;box-shadow:none}.btn:hover{transform:translateY(-1px)}.btn.brand{background:linear-gradient(135deg,#e9c879,#c89943);color:#2b210d}.btn.ghost{border:1px solid var(--line);background:var(--card);color:var(--ink)}.btn.danger{background:#c94b4b}
+.toolbar select,.toolbar input,.form-grid input,.form-grid select,.form-grid textarea{border:1px solid var(--line);border-radius:10px;background:var(--card);padding:10px 12px;outline:none}.toolbar select:focus,.toolbar input:focus,.form-grid input:focus,.form-grid select:focus,.form-grid textarea:focus{border-color:var(--gold);box-shadow:0 0 0 3px rgba(201,154,69,.12)}
+.table-wrap{border:1px solid var(--line);border-radius:12px;overflow-x:auto}table{font-size:12.5px}th{background:var(--card-2);color:var(--mute);font-size:11px;border-bottom:1px solid var(--line);padding:13px 12px}td{padding:13px 12px;border-bottom:1px solid var(--line)}tbody tr:hover td{background:var(--card-2)}.thumb,.prod-thumb{width:46px;height:46px;border-radius:11px}.action-btns .btn{border-radius:8px}
+.form-grid{gap:14px}.form-grid label{color:var(--mute);font-size:11px;margin-bottom:6px}.form-grid input,.form-grid select,.form-grid textarea{font-size:13px}.msg{font-size:12px}.empty{padding:34px 18px;color:var(--mute)}
+#productForm{border-radius:16px;padding:23px;margin-bottom:18px;background:var(--card)!important;border:1px solid var(--line);box-shadow:var(--sh-md)}#productFormTitle{font-size:19px!important}.legacy-fields{display:none!important}
+.variant-manager{grid-column:1/-1;background:var(--bg);border:1px solid var(--line);border-radius:15px;padding:17px;margin-top:5px}.variant-manager-head{display:flex;justify-content:space-between;align-items:center;gap:12px;margin-bottom:14px}.variant-manager-head h3{margin:0;font-size:15px;color:var(--ink)}.variant-manager-head p{margin:4px 0 0;font-size:11px;color:var(--mute)}.variants-editor{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}.variant-card{background:var(--card);border:1px solid var(--line);border-radius:13px;padding:14px;min-width:0}.variant-card-top{display:flex;align-items:center;gap:8px;margin-bottom:12px}.variant-swatch{width:20px;height:20px;border-radius:50%;border:1px solid rgba(0,0,0,.12);flex:0 0 auto}.variant-card-top strong{font-size:13px;flex:1}.variant-card .v-field{margin-bottom:10px}.variant-card label{display:block;font-size:10px;color:var(--mute);font-weight:800;margin-bottom:5px}.variant-card input,.variant-card textarea{width:100%;border:1px solid var(--line);border-radius:9px;padding:9px 10px;background:var(--bg);font:12px Tajawal,sans-serif;color:var(--ink);outline:none}.variant-card textarea{min-height:58px;resize:vertical}.variant-row{display:grid;grid-template-columns:1fr 60px;gap:9px}.variant-actions{display:flex;gap:6px}.variant-actions button{border:1px solid var(--line);background:var(--card);color:var(--mute);border-radius:8px;padding:5px 8px;cursor:pointer;font-size:11px}.variant-hint{font-size:10px;color:var(--mute);margin-top:11px}.variant-upload-line{display:flex;gap:8px;align-items:center;flex-wrap:wrap}.variant-upload-line input{font-size:10px;padding:6px;flex:1;min-width:130px}.variant-upload-status{font-size:10px;color:var(--mute)}.variant-preview{display:flex;gap:6px;flex-wrap:wrap;margin-top:7px}.variant-preview img{width:46px;height:46px;object-fit:cover;border-radius:8px;border:1px solid var(--line);background:var(--bg)}
+#view-products>.panel:first-of-type{padding:20px}.panel{overflow-x:auto}.panel table{min-width:560px}#view-overview .panel table{min-width:0}.toast{border-radius:12px}
+@media(max-width:1000px){.dashboard-shell{grid-template-columns:205px minmax(0,1fr)}main{padding:24px 20px}.workspace-bar{padding:12px 20px}.cards{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-width:720px){.global-topbar{height:auto;min-height:60px;padding:10px 14px;gap:7px}.dashboard-shell{display:block}.sidebar{height:auto;min-height:0;position:relative;top:auto;padding:12px 12px 10px}.sidebar-brand{display:none}.sidebar-caption,.sidebar-foot{display:none}.tabs{display:flex;flex-direction:row;overflow-x:auto;gap:6px;padding:0;scrollbar-width:none}.tab{width:auto;flex:0 0 auto;padding:9px 12px!important;font-size:12px!important}.workspace-bar{min-height:58px;padding:10px 16px}.workspace-note{display:none}main{padding:19px 13px 40px}.view-head{margin-bottom:17px}.view-head h1{font-size:21px}.page-chip{display:none}.cards{grid-template-columns:repeat(2,minmax(0,1fr));gap:9px}.card{padding:15px;min-height:92px}.card .v{font-size:20px}.panel{padding:15px;border-radius:14px}.variants-editor{grid-template-columns:1fr}.variant-manager{padding:12px}.form-grid{grid-template-columns:1fr}.form-grid .full{grid-column:1}.modal-box{padding:16px}}
+@media(max-width:420px){.logo{font-size:14px!important}.global-topbar .btn{padding:7px 10px!important}.cards{grid-template-columns:1fr 1fr}.view-head h1{font-size:19px}}
+
+
+/* Product variant management: clear, independent inventory cards */
+.variant-manager{background:linear-gradient(145deg,var(--card),var(--bg-2));border:1px solid var(--line);box-shadow:var(--sh-sm)}
+.variant-card{display:flex;flex-direction:column;gap:10px;border-radius:16px;box-shadow:0 5px 18px rgba(20,35,58,.045)}
+.variant-card-top{padding-bottom:9px;border-bottom:1px solid var(--line)}
+.variant-card-top strong{font-size:14px}
+.variant-row{display:grid;grid-template-columns:minmax(0,1fr) 92px;gap:10px}
+.variant-swatch{box-shadow:0 0 0 3px var(--bg),0 0 0 4px var(--line)}
+.variant-sizes,.variant-stock{font-weight:700}
+.variant-preview{display:flex;gap:7px;flex-wrap:wrap;margin-top:8px}
+.variant-preview img{width:54px;height:54px;object-fit:cover;border-radius:10px;border:1px solid var(--line)}
+.variant-list-mini{display:flex;flex-wrap:wrap;gap:5px;margin-top:6px}
+.variant-mini{display:inline-flex;align-items:center;gap:5px;background:var(--bg-2);border:1px solid var(--line);padding:3px 7px;border-radius:999px;font-size:10px;color:var(--mute);white-space:nowrap}
+.variant-mini i{width:9px;height:9px;border-radius:50%;border:1px solid rgba(0,0,0,.15)}
+@media(max-width:650px){.variants-editor{grid-template-columns:1fr}.variant-row{grid-template-columns:minmax(0,1fr) 82px}}
+
+.variant-subrow td{background:color-mix(in srgb,var(--bg-2) 58%,var(--card));font-size:12px}
+.variant-subrow:hover td{background:color-mix(in srgb,var(--gold) 7%,var(--card))}
+.variant-indent{padding-inline-start:30px;position:relative}
+.variant-indent:before{content:"";position:absolute;inset-inline-start:12px;top:-16px;bottom:50%;width:10px;border-inline-start:1px solid var(--line);border-bottom:1px solid var(--line);border-end-start-radius:7px}
+.variant-row-swatch{display:inline-block;width:42px;height:42px;border-radius:11px;border:1px solid var(--line);flex:0 0 auto}
+.variant-size-summary{display:block;max-width:260px;white-space:normal;color:var(--mute);font-size:10px;margin-bottom:4px}
+.product-parent-row td{border-top:2px solid var(--line)}
 </style>
 </head>
 <body>
-<header>
+<header class="global-topbar">
   <div class="logo">🛍️ لوحة التحكم</div>
   <div class="spacer"></div>
   <button class="btn ghost" id="toStore" type="button">المتجر</button>
@@ -183,6 +242,10 @@ tr:hover td{background:var(--card-2)}
 <div id="guard" class="guard" hidden></div>
 
 <div id="app" hidden>
+  <div class="dashboard-shell">
+  <aside class="sidebar">
+    <div class="sidebar-brand"><span class="brand-mark">S</span><div><strong>STORE ADMIN</strong><small>مركز إدارة المتجر</small></div></div>
+    <div class="sidebar-caption">القائمة الرئيسية</div>
   <nav class="tabs">
     <button class="tab on" data-view="overview">📊 نظرة عامة</button>
     <button class="tab" data-view="orders">🧾 الطلبات</button>
@@ -190,10 +253,13 @@ tr:hover td{background:var(--card-2)}
     <button class="tab" data-view="coupons">🎟️ كوبونات الخصم</button>
     <button class="tab" data-view="users">👤 المستخدمين</button>
   </nav>
-
+    <div class="sidebar-foot"><span class="live-dot"></span> النظام متصل</div>
+  </aside>
+  <div class="workspace">
+    <div class="workspace-bar"><div><span class="eyebrow">لوحة الإدارة</span><strong>إدارة متجرك</strong></div><div class="workspace-note">كل أدوات متجرك في مكان واحد</div></div>
   <main>
     <!-- نظرة عامة -->
-    <section class="view on" id="view-overview">
+    <section class="view on" id="view-overview"><div class="view-head"><div><span class="eyebrow">نظرة سريعة</span><h1>أهلاً بيك في لوحة التحكم</h1><p>تابع أداء متجرك وكل الأرقام المهمة من هنا.</p></div><span class="page-chip">ملخص المتجر</span></div>
       <div class="cards" id="statCards"></div>
       <div class="panel">
         <h2>الأكثر طلبًا</h2>
@@ -214,7 +280,7 @@ tr:hover td{background:var(--card-2)}
     </section>
 
     <!-- الطلبات -->
-    <section class="view" id="view-orders">
+    <section class="view" id="view-orders"><div class="view-head"><div><span class="eyebrow">إدارة المبيعات</span><h1>الطلبات</h1><p>راجع الطلبات وحدّث حالتها وتابع تفاصيل كل عميل.</p></div><span class="page-chip">إدارة الطلبات</span></div>
       <div class="panel">
         <div class="toolbar">
           <select id="orderStatusFilter">
@@ -235,12 +301,13 @@ tr:hover td{background:var(--card-2)}
     </section>
 
     <!-- المنتجات -->
-    <section class="view" id="view-products">
+    <section class="view" id="view-products"><div class="view-head"><div><span class="eyebrow">كتالوج المتجر</span><h1>المنتجات</h1><p>أضف المنتجات وعدّل الأسعار والمخزون والصور والألوان.</p></div><span class="page-chip">إدارة الكتالوج</span></div>
       <div class="panel">
         <div class="toolbar">
           <button class="btn brand" id="newProductBtn" type="button">+ إضافة منتج</button>
           <button class="btn" id="importCatalogBtn" type="button">📦 استيراد المنتجات الجاهزة</button>
           <span class="msg" id="importMsg"></span>
+          <input id="productSearch" type="search" placeholder="ابحث عن منتج بالاسم…" style="margin-inline-start:auto;min-width:220px">
         </div>
         <div id="productForm" class="panel" hidden style="background:var(--bg-2)">
           <h2 id="productFormTitle">منتج جديد</h2>
@@ -252,11 +319,14 @@ tr:hover td{background:var(--card-2)}
             <div><label>نسبة الخصم %</label><input id="pf-disc" type="number" min="0" max="90" value="0"></div>
             <div><label>إيموجي</label><input id="pf-emoji" value="🛍️"></div>
             <div><label>لون الخلفية</label><input id="pf-bg" type="color" value="#e8e1d8"></div>
-            <div><label>المخزون</label><input id="pf-stock" type="number" min="0" value="100"></div>
-            <div style="grid-column:1/-1"><label>المقاسات (مفصولة بفاصلة، مثال: S,M,L,XL)</label><input id="pf-sizes" placeholder="S,M,L,XL أو فاضي لو مفيش"></div>
-            <div style="grid-column:1/-1"><label>الألوان (مفصولة بفاصلة)</label><input id="pf-colors" placeholder="أبيض,أسود أو فاضي"></div>
+            <div class="legacy-fields" hidden><label>المخزون</label><input id="pf-stock" type="number" min="0" value="100"><label>المقاسات</label><input id="pf-sizes"><label>الألوان</label><input id="pf-colors"></div>
             <div style="grid-column:1/-1"><label>رابط الصورة الرئيسية</label><input id="pf-img" placeholder="https://..."></div>
-            <div style="grid-column:1/-1"><label>صور إضافية (روابط مفصولة بفاصلة)</label><input id="pf-images" placeholder="https://..., https://..."></div>
+            <div style="grid-column:1/-1"><label>صور إضافية عامة (اختياري)</label><input id="pf-images" placeholder="روابط الصور مفصولة بفاصلة"></div>
+            <div class="variant-manager full">
+              <div class="variant-manager-head"><div><h3>الألوان والصور والمخزون</h3><p>كل نسخة لها صوره ومقاساته ومخزونه المستقل.</p></div><button class="btn ghost" id="addVariantBtn" type="button">＋ إضافة نسخة</button></div>
+              <div id="variantsEditor" class="variants-editor"></div>
+              <div class="variant-hint">مثال للمقاسات: S: 5, M: 8, L: 3 — اترك المقاسات فارغة لو المنتج بمخزون عام لكل لون.</div>
+            </div>
             <div style="grid-column:1/-1"><label>الوصف عربي</label><textarea id="pf-desc-ar" rows="2" style="width:100%;padding:10px;border:1px solid var(--line);border-radius:10px;background:var(--bg)"></textarea></div>
             <div style="grid-column:1/-1"><label>Description EN</label><textarea id="pf-desc-en" rows="2" style="width:100%;padding:10px;border:1px solid var(--line);border-radius:10px;background:var(--bg)"></textarea></div>
             <div style="grid-column:1/-1">
@@ -280,7 +350,7 @@ tr:hover td{background:var(--card-2)}
     </section>
 
     <!-- كوبونات الخصم -->
-    <section class="view" id="view-coupons">
+    <section class="view" id="view-coupons"><div class="view-head"><div><span class="eyebrow">التسويق والعروض</span><h1>كوبونات الخصم</h1><p>أنشئ عروضك وتابع الاستخدام والصلاحية.</p></div><span class="page-chip">أدوات التسويق</span></div>
       <div class="panel">
         <h2>🎟️ إدارة كوبونات الخصم</h2>
         <p class="mut">أنشئ أكواد خصم تظهر للعملاء في سلة الشراء. كل التحقق والحساب يتم على السيرفر.</p>
@@ -304,7 +374,7 @@ tr:hover td{background:var(--card-2)}
     </section>
 
     <!-- المستخدمين -->
-    <section class="view" id="view-users">
+    <section class="view" id="view-users"><div class="view-head"><div><span class="eyebrow">إدارة الحسابات</span><h1>المستخدمون</h1><p>تابع العملاء وصلاحيات الوصول للوحة التحكم.</p></div><span class="page-chip">إدارة المستخدمين</span></div>
       <div class="panel">
         <table>
           <thead><tr><th>ID</th><th>تاريخ التسجيل</th><th>عدد الطلبات</th><th>إجمالي الشراء</th><th>أدمن؟</th><th></th></tr></thead>
@@ -313,6 +383,8 @@ tr:hover td{background:var(--card-2)}
       </div>
     </section>
   </main>
+  </div>
+  </div>
 </div>
 
 <script src="/catalog.js"></script>
@@ -437,6 +509,70 @@ async function loadOrders(){
 let productsCache = [];
 let editingProductId = null;
 
+function parseVariantSizes(value){
+  const out={};
+  String(value||"").split(/[،,;؛\\n]+/).forEach(part=>{
+    const m=part.trim().match(/^(.+?)\\s*[:=：]\\s*(\\d+)$/);
+    if(!m) return;
+    const key=m[1].trim().slice(0,24);
+    if(key) out[key]=Math.max(0,parseInt(m[2],10)||0);
+  });
+  return out;
+}
+function variantSizesText(sizes){return Object.entries(sizes||{}).filter(([k])=>k).map(([k,v])=>k+": "+v).join(", ");}
+function renderVariantEditor(variants){
+  const host=$("variantsEditor"); if(!host)return;
+  const list=Array.isArray(variants)?variants:[];
+  host.innerHTML=list.map((v,i)=>{
+    const name=String(v.name||""); const hex=/^#[0-9a-f]{3,8}$/i.test(v.hex||"")?v.hex:"#c9a35a";
+    const images=Array.isArray(v.images)?v.images.join("\n"):"";
+    const sizes=variantSizesText(v.sizes);
+    const stock=Object.values(v.sizes||{}).reduce((a,b)=>a+(Number(b)||0),0);
+    return `<div class="variant-card" data-index="${i}">
+      <div class="variant-card-top"><span class="variant-swatch" style="background:${esc(hex)}"></span><strong>النسخة ${i+1}</strong><div class="variant-actions"><button type="button" class="variant-up" title="تحريك لأعلى">↑</button><button type="button" class="variant-down" title="تحريك لأسفل">↓</button><button type="button" class="variant-remove">حذف</button></div></div>
+      <div class="variant-row"><div class="v-field"><label>اسم اللون / النوع</label><input class="variant-name" value="${esc(name)}" placeholder="مثال: أسود / إصدار Pro"></div><div class="v-field"><label>لون العرض</label><input class="variant-hex" type="color" value="${esc(hex)}" style="height:38px;padding:4px"></div></div>
+      <div class="v-field"><label>المقاسات والمخزون المستقل — مثال S: 5, M: 8</label><input class="variant-sizes" value="${esc(sizes)}" placeholder="S: 5, M: 8, L: 3"></div>
+      <div class="v-field"><label>المخزون العام لو مفيش مقاسات</label><input class="variant-stock" type="number" min="0" value="${sizes?0:stock}" placeholder="0"></div>
+      <div class="v-field"><label>روابط صور النسخة (كل رابط في سطر)</label><textarea class="variant-images" placeholder="https://...">${esc(images)}</textarea><div class="variant-preview"></div></div>
+      <div class="variant-upload-line"><input class="variant-files" type="file" accept="image/jpeg,image/png,image/webp,image/gif" multiple><button class="btn ghost variant-upload" type="button">رفع صور النسخة</button><span class="variant-upload-status"></span></div>
+    </div>`;
+  }).join("") || '<div class="empty" style="grid-column:1/-1;background:var(--card);border:1px dashed var(--line);border-radius:12px">لسه مفيش ألوان. اضغط «إضافة نسخة» لبدء إعداد المنتج.</div>';
+  host.querySelectorAll(".variant-card").forEach(renderVariantPreviews);
+}
+function collectVariants(){
+  return [...document.querySelectorAll(".variant-card")].map(card=>{
+    const name=card.querySelector(".variant-name").value.trim();
+    const hex=card.querySelector(".variant-hex").value;
+    const sizes=parseVariantSizes(card.querySelector(".variant-sizes").value);
+    if(!Object.keys(sizes).length)sizes[""]=Math.max(0,parseInt(card.querySelector(".variant-stock").value,10)||0);
+    const images=card.querySelector(".variant-images").value.split(/[\n,]/).map(x=>x.trim()).filter(Boolean);
+    return {name,hex,images,sizes};
+  });
+}
+function renderVariantPreviews(card){
+  const host=card.querySelector(".variant-preview"); if(!host)return;
+  const urls=card.querySelector(".variant-images").value.split(/[\n,]/).map(x=>x.trim()).filter(x=>/^https?:\/\//i.test(x)||x.startsWith("/"));
+  host.innerHTML=urls.map(url=>`<img src="${esc(url)}" alt="" loading="lazy" onerror="this.style.opacity='.2'">`).join("");
+}
+$("addVariantBtn").onclick=()=>{const variants=collectVariants();variants.push({name:"",hex:"#c9a35a",images:[],sizes:{"":0}});renderVariantEditor(variants);};
+$("variantsEditor").addEventListener("input",ev=>{const card=ev.target.closest(".variant-card");if(card&&ev.target.classList.contains("variant-images"))renderVariantPreviews(card);if(card&&ev.target.classList.contains("variant-hex")){const swatch=card.querySelector(".variant-swatch");if(swatch)swatch.style.background=ev.target.value;}});
+$("variantsEditor").addEventListener("click",async ev=>{
+  const card=ev.target.closest(".variant-card"); if(!card)return;
+  const all=collectVariants(); const i=Number(card.dataset.index);
+  if(ev.target.closest(".variant-remove")){all.splice(i,1);renderVariantEditor(all);return;}
+  if(ev.target.closest(".variant-up")&&i>0){[all[i-1],all[i]]=[all[i],all[i-1]];renderVariantEditor(all);return;}
+  if(ev.target.closest(".variant-down")&&i<all.length-1){[all[i+1],all[i]]=[all[i],all[i+1]];renderVariantEditor(all);return;}
+  if(ev.target.closest(".variant-upload")){
+    const files=[...(card.querySelector(".variant-files").files||[])]; const status=card.querySelector(".variant-upload-status");
+    if(!files.length){status.textContent="اختار صورة أو أكثر";return;}
+    const btn=ev.target.closest(".variant-upload");btn.disabled=true;status.textContent="جاري رفع الصور…";
+    const urls=[];
+    for(const file of files){try{const fd=new FormData();fd.append("file",file);const response=await fetch("/api/admin/upload",{method:"POST",body:fd});const data=await response.json();if(response.ok&&data.ok&&data.url)urls.push(data.url);else throw new Error(data.error||"فشل الرفع");}catch(e){status.textContent="تعذر رفع إحدى الصور: "+(e.message||"خطأ شبكة");}}
+    if(urls.length){const input=card.querySelector(".variant-images");input.value=[input.value.trim(),...urls].filter(Boolean).join("\n");renderVariantPreviews(card);status.textContent="تم رفع "+urls.length+" صورة ✓";}
+    btn.disabled=false;
+  }
+});
+
 function fillProductForm(p){
   $("pf-ar").value = p ? p.name_ar : "";
   $("pf-en").value = p ? p.name_en : "";
@@ -452,27 +588,53 @@ function fillProductForm(p){
   if($("pf-images")) $("pf-images").value = p && p.images ? (Array.isArray(p.images) ? p.images.join(", ") : p.images) : "";
   if($("pf-desc-ar")) $("pf-desc-ar").value = p && p.description_ar ? p.description_ar : "";
   if($("pf-desc-en")) $("pf-desc-en").value = p && p.description_en ? p.description_en : "";
+  let variants = p && Array.isArray(p.variants) ? p.variants : [];
+  if(!variants.length){
+    const colors = p && Array.isArray(p.colors) ? p.colors : [];
+    const sizes = p && Array.isArray(p.sizes) ? p.sizes : [];
+    const total = p ? Number(p.stock)||0 : 100;
+    if(colors.length){let remain=total;variants=colors.map((name,i)=>{const q=i===colors.length-1?remain:Math.floor(total/colors.length);remain-=q;const sm={};if(sizes.length){let sr=q;sizes.forEach((sz,j)=>{const n=j===sizes.length-1?sr:Math.floor(q/sizes.length);sm[sz]=n;sr-=n;});}else sm[""]=q;return {name,hex:"#c9a35a",images:i===0?(p.images||[]):[],sizes:sm};});}
+    else variants=[{name:"",hex:"#c9a35a",images:p&&p.images||[],sizes:{"":total}}];
+  }
+  renderVariantEditor(variants);
 }
 
 async function loadProducts(){
   const {ok, data} = await api("/api/admin/products");
-  if(!ok || !data || !data.ok){ return; }
-  productsCache = data.products;
-  $("productsBody").innerHTML = productsCache.map(p =>
-    "<tr>"
-    + "<td><div class='pcell'>"+thumbHtml(p)+"<div>"+esc(p.name_ar)+"<div class='mut'>"+esc(p.name_en)+"</div></div></div></td>"
-    + "<td>"+esc(p.category)+"</td>"
-    + "<td>"+money(p.price)+"</td>"
-    + "<td>"+(p.stock!=null?p.stock:"—")+"</td>"
-    + "<td>"+esc(p.discount)+"%</td>"
-    + "<td>"+(p.active ? "✅" : "❌")+"</td>"
-    + "<td class='row-actions'>"
-      + "<button class='btn ghost edit-p' data-id='"+p.id+"'>تعديل</button>"
-      + "<button class='btn ghost toggle-p' data-id='"+p.id+"'>"+(p.active?"إخفاء":"إظهار")+"</button>"
-      + "<button class='btn danger del-p' data-id='"+p.id+"'>حذف</button>"
-    + "</td>"
-    + "</tr>"
-  ).join("") || '<tr><td colspan="6" class="empty">مفيش منتجات</td></tr>';
+  if(!ok || !data || !data.ok){ $("productsBody").innerHTML='<tr><td colspan="7" class="empty">تعذر تحميل المنتجات. جرّب تحديث الصفحة.</td></tr>'; return; }
+  productsCache = Array.isArray(data.products) ? data.products : [];
+  $("productsBody").innerHTML = productsCache.map(p => {
+    const variants = Array.isArray(p.variants) && p.variants.length ? p.variants : [{name:"نسخة أساسية",hex:"#c9a35a",images:[],sizes:{"":Number(p.stock)||0}}];
+    const mainRow = "<tr class='product-parent-row'>"
+      + "<td><div class='pcell'>"+thumbHtml(p)+"<div><strong>"+esc(p.name_ar)+"</strong><div class='mut'>"+esc(p.name_en)+"</div><div class='mut'>"+variants.length+" نسخ / خيارات</div></div></div></td>"
+      + "<td>"+esc(p.category)+"</td>"
+      + "<td>"+money(p.price)+"</td>"
+      + "<td><strong>"+(p.stock!=null?p.stock:"—")+"</strong></td>"
+      + "<td>"+esc(p.discount)+"%</td>"
+      + "<td>"+(p.active ? "✅" : "❌")+"</td>"
+      + "<td class='row-actions'>"
+        + "<button class='btn ghost edit-p' data-id='"+p.id+"'>تعديل بيانات المنتج</button>"
+        + "<button class='btn ghost toggle-p' data-id='"+p.id+"'>"+(p.active?"إخفاء الكل":"إظهار الكل")+"</button>"
+        + "<button class='btn danger del-p' data-id='"+p.id+"'>حذف الكل</button>"
+      + "</td></tr>";
+    const variantRows = variants.map((v,vi) => {
+      const sizes = v.sizes || {};
+      const stock = Object.values(sizes).reduce((a,n)=>a+(Number(n)||0),0);
+      const sizeSummary = Object.entries(sizes).map(([size,qty]) => (size || "بدون مقاس")+": "+(Number(qty)||0)).join(" · ");
+      const image = Array.isArray(v.images) && v.images[0] ? v.images[0] : "";
+      const thumb = image ? "<img class='thumb' loading='lazy' alt='' src='"+esc(image)+"'>" : "<span class='variant-row-swatch' style='background:"+esc(/^#[0-9a-f]{3,8}$/i.test(v.hex||"")?v.hex:"#c9a35a")+"'></span>";
+      return "<tr class='variant-subrow'>"
+        + "<td><div class='pcell variant-indent'>"+thumb+"<div><strong>"+esc(v.name||"نسخة أساسية")+"</strong><div class='mut'>نسخة مستقلة من "+esc(p.name_ar)+"</div></div></div></td>"
+        + "<td>"+esc(p.category)+"</td>"
+        + "<td>"+money(p.price)+"</td>"
+        + "<td><strong>"+stock+"</strong></td>"
+        + "<td>"+esc(p.discount)+"%</td>"
+        + "<td>"+(p.active ? "✅" : "❌")+"</td>"
+        + "<td class='row-actions'><span class='variant-size-summary'>"+esc(sizeSummary||"لا توجد مقاسات محددة")+"</span><button class='btn ghost edit-variant' data-id='"+p.id+"' data-variant-index='"+vi+"'>تعديل النسخة</button></td>"
+        + "</tr>";
+    }).join("");
+    return mainRow + variantRows;
+  }).join("") || '<tr><td colspan="7" class="empty">مفيش منتجات</td></tr>';
 
   $("productsBody").querySelectorAll(".edit-p").forEach(btn => btn.onclick = () => {
     const p = productsCache.find(x => String(x.id) === btn.dataset.id);
@@ -482,6 +644,20 @@ async function loadProducts(){
     fillProductForm(p);
     $("productForm").hidden = false;
     $("productMsg").textContent = "";
+  });
+
+  $("productsBody").querySelectorAll(".edit-variant").forEach(btn => btn.onclick = () => {
+    const p = productsCache.find(x => String(x.id) === btn.dataset.id);
+    if(!p) return;
+    editingProductId = p.id;
+    $("productFormTitle").textContent = "تعديل نسخة من "+p.name_ar+" — مع الاحتفاظ بباقي النسخ";
+    fillProductForm(p);
+    $("productForm").hidden = false;
+    $("productMsg").textContent = "";
+    requestAnimationFrame(() => {
+      const card = $("variantsEditor").querySelectorAll(".variant-card")[Number(btn.dataset.variantIndex)];
+      if(card){ card.scrollIntoView({behavior:"smooth",block:"center"}); card.style.outline="2px solid var(--gold)"; setTimeout(()=>card.style.outline="",1800); }
+    });
   });
 
   $("productsBody").querySelectorAll(".toggle-p").forEach(btn => btn.onclick = async () => {
@@ -497,6 +673,11 @@ async function loadProducts(){
     loadProducts();
   });
 }
+
+$("productSearch").addEventListener("input",()=>{
+  const q=$("productSearch").value.trim().toLocaleLowerCase();
+  document.querySelectorAll("#productsBody tr").forEach(row=>{row.hidden=!!q&&!row.textContent.toLocaleLowerCase().includes(q);});
+});
 
 $("newProductBtn").onclick = () => {
   editingProductId = null;
@@ -519,17 +700,23 @@ $("saveProductBtn").onclick = async () => {
     image_url: $("pf-img") ? $("pf-img").value.trim() : "",
     images: $("pf-images") ? $("pf-images").value.split(/[,\n]/).map(s=>s.trim()).filter(Boolean) : [],
     description_ar: $("pf-desc-ar") ? $("pf-desc-ar").value.trim() : "",
-    description_en: $("pf-desc-en") ? $("pf-desc-en").value.trim() : ""
+    description_en: $("pf-desc-en") ? $("pf-desc-en").value.trim() : "",
+    variants: collectVariants()
   };
+  body.colors = body.variants.map(v=>v.name).filter(Boolean);
+  body.stock = body.variants.reduce((sum,v)=>sum+Object.values(v.sizes||{}).reduce((a,b)=>a+(Number(b)||0),0),0);
+  if(!body.images.length) body.images = body.variants.flatMap(v=>v.images||[]).slice(0,10);
+  if(!body.image_url && body.images.length) body.image_url = body.images[0];
   if(!body.name_ar || !body.name_en || !body.category || !body.price){
     $("productMsg").textContent = "لازم تملأ الاسم (عربي/إنجليزي) والفئة والسعر.";
     $("productMsg").className = "msg err";
     return;
   }
+  if(body.variants.length>1 && body.variants.some(v=>!v.name)){ $("productMsg").textContent="اكتب اسم لكل لون أو احذف بطاقة اللون الفارغة."; $("productMsg").className="msg err"; return; }
   const path = editingProductId ? "/api/admin/products/"+editingProductId : "/api/admin/products";
   const {ok, data} = await api(path, {method:"POST", body: JSON.stringify(body)});
   if(!ok || !data || !data.ok){
-    $("productMsg").textContent = "حصل خطأ، جرب تاني.";
+    $("productMsg").textContent = (data && data.error) ? ("تعذر الحفظ: "+data.error) : "تعذر حفظ المنتج. تحقق من الاتصال والبيانات ثم حاول مرة أخرى.";
     $("productMsg").className = "msg err";
     return;
   }
@@ -538,7 +725,8 @@ $("saveProductBtn").onclick = async () => {
 };
 
 function thumbHtml(p){
-  const img = typeof findProductImage === "function" ? findProductImage(p.name_en, p.name_ar, p.image || p.img) : "";
+  const fallbackImage = (p.variants && p.variants[0] && p.variants[0].images && p.variants[0].images[0]) || p.image_url || (p.images && p.images[0]) || p.image || p.img || "";
+  const img = typeof findProductImage === "function" ? findProductImage(p.name_en, p.name_ar, fallbackImage) : fallbackImage;
   if(img) return "<img class='thumb' loading='lazy' alt='' src='"+esc(img)+"'>";
   return "<span class='thumb thumb-e'>"+esc(p.emoji || "🛍️")+"</span>";
 }
