@@ -27,7 +27,7 @@ export async function onRequestGet({ env, params }) {
     const mainImages = (variants[0] && variants[0].images && variants[0].images.length)
       ? variants[0].images
       : (images.length ? images : (r.img ? [r.img] : []));
-    const img = r.img || mainImages[0] || "";
+    const img = mainImages[0] || r.img || "";
 
     const { results: revs } = await env.DB.prepare(
       `SELECT rating, comment, created_at, user_id FROM reviews WHERE product_id = ? ORDER BY created_at DESC LIMIT 30`

@@ -223,6 +223,31 @@ header{
   box-shadow:var(--sh-sm); cursor:pointer;
 }
 
+
+
+.pd-sibling-bar{display:flex;flex-wrap:wrap;gap:8px;margin:10px 0 6px}
+.pd-sibling-color{
+  display:inline-flex;align-items:center;gap:7px;padding:6px 12px 6px 8px;
+  border-radius:999px;border:1px solid var(--line);background:var(--card);
+  cursor:pointer;font-size:12.5px;font-weight:700;color:var(--ink);
+}
+.pd-sibling-color.is-selected{border-color:var(--gold);box-shadow:0 0 0 2px color-mix(in srgb,var(--gold) 35%,transparent)}
+.pd-sibling-color.sold{opacity:.45}
+.pd-sib-swatch{width:14px;height:14px;border-radius:50%;background:var(--dot,#999);border:1px solid rgba(0,0,0,.12)}
+.color-dots{display:flex;gap:7px;flex-wrap:wrap;margin:4px 0 2px;align-items:center}
+.color-dot{
+  width:16px;height:16px;border-radius:50%;border:2px solid #fff;
+  box-shadow:0 0 0 1px rgba(0,0,0,.18);cursor:pointer;padding:0;
+  background:var(--dot,#999);transition:transform .15s ease, box-shadow .15s ease;
+}
+.color-dot:hover{transform:scale(1.15);box-shadow:0 0 0 2px var(--gold)}
+.color-dot.sold{opacity:.35;position:relative}
+.color-dot.sold::after{content:"";position:absolute;inset:0;background:linear-gradient(45deg,transparent 46%,#c23b2e 48%,#c23b2e 52%,transparent 54%)}
+.card{transition:transform .2s ease, box-shadow .2s ease}
+.card:hover{transform:translateY(-3px);box-shadow:0 16px 36px rgba(14,27,51,.14)}
+.thumb img{transition:transform .3s ease}
+.card:hover .thumb img{transform:scale(1.04)}
+
 .grid{
   display:grid; grid-template-columns:repeat(auto-fill,minmax(185px,1fr));
   gap:16px; padding:12px 16px 28px; max-width:1180px; margin:auto;
@@ -571,6 +596,28 @@ button:not(:disabled):active{transform:scale(.97);}
 @media(max-width:480px){.rating-summary{grid-template-columns:82px 1fr;gap:10px;padding:11px}.rating-average strong{font-size:29px}}
 @media(prefers-reduced-motion:reduce){*,*::before,*::after{scroll-behavior:auto!important;animation-duration:.01ms!important;transition-duration:.01ms!important}}
 
+
+/* Product cards: tidy variant selectors and premium product presentation */
+#grid{align-items:stretch}
+#grid .card{overflow:hidden;border:1px solid var(--line);border-radius:18px;background:var(--card);box-shadow:0 8px 24px rgba(14,27,51,.07);transition:transform .22s ease,box-shadow .22s ease,border-color .22s ease}
+#grid .card:hover{box-shadow:0 18px 38px rgba(14,27,51,.13);border-color:color-mix(in srgb,var(--gold) 45%,var(--line))}
+#grid .thumb{height:220px;min-height:190px;background:var(--card-2);overflow:hidden}
+#grid .thumb img{object-fit:contain;padding:10px;transform:none!important;transition:transform .35s ease}
+#grid .card:hover .thumb img{transform:scale(1.045)!important}
+#grid .body{padding:14px 15px 16px;gap:7px}
+#grid .name{font-size:15px;font-weight:800;line-height:1.5;min-height:44px}
+#grid .price-row{align-items:center;gap:7px;flex-wrap:wrap}
+#grid .product-choices{min-height:50px}
+#grid .variant-swatches{display:flex;align-items:center;gap:9px;flex-wrap:wrap}
+#grid .variant-swatch-btn{width:28px;height:28px;border-radius:50%;padding:3px;border:1px solid var(--line);background:var(--card);display:grid;place-items:center;cursor:pointer;transition:transform .16s,border-color .16s}
+#grid .variant-swatch-btn span{width:19px;height:19px;border-radius:50%;display:block;background:var(--swatch);border:1px solid rgba(0,0,0,.12)}
+#grid .variant-swatch-btn.selected{border:2px solid var(--gold);box-shadow:0 0 0 2px color-mix(in srgb,var(--gold) 22%,transparent);transform:scale(1.08)}
+#grid .variant-swatch-btn:disabled{opacity:.28;cursor:not-allowed;filter:grayscale(1)}
+#grid .variant-current-label{font-size:11px;color:var(--mute);margin-top:-5px;min-height:16px}
+#grid .opt-size{max-width:100%;border:1px solid var(--line);border-radius:9px;background:var(--bg);color:var(--ink)}
+#grid .card-acts{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:auto}
+#grid .card-acts button{border-radius:10px;min-height:39px;font-weight:800}
+@media(max-width:520px){#grid .thumb{height:175px;min-height:160px}#grid .body{padding:11px}#grid .name{font-size:13px;min-height:40px}#grid .variant-swatch-btn{width:26px;height:26px}}
 </style>
 </head>
 <body>
@@ -1027,10 +1074,40 @@ async function openProductDetail(id){
   $("pdBuyNow").classList.toggle("is-product-unavailable",productIsUnavailable(p));
   $("pdAdd").classList.toggle("is-product-unavailable",productIsUnavailable(p));
 
-  // === متغيرات الألوان المستقلة ===
+  // === ألوان العائلة (منتجات شقيقة) + variants داخل المنتج ===
+  const siblings = PRODUCTS.filter(x => (x.group_key || ("solo-"+x.id)) === (p.group_key || ("solo-"+p.id)));
   const variants = Array.isArray(p.variants) && p.variants.length ? p.variants : null;
   window._pdVariants = variants;
-  window._pdSelectedColor = null;
+  window._pdSelectedColor = p.color_name || (variants && variants[0] && variants[0].name) || null;
+  window._pdSiblings = siblings;
+
+  // شريط ألوان العائلة: كل لون = منتج مستقل
+  if(siblings.length > 1){
+    const bar = siblings.map(s => {
+      const hex = s.color_hex || (s.variants && s.variants[0] && s.variants[0].hex) || "#999";
+      const name = s.color_name || (s.variants && s.variants[0] && s.variants[0].name) || "";
+      const on = +s.id === +id ? " is-selected" : "";
+      const sold = productIsUnavailable(s) ? " sold" : "";
+      return `<button type="button" class="pd-sibling-color${on}${sold}" data-id="${s.id}" title="${name}" style="--dot:${hex}"><span class="pd-sib-swatch"></span><span>${name||("#"+s.id)}</span></button>`;
+    }).join("");
+    if(!$("pdSiblingBar")){
+      const host = document.createElement("div");
+      host.id = "pdSiblingBar";
+      host.className = "pd-sibling-bar";
+      $("pdName").after(host);
+    }
+    $("pdSiblingBar").innerHTML = bar;
+    $("pdSiblingBar").hidden = false;
+    $("pdSiblingBar").querySelectorAll(".pd-sibling-color").forEach(btn => {
+      btn.onclick = () => {
+        const sid = +btn.dataset.id;
+        if(sid && sid !== +id) openProductDetail(sid);
+      };
+    });
+  } else if($("pdSiblingBar")){
+    $("pdSiblingBar").hidden = true;
+    $("pdSiblingBar").innerHTML = "";
+  }
 
   function renderGallery(imgs, pname){
     if(!imgs || !imgs.length){
@@ -1412,10 +1489,14 @@ function addProductToCart(card, id, goCheckout){
   const opts = parseOpts(p);
   const sizeEl = card ? card.querySelector(".opt-size") : null;
   const colorEl = card ? card.querySelector(".opt-color") : null;
-  const size = sizeEl ? sizeEl.value : (opts.sizes.length === 1 ? opts.sizes[0] : "");
-  const color = colorEl ? colorEl.value : (opts.colors.length === 1 ? opts.colors[0] : "");
+  const swatchHost = card ? card.querySelector(".variant-swatches") : null;
+  const selectedSwatch = swatchHost ? swatchHost.querySelector(".variant-swatch-btn.selected") : null;
+  const color = selectedSwatch ? selectedSwatch.dataset.color : (colorEl ? colorEl.value : (opts.colors.length === 1 ? opts.colors[0] : ""));
+  const selectedVariant = Array.isArray(p.variants) ? p.variants.find(v => String(v.name||"") === String(color||"")) : null;
+  const variantSizes = selectedVariant && selectedVariant.sizes ? Object.keys(selectedVariant.sizes).filter(k=>k!=="") : opts.sizes;
+  const size = sizeEl ? sizeEl.value : (variantSizes.length === 1 ? variantSizes[0] : "");
 
-  if(opts.sizes.length && !size){
+  if(variantSizes.length && !size){
     if(sizeEl) sizeEl.focus();
     setMsg(t("pickOpts"), "err");
     return false;
@@ -1477,6 +1558,20 @@ function restoreCartAfterBuyNow(){
   }catch(e){}
 }
 
+function groupProducts(list){
+  const map = new Map();
+  list.forEach(p => {
+    const key = p.group_key || ("solo-"+p.id);
+    if(!map.has(key)) map.set(key, []);
+    map.get(key).push(p);
+  });
+  return [...map.values()].map(items => {
+    // representative = first in-stock, else first
+    const rep = items.find(x => !productIsUnavailable(x)) || items[0];
+    return { rep, siblings: items };
+  });
+}
+
 function renderGrid(){
   const q = term.toLowerCase();
   let list = PRODUCTS.filter(p=>{
@@ -1484,30 +1579,43 @@ function renderGrid(){
     if(activeCat !== "all" && activeCat !== "favs" && p.c !== activeCat) return false;
     if(onlyDiscount && !(Number(p.d) > 0)) return false;
     if(!q) return true;
-    return (p.ar||"").toLowerCase().includes(q) || (p.en||"").toLowerCase().includes(q);
+    return (p.ar||"").toLowerCase().includes(q) || (p.en||"").toLowerCase().includes(q)
+      || (p.color_name||"").toLowerCase().includes(q);
   });
 
   if(sortBy === "priceAsc") list = [...list].sort((a,b)=>(+a.p||0)-(+b.p||0));
   else if(sortBy === "priceDesc") list = [...list].sort((a,b)=>(+b.p||0)-(+a.p||0));
   else if(sortBy === "discDesc") list = [...list].sort((a,b)=>(+b.d||0)-(+a.d||0));
 
-  if(!list.length){
+  const groups = groupProducts(list);
+
+  if(!groups.length){
     $("grid").innerHTML = `<div class="empty" style="grid-column:1/-1">${t("none")}</div>`;
     return;
   }
-  $("grid").innerHTML = list.map(p=>{
+  $("grid").innerHTML = groups.map(({rep:p, siblings})=>{
     const img = productImage(p);
-    const opts = parseOpts(p);
-    const hasOpts = opts.sizes.length || opts.colors.length;
     const pname = lang==="ar"?p.ar:p.en;
     const isFav = favs.has(+p.id);
-    const isUnavailable = productIsUnavailable(p);
+    const isUnavailable = siblings.every(productIsUnavailable);
     const disc = Number(p.d) || 0;
     const priceNum = Number(p.p) || 0;
     const origPrice = disc > 0 && disc < 95 ? Math.round(priceNum / (1 - disc / 100)) : 0;
     const savedAmt = origPrice > priceNum ? (origPrice - priceNum) : 0;
+    const colors = siblings.map(s => ({
+      id: s.id,
+      name: s.color_name || (s.variants && s.variants[0] && s.variants[0].name) || "",
+      hex: s.color_hex || (s.variants && s.variants[0] && s.variants[0].hex) || "#c9a35a",
+      unavailable: productIsUnavailable(s)
+    })).filter(c => c.name || siblings.length === 1);
 
-    return `<article class="card" data-id="${p.id}">
+    const colorDots = colors.length > 1
+      ? `<div class="color-dots" aria-label="colors">${colors.map(c =>
+          `<button type="button" class="color-dot${c.unavailable?" sold":""}" data-id="${c.id}" title="${c.name||""}" style="--dot:${c.hex||"#999"}"></button>`
+        ).join("")}</div>`
+      : "";
+
+    return `<article class="card" data-id="${p.id}" data-group="${p.group_key||("solo-"+p.id)}">
       <div class="thumb" style="background:${p.bg||"#e8e1d8"}" title="${t("buyNow")}">
         ${img?`<img src="${img}" alt="${pname || ""}" loading="lazy" onerror="window.imgFallback&&window.imgFallback(this)">`:`<span class="emoji">${p.e||"🛍️"}</span>`}
         ${disc?`<span class="badge">${t("off")(disc)}</span>`:""}
@@ -1515,93 +1623,60 @@ function renderGrid(){
       </div>
       <div class="body">
         <div class="name">${pname}</div>
+        ${colorDots}
         <div style="margin:2px 0 4px">${starsHtml(p.rating, p.reviews)}</div>
         <div class="price-row">
           <span class="price">${money(priceNum)}</span>
           ${origPrice?`<span class="old-price">${money(origPrice)}</span>`:""}
           ${savedAmt?`<span class="save-tag">${t("saveAmt")(savedAmt)}</span>`:""}
         </div>
-        ${p.stock!=null && p.stock<=5?`<div class="mut" style="font-size:12px">${t("stock")(p.stock)}</div>`:""}
-        ${hasOpts?`<div class="opts" style="margin:6px 0;display:flex;flex-wrap:wrap;gap:6px">
-          ${opts.sizes.length?`<select class="opt-size f" style="padding:6px;font-size:12px;min-width:70px"><option value="">${t("size")}</option>${opts.sizes.map(s=>`<option value="${s}">${s}</option>`).join("")}</select>`:""}
-          ${opts.colors.length?`<select class="opt-color f" style="padding:6px;font-size:12px;min-width:70px"><option value="">${t("color")}</option>${opts.colors.map(c=>`<option value="${c}">${c}</option>`).join("")}</select>`:""}
-        </div>`:""}
+        ${p.stock!=null && p.stock<=5 && p.stock>0?`<div class="mut" style="font-size:12px">${t("stock")(p.stock)}</div>`:""}
         <div class="card-acts">
-          <button class="buy-now${isUnavailable?" is-product-unavailable":""}" type="button">${isUnavailable?unavailableMessage():t("buyNow")}</button>
-          <button class="add${isUnavailable?" is-product-unavailable":""}" type="button">${isUnavailable?unavailableMessage():t("buy")}</button>
+          <button class="buy-now" type="button" ${isUnavailable?"disabled":""}>${isUnavailable?(lang==="ar"?"غير متاح":"Unavailable"):t("buyNow")}</button>
+          <button class="add" type="button" ${isUnavailable?"disabled":""}>${t("add")}</button>
         </div>
       </div>
     </article>`;
   }).join("");
 
-  $("grid").querySelectorAll(".card").forEach(card=>{
+  // Card interactions
+  $("grid").querySelectorAll(".card").forEach(card => {
     const id = +card.dataset.id;
-    const favBtn = card.querySelector(".fav-btn");
-    if(favBtn){
-      favBtn.onclick = e => {
+    const open = () => typeof openProductDetail === "function" ? openProductDetail(id) : null;
+    card.querySelector(".thumb")?.addEventListener("click", open);
+    card.querySelector(".name")?.addEventListener("click", open);
+    card.querySelector(".buy-now")?.addEventListener("click", e => { e.stopPropagation(); open(); });
+    card.querySelector(".add")?.addEventListener("click", e => {
+      e.stopPropagation();
+      const p = PRODUCTS.find(x => x.id === id);
+      if(!p || productIsUnavailable(p)) return;
+      // If has sizes/colors, open detail; else quick add
+      const hasOpts = (p.variants && p.variants[0] && Object.keys(p.variants[0].sizes||{}).some(k=>k))
+        || (Array.isArray(p.sizes) && p.sizes.length)
+        || (p.color_name);
+      if(hasOpts){ open(); return; }
+      if(typeof addToCart === "function") addToCart(p, 1, "", p.color_name||"");
+      else open();
+    });
+    card.querySelector(".fav-btn")?.addEventListener("click", e => {
+      e.stopPropagation();
+      if(typeof toggleFav === "function") toggleFav(id);
+      else {
+        if(favs.has(id)) favs.delete(id); else favs.add(id);
+        try{ localStorage.setItem("favs", JSON.stringify([...favs])); }catch(err){}
+        renderGrid();
+      }
+    });
+    card.querySelectorAll(".color-dot").forEach(dot => {
+      dot.addEventListener("click", e => {
         e.stopPropagation();
-        toggleFav(id);
-        renderChips();
-      };
-    }
-    const thumb = card.querySelector(".thumb");
-    if(thumb){
-      thumb.onclick = () => openProductDetail(id);
-    }
-    // 3D mouse tilt
-    card.classList.add("tilt");
-    card.onmousemove = (e) => {
-      if(window.matchMedia("(hover:none)").matches) return;
-      const r = card.getBoundingClientRect();
-      const x = (e.clientX - r.left) / r.width;
-      const y = (e.clientY - r.top) / r.height;
-      const rx = (0.5 - y) * 12;
-      const ry = (x - 0.5) * 14;
-      card.style.transform = `perspective(900px) rotateX(${rx}deg) rotateY(${ry}deg) translateZ(6px)`;
-    };
-    card.onmouseleave = () => { card.style.transform = ""; };
-    const buyNowBtn = card.querySelector(".buy-now");
-    if(buyNowBtn){
-      buyNowBtn.onclick = e => {
-        e.stopPropagation();
-        addProductToCart(card, id, true);
-      };
-    }
-    const addBtn = card.querySelector(".add");
-    if(addBtn){
-      addBtn.onclick = e => {
-        e.stopPropagation();
-        addProductToCart(card, id, false);
-      };
-    }
+        const sid = +dot.dataset.id;
+        if(typeof openProductDetail === "function") openProductDetail(sid);
+      });
+    });
   });
 }
 
-function shippingCost(sub){
-  if(sub <= 0) return 0;
-  if(sub >= FREE_SHIP) return 0;
-  const g = $("governorate") && $("governorate").value;
-  if(g && GOVS[g] != null) return GOVS[g];
-  return 50;
-}
-
-function totals(){
-  let sub = 0;
-  for(const k in cart){
-    const line = cart[k];
-    const p = PRODUCTS.find(x=>x.id===line.id);
-    if(p) sub += p.p * line.qty;
-  }
-  const ship = shippingCost(sub);
-  const discount = appliedCoupon ? Math.min(sub, appliedCoupon.discount || 0) : 0;
-  return {sub, ship, discount, total: sub-discount+ship};
-}
-
-function setMsg(text, cls){
-  const m = $("msg");
-  m.textContent = text || "";
-  m.className = "msg" + (cls ? " "+cls : "");
-}
 
 function renderCart(){
   const ids = Object.keys(cart);

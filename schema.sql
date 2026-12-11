@@ -39,8 +39,13 @@ CREATE TABLE IF NOT EXISTS products (
   rating_avg REAL NOT NULL DEFAULT 0,
   reviews_count INTEGER NOT NULL DEFAULT 0,
   variants TEXT NOT NULL DEFAULT '[]',
+  group_key TEXT NOT NULL DEFAULT '',
+  color_name TEXT NOT NULL DEFAULT '',
+  color_hex TEXT NOT NULL DEFAULT '',
   created_at INTEGER NOT NULL
 );
+CREATE INDEX IF NOT EXISTS idx_products_group ON products(group_key);
+CREATE INDEX IF NOT EXISTS idx_products_active ON products(active);
 
 CREATE TABLE IF NOT EXISTS orders (
   id INTEGER PRIMARY KEY AUTOINCREMENT,

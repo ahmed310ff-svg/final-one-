@@ -5,7 +5,8 @@ const DEFAULTS = {
   name_ar: "''", name_en: "''", category: "''", price: "0", discount: "0",
   emoji: "'🛍️'", bg_color: "'#e8e1d8'", stock: "0", sizes: "'[]'",
   colors: "'[]'", image_url: "''", images: "'[]'", description_ar: "''",
-  description_en: "''", rating_avg: "0", reviews_count: "0", variants: "'[]'"
+  description_en: "''", rating_avg: "0", reviews_count: "0", variants: "'[]'",
+  group_key: "''", color_name: "''", color_hex: "''"
 };
 
 function parseArray(value) {
@@ -21,8 +22,6 @@ function parseArray(value) {
 
 export async function onRequestGet({ env }) {
   try {
-    // Read the actual D1 schema first. This keeps the storefront compatible
-    // with databases created before optional product columns were added.
     const info = await env.DB.prepare("PRAGMA table_info(products)").all();
     const columns = new Set((info.results || []).map(c => c.name));
     if (!columns.has("id")) throw new Error("products table is missing id");
@@ -42,14 +41,16 @@ export async function onRequestGet({ env }) {
       const variants = normalizeVariants(r.variants, colors, sizes, r.stock, images);
       const totalStock = totalStockFromVariants(variants);
 
-      // Hide only products that are explicitly out of stock.
       if (totalStock <= 0 && Number(r.stock) <= 0) return null;
 
       const colorList = colorNames(variants);
-      const mainImages = variants[0]?.images?.length
+      const primaryColor = r.color_name || colorList[0] || "";
+      const primaryHex = r.color_hex || (variants[0] && variants[0].hex) || "";
+      const mainImages = (variants[0] && variants[0].images && variants[0].images.length)
         ? variants[0].images
         : (images.length ? images : (r.image_url ? [r.image_url] : []));
-      const image = r.image_url || mainImages[0] || "";
+      const image = mainImages[0] || r.image_url || "";
+      const group_key = String(r.group_key || "").trim() || ("solo-" + r.id);
 
       return {
         id: r.id, ar: r.name_ar, en: r.name_en, c: r.category,
@@ -60,7 +61,10 @@ export async function onRequestGet({ env }) {
         variants, img: image, images: mainImages,
         desc_ar: r.description_ar || "", desc_en: r.description_en || "",
         rating: Number(r.rating_avg) || 0,
-        reviews: Number(r.reviews_count) || 0
+        reviews: Number(r.reviews_count) || 0,
+        group_key,
+        color_name: primaryColor,
+        color_hex: primaryHex
       };
     }).filter(Boolean);
 
