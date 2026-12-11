@@ -1145,20 +1145,21 @@ function pdAddToCart(goCheckout){
   }
 
   if(goCheckout){
-    // شراء مباشر: لا نترك المنتج متراكماً في السلة بشكل مربك
-    // نستخدم pending buy ثم نفتح السلة/الدفع مباشرة
     const pending = {id: pdCurrentId, size, color, qty: 1, buyNow: true};
     try{ localStorage.setItem(PENDING_BUY_KEY, JSON.stringify(pending)); }catch(e){}
     closeProductDetail();
     if(!currentUser){ redirectToLogin(pending); return; }
-    // أضف مؤقتاً فقط لهذا المسار
+    try{
+      sessionStorage.setItem("demo_store_cart_backup_v1", JSON.stringify(cart));
+      sessionStorage.setItem("demo_store_buy_now_active", "1");
+    }catch(e){}
     const key = cartKey(pdCurrentId, size, color);
+    cart = {};
     cart[key] = {id: pdCurrentId, qty: 1, size, color, buyNow: true};
     saveCart();
     updateCartBtn();
     renderCart();
     openCart();
-    // بعد فتح السلة، يمكن للمستخدم إتمام الطلب؛ عند الرجوع لن يتراكم لأن buyNow يُمسح لاحقاً
   } else {
     const key = cartKey(pdCurrentId, size, color);
     const prev = cart[key];
@@ -1230,34 +1231,63 @@ function addProductToCart(card, id, goCheckout){
   const size = sizeEl ? sizeEl.value : (opts.sizes.length === 1 ? opts.sizes[0] : "");
   const color = colorEl ? colorEl.value : (opts.colors.length === 1 ? opts.colors[0] : "");
 
-  if(goCheckout && !currentUser){
-    redirectToLogin({id, size, color});
-    return false;
-  }
-
   if(opts.sizes.length && !size){
     if(sizeEl) sizeEl.focus();
     setMsg(t("pickOpts"), "err");
-    if(goCheckout) openCart();
     return false;
   }
   if(opts.colors.length && !color){
     if(colorEl) colorEl.focus();
     setMsg(t("pickOpts"), "err");
-    if(goCheckout) openCart();
     return false;
   }
+
+  if(goCheckout){
+    // شراء مباشر: احفظ السلة الحالية جانباً، وحط المنتج ده لوحده
+    if(!currentUser){
+      redirectToLogin({id, size, color, buyNow: true});
+      return false;
+    }
+    try{
+      sessionStorage.setItem("demo_store_cart_backup_v1", JSON.stringify(cart));
+      sessionStorage.setItem("demo_store_buy_now_active", "1");
+    }catch(e){}
+    const key = cartKey(id, size, color);
+    cart = {};
+    cart[key] = {id, qty: 1, size, color, buyNow: true};
+    saveCart();
+    updateCartBtn();
+    setMsg("");
+    openCart();
+    return true;
+  }
+
+  // إضافة عادية للسلة (تجميع)
   const key = cartKey(id, size, color);
   const cur = cart[key] ? cart[key].qty : 0;
-  if(cur >= MAX_QTY){ setMsg(t("maxQty"), "err"); if(goCheckout) openCart(); return false; }
-  if(p.stock != null && cur + 1 > p.stock){ setMsg(t("oos"), "err"); if(goCheckout) openCart(); return false; }
+  if(cur >= MAX_QTY){ setMsg(t("maxQty"), "err"); return false; }
+  if(p.stock != null && cur + 1 > p.stock){ setMsg(t("oos"), "err"); return false; }
   cart[key] = {id, qty: cur+1, size, color};
   saveCart();
   updateCartBtn();
   setMsg("");
-  if(goCheckout) openCart();
-  else showToast(lang === "ar" ? `تمت إضافة "${p.ar}" للسلة` : `Added "${p.en}" to cart`);
+  showToast(lang === "ar" ? `تمت إضافة "${p.ar}" للسلة` : `Added "${p.en}" to cart`);
   return true;
+}
+
+function restoreCartAfterBuyNow(){
+  try{
+    if(sessionStorage.getItem("demo_store_buy_now_active") !== "1") return;
+    const raw = sessionStorage.getItem("demo_store_cart_backup_v1");
+    sessionStorage.removeItem("demo_store_buy_now_active");
+    sessionStorage.removeItem("demo_store_cart_backup_v1");
+    if(raw){
+      cart = JSON.parse(raw) || {};
+      saveCart();
+      updateCartBtn();
+      renderCart();
+    }
+  }catch(e){}
 }
 
 function renderGrid(){
@@ -1460,6 +1490,7 @@ function openCart(){
 function closeCart(){
   $("drawer").classList.remove("on");
   $("shade").classList.remove("on");
+  restoreCartAfterBuyNow();
 }
 
 function customer(){
@@ -1527,6 +1558,12 @@ $("send").onclick = async () => {
     for(const k in cart) delete cart[k];
     saveCart();
     updateCartBtn();
+    // شراء مباشر نجح: امسح النسخة الاحتياطية عشان متترجعش السلة القديمة
+    try{
+      sessionStorage.removeItem("demo_store_buy_now_active");
+      sessionStorage.removeItem("demo_store_cart_backup_v1");
+      localStorage.removeItem(PENDING_BUY_KEY);
+    }catch(e){}
     setMsg("");
     $("lines").innerHTML = `<div class="done-box"><div style="font-size:40px">✅</div><p>${t("done")(lastOrderId)}</p>
       <button class="go" type="button" onclick="location.href='/orders.html'">${lang==="ar"?"متابعة الطلب":"Track order"}</button></div>`;
