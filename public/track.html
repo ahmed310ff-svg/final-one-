@@ -70,6 +70,16 @@ input:focus{outline:none; border-color:var(--gold); box-shadow:0 0 0 3px color-m
 .mut{color:var(--mute); font-size:13px}
 .total{font-weight:800; margin-top:8px; font-size:16px}
 #result{display:none; margin-top:20px}
+
+/* ===== FIXES ===== */
+@media(max-width:480px){
+  body{padding:10px !important}
+  .card, .box, .panel{max-width:100% !important}
+}
+@media(prefers-color-scheme:dark){
+  img{background:#1a1f2e}
+}
+
 </style>
 </head>
 <body>

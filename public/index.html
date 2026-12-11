@@ -471,6 +471,52 @@ label{display:block; font-size:13px; margin:11px 0 4px; color:var(--mute); font-
   .thumb{height:145px}
   .toolbar,.recent-sec{padding-inline:12px}
 }
+
+/* ===== FIXES: RTL drawer, mobile grid, 3D disable, dark mode thumbs ===== */
+@media (hover:none), (max-width:768px){
+  .card, .card:hover{transform:none !important}
+  .thumb img, .card:hover .thumb img{transform:none !important}
+  .buy-now,.add{transform:none !important}
+}
+@media(max-width:480px){
+  .grid{grid-template-columns:repeat(2,1fr) !important; gap:10px !important; padding:10px !important}
+  .thumb{height:140px !important}
+  .body{padding:10px !important}
+  .name{font-size:13px !important; white-space:nowrap; overflow:hidden; text-overflow:ellipsis}
+  .price{font-size:14px !important}
+  .buy-now,.add{padding:8px !important; font-size:12px !important}
+  .feat{grid-template-columns:1fr !important}
+  .banner-text{padding:20px 16px !important}
+  .banner h1{font-size:22px !important}
+}
+/* Drawer يفتح من اليمين في العربي (RTL) */
+.drawer{
+  inset-inline-start:auto !important;
+  inset-inline-end:0 !important;
+  transform:translateX(-105%) !important;
+  box-shadow:30px 0 60px rgba(0,0,0,.2) !important;
+}
+html[dir=ltr] .drawer{transform:translateX(105%) !important}
+html[dir] .drawer.on{transform:none !important}
+/* Product detail modal mobile */
+@media(max-width:700px){
+  .pd-modal{max-height:88vh !important; overflow-y:auto !important; border-radius:18px !important}
+  .pd-grid{grid-template-columns:1fr !important}
+  .pd-gallery{min-height:200px !important; max-height:240px !important}
+  .pd-body{padding:15px !important; gap:8px !important}
+  .pd-name{font-size:18px !important}
+  .pd-acts{margin-top:6px !important}
+}
+@media(prefers-color-scheme:dark){
+  .thumb{background:#1a1f2e !important}
+  .stars{background:rgba(245,158,11,.18) !important}
+  .mini-card .mthumb{background:#1a1f2e !important}
+  .pd-gallery{background:#1a1f2e !important}
+}
+/* Skeleton loading */
+@keyframes shimmer{0%{background-position:-400px 0}100%{background-position:400px 0}}
+.thumb img{background:linear-gradient(90deg,var(--card-2) 25%,var(--bg-2) 50%,var(--card-2) 75%);background-size:800px 100%;animation:shimmer 1.4s infinite}
+
 </style>
 </head>
 <body>
@@ -924,7 +970,7 @@ async function openProductDetail(id){
     }
     $("pdGallery").innerHTML = `
       <div class="pd-carousel" style="position:relative;overflow:hidden;border-radius:12px;touch-action:pan-y">
-        <img src="${imgs[0]}" alt="${pname}" id="pdMainImg" style="width:100%;display:block;border-radius:12px;transition:opacity .2s">
+        <img src="${imgs[0]}" alt="${pname}" id="pdMainImg" onerror="window.imgFallback&&window.imgFallback(this)" style="width:100%;display:block;border-radius:12px;transition:opacity .2s">
         ${imgs.length>1?`<button type="button" id="pdPrev" style="position:absolute;top:50%;inset-inline-start:8px;transform:translateY(-50%);width:36px;height:36px;border-radius:50%;border:0;background:rgba(0,0,0,.55);color:#fff;font-size:18px;cursor:pointer">‹</button>
         <button type="button" id="pdNext" style="position:absolute;top:50%;inset-inline-end:8px;transform:translateY(-50%);width:36px;height:36px;border-radius:50%;border:0;background:rgba(0,0,0,.55);color:#fff;font-size:18px;cursor:pointer">›</button>`:""}
       </div>`;
@@ -1321,7 +1367,7 @@ function renderGrid(){
 
     return `<article class="card" data-id="${p.id}">
       <div class="thumb" style="background:${p.bg||"#e8e1d8"}" title="${t("buyNow")}">
-        ${img?`<img src="${img}" alt="${pname || ""}" loading="lazy">`:`<span class="emoji">${p.e||"🛍️"}</span>`}
+        ${img?`<img src="${img}" alt="${pname || ""}" loading="lazy" onerror="window.imgFallback&&window.imgFallback(this)">`:`<span class="emoji">${p.e||"🛍️"}</span>`}
         ${disc?`<span class="badge">${t("off")(disc)}</span>`:""}
         <button class="fav-btn${isFav?" on":""}" type="button" aria-label="${isFav?t("remFav"):t("saveFav")}" title="${isFav?t("remFav"):t("saveFav")}">${isFav?"❤️":"🤍"}</button>
       </div>

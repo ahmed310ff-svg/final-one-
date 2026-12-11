@@ -41,6 +41,16 @@ h1{font-size:22px;margin:0 0 16px}
 .tl-step.on .bar{background:var(--gold)}
 .tl-step.done .bar{background:var(--ok)}
 .tl-step.on,.tl-step.done{color:var(--ink)}
+
+/* ===== FIXES ===== */
+@media(max-width:480px){
+  body{padding:10px !important}
+  .card, .box, .panel{max-width:100% !important}
+}
+@media(prefers-color-scheme:dark){
+  img{background:#1a1f2e}
+}
+
 </style>
 </head>
 <body>

@@ -255,7 +255,17 @@
         scroll-behavior: auto !important;
       }
     }
-  </style>
+  
+/* ===== FIXES ===== */
+@media(max-width:480px){
+  body{padding:10px !important}
+  .card, .box, .panel{max-width:100% !important}
+}
+@media(prefers-color-scheme:dark){
+  img{background:#1a1f2e}
+}
+
+</style>
 </head>
 
 <body>
