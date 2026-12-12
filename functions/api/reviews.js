@@ -7,8 +7,11 @@ export async function onRequestGet({ request, env }) {
     const productId = parseInt(url.searchParams.get("product_id"), 10);
     if (!productId) return json({ ok: false, error: "BAD_REQUEST" }, 400);
 
+    // التقييمات مشتركة بين كل ألوان نفس المنتج
     const { results } = await env.DB.prepare(
-      `SELECT rating, comment, created_at, user_id FROM reviews WHERE product_id = ? ORDER BY created_at DESC LIMIT 50`
+      `SELECT rating, comment, created_at, user_id FROM reviews
+       WHERE product_id IN (SELECT id FROM products WHERE group_key = (SELECT group_key FROM products WHERE id = ?))
+       ORDER BY created_at DESC LIMIT 50`
     ).bind(productId).all();
 
     return json({
@@ -49,15 +52,20 @@ export async function onRequestPost({ request, env }) {
       return json({ ok: false, error: "RATE_LIMIT" }, 429);
     }
 
-    const product = await env.DB.prepare("SELECT id FROM products WHERE id = ? AND active = 1").bind(productId).first();
+    const product = await env.DB.prepare("SELECT id, group_key FROM products WHERE id = ?").bind(productId).first();
     if (!product) return json({ ok: false, error: "NOT_FOUND" }, 404);
+    const groupKey = product.group_key;
+    // رقم المرجع للمجموعة = أصغر id فيها (التقييم يُحفظ عليه مرة واحدة لكل عميل)
+    const primary = await env.DB.prepare("SELECT MIN(id) AS id FROM products WHERE group_key = ?").bind(groupKey).first();
+    const reviewId = (primary && primary.id) || productId;
 
-    // التقييم متاح فقط بعد تسليم طلب يحتوي المنتج
+    // التقييم متاح فقط بعد تسليم طلب يحتوي أي لون من نفس المنتج
     const bought = await env.DB.prepare(
       `SELECT 1 FROM order_items oi
        JOIN orders o ON o.id = oi.order_id
-       WHERE o.user_id = ? AND oi.product_id = ? AND o.status = 'delivered' LIMIT 1`
-    ).bind(user.id, productId).first();
+       WHERE o.user_id = ? AND o.status = 'delivered'
+         AND oi.product_id IN (SELECT id FROM products WHERE group_key = ?) LIMIT 1`
+    ).bind(user.id, groupKey).first();
     if (!bought) return json({ ok: false, error: "MUST_PURCHASE" }, 403);
 
     // طبقة الإشراف: فلترة + حظر أسبوعي عند المخالفة
@@ -94,22 +102,29 @@ export async function onRequestPost({ request, env }) {
     }
 
     // تقييم/تعليق واحد لكل مستخدم على نفس المنتج (upsert)
-    await env.DB.prepare(
-      `INSERT INTO reviews (product_id, user_id, rating, comment, created_at)
-       VALUES (?, ?, ?, ?, ?)
-       ON CONFLICT(product_id, user_id) DO UPDATE SET rating = excluded.rating, comment = excluded.comment, created_at = excluded.created_at`
-    ).bind(productId, user.id, rating, comment, Date.now()).run();
+    await env.DB.batch([
+      // أي تقييم قديم لنفس العميل على لون آخر من نفس المنتج يُستبدل بتقييم واحد
+      env.DB.prepare(
+        "DELETE FROM reviews WHERE user_id = ? AND product_id != ? AND product_id IN (SELECT id FROM products WHERE group_key = ?)"
+      ).bind(user.id, reviewId, groupKey),
+      env.DB.prepare(
+        `INSERT INTO reviews (product_id, user_id, rating, comment, created_at)
+         VALUES (?, ?, ?, ?, ?)
+         ON CONFLICT(product_id, user_id) DO UPDATE SET rating = excluded.rating, comment = excluded.comment, created_at = excluded.created_at`
+      ).bind(reviewId, user.id, rating, comment, Date.now())
+    ]);
 
     await addAttempt(env, rateKey);
 
     // إعادة حساب المتوسط
     const agg = await env.DB.prepare(
-      "SELECT AVG(rating) AS avg_r, COUNT(*) AS cnt FROM reviews WHERE product_id = ?"
-    ).bind(productId).first();
+      "SELECT AVG(rating) AS avg_r, COUNT(*) AS cnt FROM reviews WHERE product_id IN (SELECT id FROM products WHERE group_key = ?)"
+    ).bind(groupKey).first();
 
+    // نخزّن المتوسط على كل ألوان المجموعة ليظهر موحّدًا في المتجر
     await env.DB.prepare(
-      "UPDATE products SET rating_avg = ?, reviews_count = ? WHERE id = ?"
-    ).bind(Number(agg.avg_r) || 0, Number(agg.cnt) || 0, productId).run();
+      "UPDATE products SET rating_avg = ?, reviews_count = ? WHERE group_key = ?"
+    ).bind(Number(agg.avg_r) || 0, Number(agg.cnt) || 0, groupKey).run();
 
     return json({
       ok: true,

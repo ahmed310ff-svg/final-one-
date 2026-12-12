@@ -8,12 +8,7 @@ import {
   GOVERNORATES,
   FREE_SHIPPING_OVER,
 } from "../../lib/auth.js";
-import {
-  normalizeVariants,
-  totalStockFromVariants,
-  getVariantStock,
-  deductVariantStock,
-} from "../../lib/variants.js";
+import { availableFor, reserveStatement, releaseStatement } from "../../lib/products.js";
 
 const MAX_QTY = 20, MAX_LINES = 20;
 
@@ -67,13 +62,39 @@ async function sendNewOrderEmail(env, payload) {
 
 export async function onRequestPost({ request, env }) {
   let reservedCouponId = null, reservedUserCouponId = null;
+  let user = null, reserved = [], orderId = null;
+
+  // تراجع آمن: يرجّع المخزون والكوبون ويحذف الطلب لو فشل أي شيء قبل اكتماله
+  async function releaseReserved() {
+    if (!reserved.length) return;
+    try {
+      await env.DB.batch(reserved.map(r => releaseStatement(env.DB, r.row, r.size, r.qty)));
+    } catch (err) { console.error("Stock rollback failed:", err); }
+    reserved = [];
+  }
+  async function releaseCoupons() {
+    if (reservedCouponId) { try { await env.DB.prepare("UPDATE coupons SET uses_count=CASE WHEN uses_count>0 THEN uses_count-1 ELSE 0 END, updated_at=? WHERE id=?").bind(Date.now(),reservedCouponId).run(); } catch (_) {} reservedCouponId = null; }
+    if (reservedUserCouponId && user) { try { await env.DB.prepare("UPDATE coupon_user_usage SET uses_count=CASE WHEN uses_count>0 THEN uses_count-1 ELSE 0 END, updated_at=? WHERE coupon_id=? AND user_id=?").bind(Date.now(),reservedUserCouponId,user.id).run(); } catch (_) {} reservedUserCouponId = null; }
+  }
+  async function deleteOrder() {
+    if (!orderId) return;
+    try {
+      await env.DB.batch([
+        env.DB.prepare("DELETE FROM coupon_redemptions WHERE order_id=?").bind(orderId),
+        env.DB.prepare("DELETE FROM order_items WHERE order_id=?").bind(orderId),
+        env.DB.prepare("DELETE FROM orders WHERE id=?").bind(orderId),
+      ]);
+    } catch (err) { console.error("Order rollback failed:", err); }
+    orderId = null;
+  }
+
   try {
     if (!env || !env.DB) {
       console.error("Missing env.DB binding");
       return json({ ok: false, error: "SERVER_ERROR" }, 500);
     }
 
-    const user = await getUser(env, request);
+    user = await getUser(env, request);
     if (!user) return json({ ok: false, error: "UNAUTHORIZED" }, 401);
 
     const body = await readBody(request);
@@ -101,83 +122,54 @@ export async function onRequestPost({ request, env }) {
     ).bind(user.id, Date.now() - 60000).first();
     if (recent) return json({ ok: false, error: "DUPLICATE_ORDER" }, 429);
 
-    // تجميع حسب product|size|color
+    // تجميع حسب المنتج|المقاس (كل لون هو منتج مستقل، فاللون يأتي من صف المنتج نفسه)
     const mergedLines = new Map();
     for (const l of lines) {
       const pid = parseInt(l && l.id, 10);
       const qty = Math.min(MAX_QTY, Math.max(1, parseInt(l && l.qty, 10) || 0));
       const size = typeof (l && l.size) === "string" ? l.size.trim().slice(0, 20) : "";
-      const color = typeof (l && l.color) === "string" ? l.color.trim().slice(0, 30) : "";
       if (!pid || qty < 1) continue;
-
-      const key = `${pid}|${size}|${color}`;
+      const key = `${pid}|${size}`;
       const prev = mergedLines.get(key);
-      if (prev) {
-        prev.qty = Math.min(MAX_QTY, prev.qty + qty);
-      } else {
-        mergedLines.set(key, { pid, qty, size, color });
-      }
+      if (prev) prev.qty = Math.min(MAX_QTY, prev.qty + qty);
+      else mergedLines.set(key, { pid, qty, size });
     }
 
     const items = [];
+    const rowCache = new Map();
     let subtotal = 0;
-    // سنحفظ تحديثات الـ variants لكل منتج
-    const productUpdates = new Map(); // pid -> { variants, totalStock, name_ar, price }
 
-    for (const entry of mergedLines.values()) {
-      const { pid, qty, size, color } = entry;
-
-      let p = productUpdates.get(pid);
-      if (!p) {
-        const row = await env.DB.prepare(
-          "SELECT id, name_ar, price, stock, sizes, colors, variants, images FROM products WHERE id = ? AND active = 1"
+    for (const { pid, qty, size } of mergedLines.values()) {
+      let row = rowCache.get(pid);
+      if (!row) {
+        row = await env.DB.prepare(
+          "SELECT id, name_ar, color_name, price, stock, size_stock FROM products WHERE id = ? AND active = 1"
         ).bind(pid).first();
         if (!row) return json({ ok: false, error: "PRODUCT_UNAVAILABLE" }, 409);
-
-        let sizes = [], colors = [], images = [];
-        try { sizes = JSON.parse(row.sizes || "[]"); } catch (e) {}
-        try { colors = JSON.parse(row.colors || "[]"); } catch (e) {}
-        try { images = JSON.parse(row.images || "[]"); } catch (e) {}
-
-        const variants = normalizeVariants(row.variants, colors, sizes, row.stock, images);
-        p = {
-          id: row.id,
-          name_ar: row.name_ar,
-          price: Number(row.price) || 0,
-          variants,
-          totalStock: totalStockFromVariants(variants)
-        };
-        productUpdates.set(pid, p);
+        rowCache.set(pid, row);
       }
 
-      // التحقق من المخزون الدقيق للون + المقاس
-      const available = getVariantStock(p.variants, color, size);
+      const available = availableFor(row, size);
+      if (available === null) {
+        return json({ ok: false, error: "BAD_SIZE", product: row.name_ar }, 400);
+      }
       if (available < qty) {
         return json({
-          ok: false,
-          error: "OUT_OF_STOCK",
-          product: p.name_ar,
-          detail: color || size ? `اللون/المقاس غير متوفر بالكمية المطلوبة` : undefined
+          ok: false, error: "OUT_OF_STOCK", product: row.name_ar,
+          detail: [row.color_name, size].filter(Boolean).join(" / ") || undefined
         }, 409);
       }
 
-      // خصم من النسخة في الذاكرة
-      const deducted = deductVariantStock(p.variants, color, size, qty);
-      if (!deducted) {
-        return json({ ok: false, error: "OUT_OF_STOCK", product: p.name_ar }, 409);
-      }
-      p.variants = deducted.variants;
-      p.totalStock = deducted.totalStock;
-
       items.push({
-        id: p.id,
-        name: p.name_ar,
-        price: p.price,
+        id: row.id,
+        name: row.name_ar,
+        price: Number(row.price) || 0,
         qty,
         size: size || null,
-        color: color || null,
+        color: row.color_name || null,
+        row
       });
-      subtotal += p.price * qty;
+      subtotal += (Number(row.price) || 0) * qty;
     }
 
     if (!items.length) return json({ ok: false, error: "EMPTY_CART" }, 400);
@@ -212,46 +204,41 @@ export async function onRequestPost({ request, env }) {
     const total = subtotal - discount + shipping;
     const now = Date.now();
 
-    // تطبيق خصم المخزون في قاعدة البيانات (variants + stock الإجمالي)
-    const stmts = [];
-    for (const [pid, p] of productUpdates.entries()) {
-      stmts.push(
-        env.DB.prepare(
-          "UPDATE products SET variants = ?, stock = ? WHERE id = ? AND active = 1"
-        ).bind(JSON.stringify(p.variants), p.totalStock, pid)
-      );
-    }
-    const batchRes = await env.DB.batch(stmts);
-    for (const r of batchRes) {
-      if (!r || !r.meta || r.meta.changes === 0) {
-        if (reservedCouponId) { try { await env.DB.prepare("UPDATE coupons SET uses_count=CASE WHEN uses_count>0 THEN uses_count-1 ELSE 0 END, updated_at=? WHERE id=?").bind(Date.now(),reservedCouponId).run(); reservedCouponId=null; } catch (_) {} }
-        if (reservedUserCouponId) { try { await env.DB.prepare("UPDATE coupon_user_usage SET uses_count=CASE WHEN uses_count>0 THEN uses_count-1 ELSE 0 END, updated_at=? WHERE coupon_id=? AND user_id=?").bind(Date.now(),reservedUserCouponId,user.id).run(); reservedUserCouponId=null; } catch (_) {} }
-        return json({ ok: false, error: "OUT_OF_STOCK" }, 409);
-      }
+    // خصم المخزون: عملية ذرّية داخل SQL لكل بند (لا تنجح إلا لو الكمية ما زالت متاحة)
+    const stockRes = await env.DB.batch(items.map(it => reserveStatement(env.DB, it.row, it.size || "", it.qty)));
+    let stockFailed = false;
+    stockRes.forEach((r, i) => {
+      if (r && r.meta && r.meta.changes === 1) reserved.push({ row: items[i].row, size: items[i].size || "", qty: items[i].qty });
+      else stockFailed = true;
+    });
+    if (stockFailed) {
+      await releaseReserved();
+      await releaseCoupons();
+      return json({ ok: false, error: "OUT_OF_STOCK" }, 409);
     }
 
-    // إنشاء الطلب
+    // إنشاء الطلب (وأي فشل بعد خصم المخزون يرجّع المخزون ويحذف الطلب الناقص)
     const ins = await env.DB.prepare(
       "INSERT INTO orders (user_id, customer_name, phone, address, governorate, subtotal, shipping, total, coupon_id, coupon_code, discount_amount, status, created_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 'pending', ?)"
     ).bind(user.id, name, phone, address, governorate, subtotal, shipping, total, coupon ? coupon.id : null, couponCode || null, discount, now).run();
 
-    const orderId = ins && ins.meta ? ins.meta.last_row_id : null;
-    if (!orderId) {
-      throw new Error("Failed to obtain inserted order id");
-    }
+    orderId = ins && ins.meta ? ins.meta.last_row_id : null;
+    if (!orderId) throw new Error("Failed to obtain inserted order id");
 
     if (coupon) {
       await env.DB.prepare("INSERT INTO coupon_redemptions (coupon_id,user_id,order_id,discount_amount,created_at) VALUES (?,?,?,?,?)").bind(coupon.id,user.id,orderId,discount,now).run();
-      reservedCouponId = null;
-      reservedUserCouponId = null;
     }
 
-    const itemStmts = items.map((it) =>
+    await env.DB.batch(items.map((it) =>
       env.DB.prepare(
         "INSERT INTO order_items (order_id, product_id, name, price, qty, size, color) VALUES (?, ?, ?, ?, ?, ?, ?)"
       ).bind(orderId, it.id, it.name, it.price, it.qty, it.size, it.color)
-    );
-    await env.DB.batch(itemStmts);
+    ));
+
+    // اكتمل الطلب: لا رجوع للكوبون/المخزون بعد الآن
+    reservedCouponId = null;
+    reservedUserCouponId = null;
+    reserved = [];
     await addAttempt(env, rateKey);
 
     try {
@@ -264,9 +251,10 @@ export async function onRequestPost({ request, env }) {
 
     return json({ ok: true, id: orderId, total, shipping, discount, coupon_code: couponCode || null }, 200);
   } catch (e) {
-    if (reservedCouponId) { try { await env.DB.prepare("UPDATE coupons SET uses_count=CASE WHEN uses_count>0 THEN uses_count-1 ELSE 0 END, updated_at=? WHERE id=?").bind(Date.now(),reservedCouponId).run(); } catch (_) {} }
-    if (reservedUserCouponId) { try { await env.DB.prepare("UPDATE coupon_user_usage SET uses_count=CASE WHEN uses_count>0 THEN uses_count-1 ELSE 0 END, updated_at=? WHERE coupon_id=? AND user_id=?").bind(Date.now(),reservedUserCouponId,user.id).run(); } catch (_) {} }
     console.error("Order POST error:", e && e.message ? e.message : e);
-    return json({ ok: false, error: (e && e.message) ? e.message : String(e) }, 500);
+    await deleteOrder();
+    await releaseReserved();
+    await releaseCoupons();
+    return json({ ok: false, error: "SERVER_ERROR" }, 500);
   }
 }

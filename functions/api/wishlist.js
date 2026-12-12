@@ -7,7 +7,7 @@ export async function onRequestGet({ request, env }) {
 
     const { results } = await env.DB.prepare(
       `SELECT w.product_id AS id, p.name_ar AS ar, p.name_en AS en, p.price AS p, p.discount AS d,
-              p.emoji AS e, p.bg_color AS bg, p.image_url AS img, p.stock, p.active
+              p.emoji AS e, p.bg_color AS bg, p.image_url AS img, p.color_name AS color, p.group_key AS gkey, p.stock, p.active
        FROM wishlist w JOIN products p ON p.id = w.product_id
        WHERE w.user_id = ? ORDER BY w.created_at DESC`
     ).bind(user.id).all();

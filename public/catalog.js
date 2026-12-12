@@ -103,37 +103,4 @@
     img.onerror = null;
     img.src = "data:image/svg+xml," + encodeURIComponent(`<svg xmlns="http://www.w3.org/2000/svg" width="400" height="400"><rect fill="#ece6d8" width="400" height="400"/><text x="50%" y="50%" font-size="100" text-anchor="middle" dominant-baseline="middle">🛍️</text></svg>`);
   };
-
-  // تفعيل لمسة 3D تفاعلية ناعمة على كروت المنتجات إذا كانت موجودة في الصفحة
-  function bind3DCards(){
-    const cards = document.querySelectorAll("#grid .card");
-    cards.forEach(card => {
-      if(card.dataset.tiltBound) return;
-      card.dataset.tiltBound = "1";
-      card.addEventListener("pointermove", e => {
-        if(e.pointerType !== "mouse") return;
-        const rect = card.getBoundingClientRect();
-        const px = (e.clientX - rect.left) / rect.width - 0.5;
-        const py = (e.clientY - rect.top) / rect.height - 0.5;
-        const rx = (-py * 10).toFixed(2);
-        const ry = (px * 10).toFixed(2);
-        card.style.transform = `perspective(900px) rotateX(${rx}deg) rotateY(${ry}deg) translateY(-6px)`;
-      });
-      card.addEventListener("pointerleave", () => {
-        card.style.transform = "";
-      });
-    });
-  }
-
-  if(document.readyState === "loading"){
-    document.addEventListener("DOMContentLoaded", () => {
-      bind3DCards();
-      const grid = document.getElementById("grid");
-      if(grid) new MutationObserver(bind3DCards).observe(grid, {childList:true});
-    });
-  } else {
-    bind3DCards();
-    const grid = document.getElementById("grid");
-    if(grid) new MutationObserver(bind3DCards).observe(grid, {childList:true});
-  }
 })();

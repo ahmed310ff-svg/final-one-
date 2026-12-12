@@ -1,5 +1,5 @@
 import { json, readBody } from "../../../../lib/auth.js";
-import { normalizeVariants, restoreVariantStock } from "../../../../lib/variants.js";
+import { releaseStatement } from "../../../../lib/products.js";
 
 const STATUSES = ["pending", "processing", "shipped", "delivered", "cancelled"];
 const ALLOWED = { pending: ["processing", "cancelled"], processing: ["shipped", "cancelled"], shipped: ["delivered"], delivered: [], cancelled: [] };
@@ -28,23 +28,27 @@ export async function onRequestPost({ params, request, env }) {
     if (order.status === body.status) return json({ ok: true, unchanged: true });
     if (!(ALLOWED[order.status] || []).includes(body.status)) return json({ ok: false, error: "INVALID_TRANSITION", current: order.status }, 409);
 
-    // Restore stock exactly once when a cancellable order is cancelled.
+    // إرجاع المخزون مرة واحدة فقط عند إلغاء طلب قابل للإلغاء.
+    // كل لون منتج مستقل، فالإرجاع يتم على صف المنتج نفسه (أو على اللون المطابق بالاسم لو الطلب قديم).
+    const restock = [];
     if (body.status === "cancelled") {
       const { results: lines } = await env.DB.prepare("SELECT product_id,qty,size,color FROM order_items WHERE order_id=?").bind(id).all();
       for (const line of (lines || [])) {
         if (!line.product_id) continue;
-        const product = await env.DB.prepare("SELECT id,stock,sizes,colors,variants,images FROM products WHERE id=?").bind(line.product_id).first();
+        let product = await env.DB.prepare("SELECT id,group_key,color_name,size_stock FROM products WHERE id=?").bind(line.product_id).first();
         if (!product) continue;
-        const variants = normalizeVariants(product.variants, product.colors, product.sizes, product.stock, product.images);
-        const restored = restoreVariantStock(variants, line.color, line.size, line.qty);
-        if (!restored) throw new Error("INVENTORY_RESTORE_FAILED:" + line.product_id);
-        const update = await env.DB.prepare("UPDATE products SET variants=?,stock=? WHERE id=? AND stock=?").bind(JSON.stringify(restored.variants), restored.totalStock, line.product_id, product.stock).run();
-        if (!update?.meta || update.meta.changes !== 1) throw new Error("INVENTORY_CONFLICT:" + line.product_id);
+        if (line.color && (product.color_name || "") !== line.color) {
+          const sibling = await env.DB.prepare("SELECT id,group_key,color_name,size_stock FROM products WHERE group_key=? AND color_name=?").bind(product.group_key, line.color).first();
+          if (sibling) product = sibling;
+        }
+        restock.push(releaseStatement(env.DB, product, line.size || "", Math.max(1, Number(line.qty) || 1)));
       }
     }
     const now = Date.now();
     const upd = await env.DB.prepare("UPDATE orders SET status=? WHERE id=? AND status=?").bind(body.status, id, order.status).run();
     if (!upd?.meta || upd.meta.changes !== 1) return json({ ok: false, error: "ORDER_CONFLICT" }, 409);
+    // الحالة تغيّرت بنجاح (مرة واحدة فقط) → الآن نرجّع المخزون
+    if (restock.length) await env.DB.batch(restock);
     await env.DB.prepare("INSERT INTO order_status_history(order_id,old_status,new_status,note,created_at) VALUES(?,?,?,?,?)").bind(id, order.status, body.status, String(body.note || "").slice(0,300), now).run();
     return json({ ok: true });
   } catch (e) { console.error("Order status update failed", e); return json({ ok: false, error: "STATUS_UPDATE_FAILED" }, 500); }
