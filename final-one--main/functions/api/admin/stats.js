@@ -11,10 +11,10 @@ export async function onRequestGet({ env }) {
     ).all();
 
     const { results: topProducts } = await env.DB.prepare(
-      `SELECT oi.product_id, oi.name, SUM(oi.qty) AS qty, SUM(oi.qty * oi.price) AS revenue
+      `SELECT oi.product_id, oi.name, oi.color, SUM(oi.qty) AS qty, SUM(oi.qty * oi.price) AS revenue
        FROM order_items oi JOIN orders o ON o.id = oi.order_id
        WHERE o.status != 'cancelled'
-       GROUP BY oi.product_id, oi.name
+       GROUP BY oi.product_id, oi.name, oi.color
        ORDER BY qty DESC LIMIT 8`
     ).all();
 
@@ -37,7 +37,7 @@ export async function onRequestGet({ env }) {
     ).bind(since14).all();
 
     const lowStock = await env.DB.prepare(
-      "SELECT id, name_ar, stock FROM products WHERE active = 1 AND stock <= 5 ORDER BY stock ASC LIMIT 10"
+      "SELECT id, name_ar, color_name, stock FROM products WHERE active = 1 AND stock <= 5 ORDER BY stock ASC, id ASC LIMIT 15"
     ).all();
 
     return json({

@@ -1,50 +1,32 @@
 import { json } from "../../../lib/auth.js";
-import { normalizeVariants, totalStockFromVariants, colorNames } from "../../../lib/variants.js";
+import { groupForStore, PRODUCT_COLUMNS } from "../../../lib/products.js";
 
+// تفاصيل منتج: يقبل id أي لون داخل المجموعة ويرجع المجموعة كاملة + تقييمات المجموعة.
 export async function onRequestGet({ env, params }) {
   try {
     const id = parseInt(params.id, 10);
     if (!id) return json({ ok: false, error: "NOT_FOUND" }, 404);
 
-    const r = await env.DB.prepare(
-      `SELECT id, name_ar AS ar, name_en AS en, category AS c, price AS p, discount AS d,
-              emoji AS e, bg_color AS bg, stock, sizes, colors, active,
-              image_url AS img, images, description_ar AS desc_ar, description_en AS desc_en,
-              rating_avg AS rating, reviews_count AS reviews, variants
-       FROM products WHERE id = ?`
-    ).bind(id).first();
+    const seed = await env.DB.prepare("SELECT group_key FROM products WHERE id = ?").bind(id).first();
+    if (!seed) return json({ ok: false, error: "NOT_FOUND" }, 404);
 
-    if (!r || !r.active) return json({ ok: false, error: "NOT_FOUND" }, 404);
-
-    let sizes = [], colors = [], images = [];
-    try { sizes = JSON.parse(r.sizes || "[]"); } catch (e) {}
-    try { colors = JSON.parse(r.colors || "[]"); } catch (e) {}
-    try { images = JSON.parse(r.images || "[]"); } catch (e) {}
-
-    const variants = normalizeVariants(r.variants, colors, sizes, r.stock, images);
-    const totalStock = totalStockFromVariants(variants);
-    const colorList = colorNames(variants);
-    const mainImages = (variants[0] && variants[0].images && variants[0].images.length)
-      ? variants[0].images
-      : (images.length ? images : (r.img ? [r.img] : []));
-    const img = mainImages[0] || r.img || "";
+    const { results } = await env.DB.prepare(
+      `SELECT ${PRODUCT_COLUMNS} FROM products WHERE group_key = ? AND active = 1 ORDER BY sort_order, id`
+    ).bind(seed.group_key).all();
+    const groups = groupForStore(results || []);
+    if (!groups.length) return json({ ok: false, error: "NOT_FOUND" }, 404);
+    const product = groups[0];
+    if (product.colors.some(c => c.id === id)) product.id = id;
 
     const { results: revs } = await env.DB.prepare(
-      `SELECT rating, comment, created_at, user_id FROM reviews WHERE product_id = ? ORDER BY created_at DESC LIMIT 30`
-    ).bind(id).all();
+      `SELECT rating, comment, created_at, user_id FROM reviews
+       WHERE product_id IN (SELECT id FROM products WHERE group_key = ?)
+       ORDER BY created_at DESC LIMIT 30`
+    ).bind(seed.group_key).all();
 
     return json({
       ok: true,
-      product: {
-        id: r.id, ar: r.ar, en: r.en, c: r.c, p: r.p, d: r.d,
-        e: r.e, bg: r.bg,
-        stock: totalStock || Number(r.stock) || 0,
-        sizes, colors: colorList.length ? colorList : colors,
-        variants,
-        img, images: mainImages,
-        desc_ar: r.desc_ar || "", desc_en: r.desc_en || "",
-        rating: Number(r.rating) || 0, reviews: Number(r.reviews) || 0
-      },
+      product,
       reviews: (revs || []).map(x => ({
         rating: x.rating,
         comment: x.comment || "",
