@@ -1,3 +1,225 @@
-<!doctype html><html lang="ar" dir="rtl"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="theme-color" content="#f7f5f0"><title>تفاصيل المنتج | MAISON NOIR</title><link rel="stylesheet" href="/maison.css"></head><body><div class="mn-top">تجربة تسوّق منتقاة بعناية · شحن لجميع أنحاء مصر</div><header class="mn-header"><a class="mn-brand" href="/">MAISON NOIR</a><nav class="mn-nav"><a href="/" >الرئيسية</a><a class="active" href="/collections.html">المجموعات</a><a class="" href="/story.html">قصتنا</a><a class="" href="/contact.html">تواصل معنا</a></nav><div class="mn-tools"><a class="mn-pill" href="/wishlist.html">♡ المفضلة</a><a class="mn-pill" href="/orders.html">طلباتي</a><a class="mn-pill dark" href="/?cart=1">السلة</a></div></header><main class="mn-wrap"><div id="product"><div class="mn-empty">جاري تحميل تفاصيل المنتج...</div></div></main><footer class="mn-footer"><div class="mn-wrap"><div class="mn-footer-grid"><div><a class="mn-brand" href="/">MAISON NOIR</a><p>اختيارات استثنائية لأسلوب حياة أكثر أناقة. تفاصيل مدروسة، جودة نعتز بها، وتجربة تسوّق هادئة وواضحة.</p></div><div><b>استكشف</b><a href="/collections.html">كل المجموعات</a><a href="/wishlist.html">قائمة المفضلة</a><a href="/orders.html">طلباتي</a></div><div><b>مساعدتك</b><a href="/track.html">تتبع طلبك</a><a href="/contact.html">تواصل معنا</a><a href="/login.html">تسجيل الدخول</a></div></div><div class="mn-copy">© 2026 MAISON NOIR. جميع الحقوق محفوظة.</div></div></footer><script src="/maison.js"></script><script>
-(async()=>{const root=document.getElementById("product"),id=new URLSearchParams(location.search).get("id");if(!id){root.innerHTML='<div class="mn-empty">لم يتم تحديد المنتج.</div>';return}try{let r=await fetch("/api/products/"+encodeURIComponent(id),{cache:"no-store"}),d=await r.json();if(!d.ok)throw Error();let p=d.product,c=p.colors||[],chosen=c.find(x=>String(x.id)===String(id))||c[0]||{},size="",qty=1;const render=()=>{let sizes=Object.entries(chosen.sizes||{});root.innerHTML=`<div class="mn-product-layout"><div class="mn-gallery">${MN.img(chosen)?`<img id="mainimg" src="${MN.esc(MN.img(chosen))}" alt="${MN.esc(p.ar)}">`:`<div style="aspect-ratio:4/5;display:grid;place-items:center;font-size:70px">${MN.esc(p.e||"✧")}</div>`}</div><section class="mn-detail"><div class="mn-eyebrow">MAISON NOIR · SELECTED PIECE</div><h1>${MN.esc(p.ar||p.en)}</h1><div class="mn-price" style="font-size:23px">${MN.money(Math.round(chosen.p*(100-chosen.d)/100))} ${chosen.d?`<del style="font-size:14px;color:#999">${MN.money(chosen.p)}</del>`:""}</div><p>${MN.esc(p.desc_ar||"تفاصيل مختارة بعناية لتمنحك تجربة تجمع بين الجودة والأناقة.")}</p>${c.length>1?`<div class="mn-option"><label>اختار اللون ${chosen.name?`— ${MN.esc(chosen.name)}`:""}</label><div class="mn-swatches">${c.map(x=>`<button class="mn-swatch ${x.id===chosen.id?"active":""}" data-color="${x.id}">${MN.esc(x.name||"لون")}</button>`).join("")}</div></div>`:""}${sizes.length?`<div class="mn-option"><label>اختار المقاس</label><div class="mn-swatches">${sizes.map(([s,n])=>`<button class="mn-swatch ${s===size?"active":""}" data-size="${MN.esc(s)}" ${n<=0?"disabled":""}>${MN.esc(s)} ${n<=0?"— نفد":""}</button>`).join("")}</div></div>`:""}<div class="mn-option"><label>الكمية</label><input class="mn-qty" id="qty" type="number" min="1" max="20" value="1"></div><div class="mn-sub">${chosen.stock>0?"متاح للشحن":"غير متوفر حالياً"}</div><button class="mn-btn" id="add" ${chosen.stock<=0?"disabled":""}>أضف إلى حقيبة التسوق</button><p id="notice" aria-live="polite"></p><div style="border-top:1px solid var(--line);margin-top:28px;padding-top:18px;color:var(--muted);font-size:13px">شحن لجميع المحافظات · دفع عند الاستلام · دعم ومتابعة للطلب</div></section></div>`;root.querySelectorAll("[data-color]").forEach(b=>b.onclick=()=>{chosen=c.find(x=>String(x.id)===b.dataset.color)||chosen;size="";render()});root.querySelectorAll("[data-size]").forEach(b=>b.onclick=()=>{size=b.dataset.size;render()});root.querySelector("#add")?.addEventListener("click",()=>{if(sizes.length&&!size){root.querySelector("#notice").textContent="اختار المقاس أولاً.";return}let n=Math.max(1,Math.min(20,Number(root.querySelector("#qty").value)||1)),cart={};try{cart=JSON.parse(localStorage.getItem("demo_store_cart_v3")||"{}")}catch{}let key=chosen.id+"|"+(size||"")+"|"+(chosen.name||"");cart[key]={id:chosen.id,qty:n,size,color:chosen.name||""};localStorage.setItem("demo_store_cart_v3",JSON.stringify(cart));root.querySelector("#notice").innerHTML='تمت إضافة المنتج إلى السلة. <a href="/?cart=1" style="color:#a47a40;text-decoration:underline">انتقل لإتمام الطلب</a>';});};render()}catch(e){root.innerHTML='<div class="mn-empty">المنتج غير متاح أو حدث خطأ أثناء تحميله.</div>'}})();
-</script></body></html>
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#0a0a0a">
+<title>تفاصيل المنتج | MAISON NOIR</title>
+<link rel="stylesheet" href="/maison.css">
+</head>
+<body>
+
+<div class="topbar">شحن مجاني للطلبات فوق 3000 ج.م · توصيل لكل محافظات مصر</div>
+
+<header class="site-header">
+  <button class="mobile-nav-toggle" aria-label="القائمة">
+    <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M4 7h16M4 12h16M4 17h16"/></svg>
+  </button>
+  <a href="/" class="brand">MAISON <span>NOIR</span></a>
+  <nav class="nav">
+    <a href="/">الرئيسية</a>
+    <a href="/collections.html" class="active">المجموعات</a>
+    <a href="/story.html">قصتنا</a>
+    <a href="/contact.html">تواصل</a>
+  </nav>
+  <div class="header-tools">
+    <a href="/wishlist.html" class="tool-btn" title="المفضلة">
+      <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M12 21s-7-4.5-7-10a4.5 4.5 0 0 1 8.5-2 4.5 4.5 0 0 1 8.5 2c0 5.5-7 10-7 10z"/></svg>
+    </a>
+    <a href="/login.html" class="tool-btn" title="حسابي">
+      <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><circle cx="12" cy="8" r="4"/><path d="M4 20c0-4 4-6 8-6s8 2 8 6"/></svg>
+    </a>
+    <button class="tool-btn" data-open-cart title="السلة">
+      <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M6 6h15l-1.5 9h-12z"/><circle cx="9" cy="20" r="1"/><circle cx="18" cy="20" r="1"/><path d="M6 6L5 3H2"/></svg>
+      <span class="badge" data-cart-count style="display:none">0</span>
+    </button>
+  </div>
+</header>
+
+<main class="container">
+  <div id="pdp" class="pdp">
+    <div class="pdp-gallery">
+      <div class="pdp-main-img skeleton" style="min-height:520px"></div>
+    </div>
+    <div class="pdp-info">
+      <div class="skeleton" style="height:14px;width:80px;margin-bottom:16px"></div>
+      <div class="skeleton" style="height:32px;width:70%;margin-bottom:12px"></div>
+      <div class="skeleton" style="height:20px;width:40%;margin-bottom:28px"></div>
+    </div>
+  </div>
+</main>
+
+<footer class="site-footer">
+  <div class="container">
+    <div class="footer-grid">
+      <div>
+        <div class="footer-brand">MAISON NOIR</div>
+        <p>اختيارات استثنائية لأسلوب حياة أكثر أناقة.</p>
+      </div>
+      <div class="footer-col">
+        <h4>تسوق</h4>
+        <a href="/collections.html">كل المجموعات</a>
+      </div>
+      <div class="footer-col">
+        <h4>خدمة العملاء</h4>
+        <a href="/track.html">تتبع طلبك</a>
+        <a href="/contact.html">تواصل معنا</a>
+      </div>
+      <div class="footer-col">
+        <h4>الماركة</h4>
+        <a href="/story.html">قصتنا</a>
+      </div>
+    </div>
+    <div class="footer-bottom"><span>© 2026 MAISON NOIR</span></div>
+  </div>
+</footer>
+
+<div class="drawer-backdrop">
+  <aside class="cart-drawer">
+    <div class="cart-head">
+      <h3>السلة</h3>
+      <button data-close-cart style="font-size:24px;line-height:1;color:var(--muted)">×</button>
+    </div>
+    <div class="cart-body"></div>
+    <div class="cart-foot">
+      <div class="cart-total"><span>المجموع</span><strong data-cart-total>0 ج.م</strong></div>
+      <a href="/checkout.html" class="btn btn-primary btn-full">إتمام الطلب</a>
+    </div>
+  </aside>
+</div>
+
+<script src="/maison.js"></script>
+<script>
+(async () => {
+  const root = document.getElementById("pdp");
+  const id = new URLSearchParams(location.search).get("id");
+  if (!id) {
+    root.innerHTML = '<div class="empty-state"><h3>منتج غير محدد</h3><a href="/collections.html" class="btn btn-outline" style="margin-top:20px">العودة للمجموعات</a></div>';
+    return;
+  }
+
+  let product;
+  try {
+    product = await MN.product(id);
+  } catch {
+    root.innerHTML = '<div class="empty-state"><h3>المنتج غير موجود</h3><a href="/collections.html" class="btn btn-outline" style="margin-top:20px">تصفح المجموعة</a></div>';
+    return;
+  }
+
+  const images = product.images && product.images.length
+    ? product.images
+    : (product.img ? [product.img] : []);
+  const price = MN.price(product);
+  const hasDiscount = Number(product.d) > 0;
+
+  // sizes
+  let sizes = [];
+  try {
+    if (product.size_stock && typeof product.size_stock === "object") {
+      sizes = Object.keys(product.size_stock);
+    } else if (product.sizes) {
+      sizes = Array.isArray(product.sizes) ? product.sizes : String(product.sizes).split(",");
+    }
+  } catch {}
+
+  let selectedSize = sizes[0] || "";
+  let selectedColor = product.color || product.c || "";
+
+  function render() {
+    const mainImg = images[0] || "";
+    root.innerHTML = `
+      <div class="pdp-gallery">
+        <div class="pdp-main-img">
+          ${mainImg ? `<img src="${MN.esc(mainImg)}" alt="${MN.esc(product.ar||"")}" id="mainImg">` : `<div style="height:100%;min-height:480px;display:grid;place-items:center;color:var(--muted);font-size:48px">✧</div>`}
+        </div>
+        ${images.length > 1 ? `
+        <div class="pdp-thumbs">
+          ${images.map((img, i) => `
+            <button type="button" class="${i===0?"active":""}" data-img="${MN.esc(img)}">
+              <img src="${MN.esc(img)}" alt="">
+            </button>`).join("")}
+        </div>` : ""}
+      </div>
+      <div class="pdp-info">
+        ${product.c ? `<span class="eyebrow">${MN.esc(product.c)}</span>` : ""}
+        <h1>${MN.esc(product.ar || product.en || "منتج")}</h1>
+        <div class="pdp-price">
+          ${MN.money(price)}
+          ${hasDiscount ? `<span class="old">${MN.money(product.p)}</span>` : ""}
+        </div>
+
+        ${sizes.length ? `
+        <div class="option-group">
+          <span class="option-label">المقاس</span>
+          <div class="size-list" id="sizeList">
+            ${sizes.map(s => {
+              const stock = product.size_stock ? (product.size_stock[s] ?? 1) : 1;
+              const disabled = stock <= 0;
+              return `<button type="button" class="size-btn ${s===selectedSize?"active":""} ${disabled?"disabled":""}" data-size="${MN.esc(s)}" ${disabled?"disabled":""}>${MN.esc(s)}</button>`;
+            }).join("")}
+          </div>
+        </div>` : ""}
+
+        <div class="pdp-actions">
+          <button class="btn btn-primary btn-full" id="addCart">أضف إلى السلة</button>
+          <button class="btn btn-outline btn-full" id="buyNow">اشترِ الآن</button>
+        </div>
+
+        ${product.desc || product.description ? `
+        <div class="pdp-desc">${MN.esc(product.desc || product.description)}</div>` : `
+        <div class="pdp-desc">قطعة مصممة بعناية فائقة من خامات مختارة. تفاصيل دقيقة وتشطيب يليق بأسلوب الحياة الراقي.</div>`}
+      </div>
+    `;
+
+    // thumb clicks
+    root.querySelectorAll(".pdp-thumbs button").forEach(btn => {
+      btn.onclick = () => {
+        const img = document.getElementById("mainImg");
+        if (img) img.src = btn.dataset.img;
+        root.querySelectorAll(".pdp-thumbs button").forEach(b => b.classList.remove("active"));
+        btn.classList.add("active");
+      };
+    });
+
+    // size selection
+    root.querySelectorAll(".size-btn:not(.disabled)").forEach(btn => {
+      btn.onclick = () => {
+        selectedSize = btn.dataset.size;
+        root.querySelectorAll(".size-btn").forEach(b => b.classList.toggle("active", b === btn));
+      };
+    });
+
+    const addItem = () => {
+      if (sizes.length && !selectedSize) {
+        MN.toast("اختر المقاس أولاً", true);
+        return null;
+      }
+      const item = {
+        id: product.id,
+        name: product.ar || product.en || "منتج",
+        price,
+        img: images[0] || "",
+        size: selectedSize,
+        color: selectedColor,
+        qty: 1
+      };
+      MN.cart.add(item);
+      updateCartBadge();
+      MN.toast("تمت الإضافة إلى السلة");
+      return item;
+    };
+
+    document.getElementById("addCart").onclick = () => {
+      if (addItem()) openCart();
+    };
+    document.getElementById("buyNow").onclick = () => {
+      if (addItem()) location.href = "/checkout.html";
+    };
+  }
+
+  render();
+  document.title = (product.ar || product.en || "منتج") + " | MAISON NOIR";
+})();
+</script>
+</body>
+</html>

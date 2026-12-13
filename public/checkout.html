@@ -1,0 +1,248 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#0a0a0a">
+<title>إتمام الطلب | MAISON NOIR</title>
+<link rel="stylesheet" href="/maison.css">
+</head>
+<body>
+
+<header class="site-header">
+  <a href="/" class="brand">MAISON <span>NOIR</span></a>
+  <nav class="nav">
+    <a href="/collections.html">المتجر</a>
+  </nav>
+  <div class="header-tools">
+    <a href="/" class="tool-label">متابعة التسوق</a>
+  </div>
+</header>
+
+<main class="container">
+  <div class="checkout-page" id="checkoutRoot">
+    <div class="checkout-form">
+      <h1>Checkout</h1>
+
+      <div class="form-row">
+        <div class="form-group">
+          <label>الاسم الأول</label>
+          <input type="text" id="firstName" autocomplete="given-name" required>
+        </div>
+        <div class="form-group">
+          <label>الاسم الأخير</label>
+          <input type="text" id="lastName" autocomplete="family-name" required>
+        </div>
+      </div>
+
+      <div class="form-group">
+        <label>رقم الهاتف</label>
+        <input type="tel" id="phone" autocomplete="tel" placeholder="01xxxxxxxxx" required>
+      </div>
+
+      <div class="form-group">
+        <label>العنوان</label>
+        <input type="text" id="address" autocomplete="street-address" required>
+      </div>
+
+      <div class="form-row">
+        <div class="form-group">
+          <label>المدينة</label>
+          <input type="text" id="city" autocomplete="address-level2" required>
+        </div>
+        <div class="form-group">
+          <label>المحافظة</label>
+          <input type="text" id="governorate" required>
+        </div>
+      </div>
+
+      <div class="form-group">
+        <label>ملاحظات (اختياري)</label>
+        <textarea id="notes" rows="2" style="resize:vertical"></textarea>
+      </div>
+
+      <div class="form-group" style="margin-top:28px">
+        <label>طريقة الشحن</label>
+        <div class="shipping-options" id="shipOpts">
+          <button type="button" class="ship-opt active" data-ship="regular">عادي</button>
+          <button type="button" class="ship-opt" data-ship="next">يوم تالي</button>
+          <button type="button" class="ship-opt" data-ship="same">نفس اليوم</button>
+        </div>
+      </div>
+
+      <div class="form-group">
+        <label>كود الخصم</label>
+        <div style="display:flex;gap:10px">
+          <input type="text" id="coupon" placeholder="أدخل الكود" style="flex:1">
+          <button type="button" class="btn btn-outline btn-sm" id="applyCoupon">تطبيق</button>
+        </div>
+        <div id="couponMsg" style="font-size:12px;margin-top:8px;color:var(--muted)"></div>
+      </div>
+
+      <div class="form-group" style="margin-top:28px">
+        <label>طريقة الدفع</label>
+        <div class="payment-options">
+          <button type="button" class="pay-opt active" data-pay="cod">الدفع عند الاستلام</button>
+        </div>
+      </div>
+
+      <button class="btn btn-primary btn-full" id="placeOrder" style="margin-top:32px">تأكيد الطلب</button>
+      <p style="font-size:11px;color:var(--muted);margin-top:14px;text-align:center">بالمتابعة فإنك توافق على الشروط والأحكام</p>
+    </div>
+
+    <aside class="order-summary">
+      <h3>ملخص الطلب</h3>
+      <div id="summaryItems"></div>
+      <div class="summary-totals">
+        <div class="summary-row"><span>المجموع الفرعي</span><span id="subtotal">0 ج.م</span></div>
+        <div class="summary-row"><span>الشحن</span><span id="shippingCost">—</span></div>
+        <div class="summary-row" id="discountRow" style="display:none"><span>الخصم</span><span id="discountVal" style="color:var(--success)">0</span></div>
+        <div class="summary-row total"><span>الإجمالي</span><strong id="grandTotal">0 ج.م</strong></div>
+      </div>
+    </aside>
+  </div>
+</main>
+
+<script src="/maison.js"></script>
+<script>
+(function () {
+  const items = MN.cart.get();
+  if (!items.length) {
+    document.getElementById("checkoutRoot").innerHTML = `
+      <div class="empty-state" style="grid-column:1/-1">
+        <h3>سلتك فارغة</h3>
+        <p>أضف قطعاً قبل إتمام الطلب</p>
+        <a href="/collections.html" class="btn btn-outline" style="margin-top:24px">تصفح المجموعة</a>
+      </div>`;
+    return;
+  }
+
+  let shipping = "regular";
+  let shippingFee = 0;
+  let discount = 0;
+  let couponCode = "";
+
+  function renderSummary() {
+    const sub = MN.cart.total();
+    document.getElementById("summaryItems").innerHTML = items.map(it => `
+      <div class="summary-item">
+        <img src="${MN.esc(it.img||"")}" alt="">
+        <div>
+          <div class="name">${MN.esc(it.name)}</div>
+          <div class="detail">${it.color?MN.esc(it.color)+" · ":""}${it.size?MN.esc(it.size):""} × ${it.qty||1}</div>
+        </div>
+        <div style="font-size:13px">${MN.money((it.price||0)*(it.qty||1))}</div>
+      </div>
+    `).join("");
+    document.getElementById("subtotal").textContent = MN.money(sub);
+    document.getElementById("shippingCost").textContent = shippingFee ? MN.money(shippingFee) : "يُحسب لاحقاً";
+    const discRow = document.getElementById("discountRow");
+    if (discount > 0) {
+      discRow.style.display = "";
+      document.getElementById("discountVal").textContent = "− " + MN.money(discount);
+    } else discRow.style.display = "none";
+    document.getElementById("grandTotal").textContent = MN.money(Math.max(0, sub + shippingFee - discount));
+  }
+  renderSummary();
+
+  document.getElementById("shipOpts").addEventListener("click", e => {
+    const btn = e.target.closest(".ship-opt");
+    if (!btn) return;
+    shipping = btn.dataset.ship;
+    document.querySelectorAll(".ship-opt").forEach(b => b.classList.toggle("active", b === btn));
+    // optional: fetch real rates
+    shippingFee = shipping === "same" ? 80 : shipping === "next" ? 50 : 30;
+    renderSummary();
+  });
+
+  document.getElementById("applyCoupon").onclick = async () => {
+    const code = document.getElementById("coupon").value.trim();
+    const msg = document.getElementById("couponMsg");
+    if (!code) return;
+    try {
+      const r = await fetch("/api/coupons", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ code, subtotal: MN.cart.total() })
+      });
+      const d = await r.json();
+      if (d.ok && d.discount) {
+        discount = Number(d.discount) || 0;
+        couponCode = code;
+        msg.textContent = "تم تطبيق الخصم بنجاح";
+        msg.style.color = "var(--success)";
+        renderSummary();
+      } else {
+        discount = 0; couponCode = "";
+        msg.textContent = d.error || "كود غير صالح";
+        msg.style.color = "var(--error)";
+        renderSummary();
+      }
+    } catch {
+      msg.textContent = "تعذر التحقق من الكود";
+      msg.style.color = "var(--error)";
+    }
+  };
+
+  document.getElementById("placeOrder").onclick = async () => {
+    const firstName = document.getElementById("firstName").value.trim();
+    const lastName = document.getElementById("lastName").value.trim();
+    const phone = document.getElementById("phone").value.trim();
+    const address = document.getElementById("address").value.trim();
+    const city = document.getElementById("city").value.trim();
+    const governorate = document.getElementById("governorate").value.trim();
+    const notes = document.getElementById("notes").value.trim();
+
+    if (!firstName || !lastName || !phone || !address || !city || !governorate) {
+      MN.toast("أكمل جميع الحقول المطلوبة", true);
+      return;
+    }
+
+    const btn = document.getElementById("placeOrder");
+    btn.disabled = true;
+    btn.textContent = "جاري إنشاء الطلب...";
+
+    try {
+      const payload = {
+        items: items.map(it => ({
+          product_id: it.id,
+          size: it.size || null,
+          color: it.color || null,
+          qty: it.qty || 1,
+          price: it.price
+        })),
+        customer: {
+          name: firstName + " " + lastName,
+          phone,
+          address: `${address}، ${city}، ${governorate}`,
+          notes
+        },
+        shipping_method: shipping,
+        coupon: couponCode || null
+      };
+
+      const r = await fetch("/api/order", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(payload)
+      });
+      const d = await r.json();
+      if (d.ok) {
+        MN.cart.clear();
+        updateCartBadge();
+        location.href = "/track.html?order=" + encodeURIComponent(d.order_id || d.id || "");
+      } else {
+        MN.toast(d.error || "تعذر إنشاء الطلب", true);
+        btn.disabled = false;
+        btn.textContent = "تأكيد الطلب";
+      }
+    } catch (e) {
+      MN.toast("حدث خطأ في الاتصال", true);
+      btn.disabled = false;
+      btn.textContent = "تأكيد الطلب";
+    }
+  };
+})();
+</script>
+</body>
+</html>

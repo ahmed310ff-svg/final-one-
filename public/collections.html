@@ -1,3 +1,153 @@
-<!doctype html><html lang="ar" dir="rtl"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="theme-color" content="#f7f5f0"><title>المجموعات | MAISON NOIR</title><link rel="stylesheet" href="/maison.css"></head><body><div class="mn-top">تجربة تسوّق منتقاة بعناية · شحن لجميع أنحاء مصر</div><header class="mn-header"><a class="mn-brand" href="/">MAISON NOIR</a><nav class="mn-nav"><a href="/" >الرئيسية</a><a class="active" href="/collections.html">المجموعات</a><a class="" href="/story.html">قصتنا</a><a class="" href="/contact.html">تواصل معنا</a></nav><div class="mn-tools"><a class="mn-pill" href="/wishlist.html">♡ المفضلة</a><a class="mn-pill" href="/orders.html">طلباتي</a><a class="mn-pill dark" href="/?cart=1">السلة</a></div></header><main class="mn-wrap"><section class="mn-hero"><div class="mn-eyebrow">THE COLLECTIONS</div><h1 class="mn-heading">اكتشف اختياراتنا</h1><p class="mn-sub">قطع مختارة بعناية تجمع بين التصميم الهادئ والتفاصيل التي تصنع الفرق.</p></section><div class="mn-toolbar"><div class="mn-cats" id="cats"><button class="mn-cat active" data-cat="all">كل المنتجات</button></div><input class="mn-input" id="search" placeholder="ابحث عن منتج..."></div><div class="mn-grid" id="products"><div class="mn-empty">نجهّز لك مجموعتنا...</div></div></main><footer class="mn-footer"><div class="mn-wrap"><div class="mn-footer-grid"><div><a class="mn-brand" href="/">MAISON NOIR</a><p>اختيارات استثنائية لأسلوب حياة أكثر أناقة. تفاصيل مدروسة، جودة نعتز بها، وتجربة تسوّق هادئة وواضحة.</p></div><div><b>استكشف</b><a href="/collections.html">كل المجموعات</a><a href="/wishlist.html">قائمة المفضلة</a><a href="/orders.html">طلباتي</a></div><div><b>مساعدتك</b><a href="/track.html">تتبع طلبك</a><a href="/contact.html">تواصل معنا</a><a href="/login.html">تسجيل الدخول</a></div></div><div class="mn-copy">© 2026 MAISON NOIR. جميع الحقوق محفوظة.</div></div></footer><script src="/maison.js"></script><script>
-(async()=>{const grid=document.getElementById("products"),cats=document.getElementById("cats"),search=document.getElementById("search");let all=[],cat="all";try{all=await MN.products();const names=[...new Set(all.map(p=>p.c).filter(Boolean))];names.forEach(n=>{let b=document.createElement("button");b.className="mn-cat";b.dataset.cat=n;b.textContent=n;cats.append(b)});function draw(){let q=search.value.trim().toLowerCase();let rows=all.filter(p=>(cat==="all"||p.c===cat)&&(!q||(p.ar+" "+p.en).toLowerCase().includes(q)));grid.innerHTML=rows.length?rows.map(MN.card).join(""):'<div class="mn-empty">لا توجد منتجات مطابقة لبحثك.</div>'}cats.onclick=e=>{let b=e.target.closest("[data-cat]");if(!b)return;cat=b.dataset.cat;cats.querySelectorAll(".mn-cat").forEach(x=>x.classList.toggle("active",x===b));draw()};search.oninput=draw;draw()}catch(e){grid.innerHTML='<div class="mn-empty">تعذر تحميل المنتجات حالياً. حاول مرة أخرى.</div>'}})();
-</script></body></html>
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#0a0a0a">
+<title>المجموعات | MAISON NOIR</title>
+<link rel="stylesheet" href="/maison.css">
+</head>
+<body>
+
+<div class="topbar">شحن مجاني للطلبات فوق 3000 ج.م · توصيل لكل محافظات مصر</div>
+
+<header class="site-header">
+  <button class="mobile-nav-toggle" aria-label="القائمة" id="menuToggle">
+    <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M4 7h16M4 12h16M4 17h16"/></svg>
+  </button>
+  <a href="/" class="brand">MAISON <span>NOIR</span></a>
+  <nav class="nav">
+    <a href="/">الرئيسية</a>
+    <a href="/collections.html" class="active">المجموعات</a>
+    <a href="/story.html">قصتنا</a>
+    <a href="/contact.html">تواصل</a>
+  </nav>
+  <div class="header-tools">
+    <a href="/wishlist.html" class="tool-btn" title="المفضلة">
+      <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M12 21s-7-4.5-7-10a4.5 4.5 0 0 1 8.5-2 4.5 4.5 0 0 1 8.5 2c0 5.5-7 10-7 10z"/></svg>
+    </a>
+    <a href="/login.html" class="tool-btn" title="حسابي">
+      <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><circle cx="12" cy="8" r="4"/><path d="M4 20c0-4 4-6 8-6s8 2 8 6"/></svg>
+    </a>
+    <button class="tool-btn" data-open-cart title="السلة">
+      <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M6 6h15l-1.5 9h-12z"/><circle cx="9" cy="20" r="1"/><circle cx="18" cy="20" r="1"/><path d="M6 6L5 3H2"/></svg>
+      <span class="badge" data-cart-count style="display:none">0</span>
+    </button>
+  </div>
+</header>
+
+<div class="collections-hero">
+  <div class="container">
+    <span class="eyebrow">COLLECTIONS</span>
+    <h1>المجموعات</h1>
+    <p style="color:var(--muted);margin-top:8px;font-weight:300">قطع منتقاة بعناية لأسلوب حياة راقٍ</p>
+  </div>
+</div>
+
+<section class="section" style="padding-top:20px">
+  <div class="container">
+    <div class="filters">
+      <div class="filter-chip active" data-cat="">الكل</div>
+      <div id="catChips"></div>
+      <div class="search-box">
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" style="margin-inline-end:8px;opacity:.5"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3-3"/></svg>
+        <input type="search" id="searchInput" placeholder="ابحث عن قطعة..." autocomplete="off">
+      </div>
+    </div>
+    <div class="product-grid" id="grid">
+      <div class="product-card"><div class="thumb skeleton"></div></div>
+      <div class="product-card"><div class="thumb skeleton"></div></div>
+      <div class="product-card"><div class="thumb skeleton"></div></div>
+      <div class="product-card"><div class="thumb skeleton"></div></div>
+    </div>
+  </div>
+</section>
+
+<footer class="site-footer">
+  <div class="container">
+    <div class="footer-grid">
+      <div>
+        <div class="footer-brand">MAISON NOIR</div>
+        <p>اختيارات استثنائية لأسلوب حياة أكثر أناقة.</p>
+      </div>
+      <div class="footer-col">
+        <h4>تسوق</h4>
+        <a href="/collections.html">كل المجموعات</a>
+        <a href="/wishlist.html">المفضلة</a>
+      </div>
+      <div class="footer-col">
+        <h4>خدمة العملاء</h4>
+        <a href="/track.html">تتبع طلبك</a>
+        <a href="/contact.html">تواصل معنا</a>
+      </div>
+      <div class="footer-col">
+        <h4>الماركة</h4>
+        <a href="/story.html">قصتنا</a>
+      </div>
+    </div>
+    <div class="footer-bottom">
+      <span>© 2026 MAISON NOIR</span>
+    </div>
+  </div>
+</footer>
+
+<div class="drawer-backdrop">
+  <aside class="cart-drawer">
+    <div class="cart-head">
+      <h3>السلة</h3>
+      <button data-close-cart style="font-size:24px;line-height:1;color:var(--muted)">×</button>
+    </div>
+    <div class="cart-body"></div>
+    <div class="cart-foot">
+      <div class="cart-total"><span>المجموع</span><strong data-cart-total>0 ج.م</strong></div>
+      <a href="/checkout.html" class="btn btn-primary btn-full">إتمام الطلب</a>
+    </div>
+  </aside>
+</div>
+
+<script src="/maison.js"></script>
+<script>
+(async () => {
+  const grid = document.getElementById("grid");
+  const catChips = document.getElementById("catChips");
+  const searchInput = document.getElementById("searchInput");
+  let products = [];
+  let activeCat = "";
+
+  try {
+    products = await MN.products();
+  } catch {
+    grid.innerHTML = '<div class="empty-state"><h3>تعذر التحميل</h3><p>حاول مرة أخرى لاحقاً</p></div>';
+    return;
+  }
+
+  const cats = [...new Set(products.map(p => p.c).filter(Boolean))];
+  catChips.innerHTML = cats.map(c => `<div class="filter-chip" data-cat="${MN.esc(c)}">${MN.esc(c)}</div>`).join("");
+
+  function draw() {
+    const q = (searchInput.value || "").trim().toLowerCase();
+    let list = products;
+    if (activeCat) list = list.filter(p => p.c === activeCat);
+    if (q) list = list.filter(p =>
+      (p.ar || "").toLowerCase().includes(q) ||
+      (p.en || "").toLowerCase().includes(q) ||
+      (p.c || "").toLowerCase().includes(q)
+    );
+    grid.innerHTML = list.length
+      ? list.map(p => MN.productCard(p)).join("")
+      : '<div class="empty-state"><h3>لا توجد نتائج</h3><p>جرّب كلمة بحث أخرى أو غيّر التصنيف</p></div>';
+  }
+
+  document.querySelector(".filters").addEventListener("click", e => {
+    const chip = e.target.closest("[data-cat]");
+    if (!chip) return;
+    activeCat = chip.dataset.cat;
+    document.querySelectorAll(".filter-chip").forEach(c => c.classList.toggle("active", c === chip));
+    draw();
+  });
+  searchInput.addEventListener("input", draw);
+  draw();
+})();
+</script>
+</body>
+</html>

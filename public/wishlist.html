@@ -1,3 +1,70 @@
-<!doctype html><html lang="ar" dir="rtl"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="theme-color" content="#f7f5f0"><title>المفضلة | MAISON NOIR</title><link rel="stylesheet" href="/maison.css"></head><body><div class="mn-top">تجربة تسوّق منتقاة بعناية · شحن لجميع أنحاء مصر</div><header class="mn-header"><a class="mn-brand" href="/">MAISON NOIR</a><nav class="mn-nav"><a href="/" >الرئيسية</a><a class="" href="/collections.html">المجموعات</a><a class="" href="/story.html">قصتنا</a><a class="" href="/contact.html">تواصل معنا</a></nav><div class="mn-tools"><a class="mn-pill" href="/wishlist.html">♡ المفضلة</a><a class="mn-pill" href="/orders.html">طلباتي</a><a class="mn-pill dark" href="/?cart=1">السلة</a></div></header><main class="mn-wrap"><section class="mn-hero"><div class="mn-eyebrow">YOUR SAVED EDITS</div><h1 class="mn-heading">قائمة المفضلة</h1><p class="mn-sub">احتفظ بقطعك المفضلة في مكان واحد، وارجع لها وقت ما تحب.</p></section><div id="items"><div class="mn-empty">جاري تحميل قائمتك...</div></div></main><footer class="mn-footer"><div class="mn-wrap"><div class="mn-footer-grid"><div><a class="mn-brand" href="/">MAISON NOIR</a><p>اختيارات استثنائية لأسلوب حياة أكثر أناقة. تفاصيل مدروسة، جودة نعتز بها، وتجربة تسوّق هادئة وواضحة.</p></div><div><b>استكشف</b><a href="/collections.html">كل المجموعات</a><a href="/wishlist.html">قائمة المفضلة</a><a href="/orders.html">طلباتي</a></div><div><b>مساعدتك</b><a href="/track.html">تتبع طلبك</a><a href="/contact.html">تواصل معنا</a><a href="/login.html">تسجيل الدخول</a></div></div><div class="mn-copy">© 2026 MAISON NOIR. جميع الحقوق محفوظة.</div></div></footer><script src="/maison.js"></script><script>
-(async()=>{let root=document.getElementById("items");try{let r=await fetch("/api/wishlist",{cache:"no-store"});if(r.status===401){root.innerHTML='<div class="mn-empty">سجّل الدخول لعرض المنتجات المحفوظة.<br><br><a class="mn-btn" href="/login.html?next=/wishlist.html">تسجيل الدخول</a></div>';return}let d=await r.json(),items=d.items||[];if(!items.length){root.innerHTML='<div class="mn-empty">قائمة المفضلة فارغة حالياً.<br><br><a class="mn-btn" href="/collections.html">اكتشف المجموعات</a></div>';return}root.innerHTML=`<div class="mn-grid">${items.map(p=>`<article class="mn-product" data-id="${p.id}"><a class="mn-product-img" href="/product.html?id=${p.id}">${p.img?`<img src="${MN.esc(p.img)}" alt="${MN.esc(p.ar)}">`:"✧"}</a><a class="mn-product-title" href="/product.html?id=${p.id}">${MN.esc(p.ar||p.en)}</a><div class="mn-product-meta"><span>${MN.money(MN.price(p))}</span><button class="mn-cat remove" data-id="${p.id}">إزالة</button></div></article>`).join("")}</div>`;root.onclick=async e=>{let b=e.target.closest(".remove");if(!b)return;await fetch("/api/wishlist?product_id="+b.dataset.id,{method:"DELETE"});b.closest("article").remove();if(!root.querySelector("article"))root.innerHTML='<div class="mn-empty">قائمة المفضلة فارغة. <a href="/collections.html">اكتشف المنتجات</a></div>'}}catch(e){root.innerHTML='<div class="mn-empty">تعذر تحميل المفضلة.</div>'}})();
-</script></body></html>
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#0a0a0a">
+<title>المفضلة | MAISON NOIR</title>
+<link rel="stylesheet" href="/maison.css">
+</head>
+<body>
+<div class="topbar">شحن مجاني للطلبات فوق 3000 ج.م</div>
+<header class="site-header">
+  <a href="/" class="brand">MAISON <span>NOIR</span></a>
+  <nav class="nav">
+    <a href="/">الرئيسية</a>
+    <a href="/collections.html">المجموعات</a>
+    <a href="/story.html">قصتنا</a>
+    <a href="/contact.html">تواصل</a>
+  </nav>
+  <div class="header-tools">
+    <button class="tool-btn" data-open-cart>
+      <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M6 6h15l-1.5 9h-12z"/><circle cx="9" cy="20" r="1"/><circle cx="18" cy="20" r="1"/><path d="M6 6L5 3H2"/></svg>
+      <span class="badge" data-cart-count style="display:none">0</span>
+    </button>
+  </div>
+</header>
+
+<section class="section">
+  <div class="container">
+    <div class="section-head">
+      <div>
+        <span class="eyebrow">WISHLIST</span>
+        <h2>المفضلة</h2>
+      </div>
+    </div>
+    <div class="product-grid" id="grid">
+      <div class="empty-state" style="grid-column:1/-1"><p>جاري التحميل...</p></div>
+    </div>
+  </div>
+</section>
+
+<footer class="site-footer">
+  <div class="container"><div class="footer-bottom" style="border:none;padding:0"><span>© 2026 MAISON NOIR</span></div></div>
+</footer>
+<div class="drawer-backdrop"><aside class="cart-drawer"><div class="cart-head"><h3>السلة</h3><button data-close-cart style="font-size:24px;color:var(--muted)">×</button></div><div class="cart-body"></div><div class="cart-foot"><div class="cart-total"><span>المجموع</span><strong data-cart-total>0</strong></div><a href="/checkout.html" class="btn btn-primary btn-full">إتمام الطلب</a></div></aside></div>
+<script src="/maison.js"></script>
+<script>
+(async () => {
+  const grid = document.getElementById("grid");
+  try {
+    const me = await MN.me();
+    if (!me || !me.user) {
+      grid.innerHTML = `<div class="empty-state" style="grid-column:1/-1"><h3>سجّل دخولك</h3><p>لحفظ القطع المفضلة تحتاج إلى حساب</p><a href="/login.html" class="btn btn-outline" style="margin-top:20px">تسجيل الدخول</a></div>`;
+      return;
+    }
+    const r = await fetch("/api/wishlist", { cache: "no-store" });
+    const d = await r.json();
+    const list = d.products || d.items || [];
+    if (!list.length) {
+      grid.innerHTML = `<div class="empty-state" style="grid-column:1/-1"><h3>لا توجد مفضلات بعد</h3><a href="/collections.html" class="btn btn-outline" style="margin-top:20px">تصفح المجموعة</a></div>`;
+      return;
+    }
+    grid.innerHTML = list.map(p => MN.productCard(p)).join("");
+  } catch {
+    grid.innerHTML = `<div class="empty-state" style="grid-column:1/-1"><p>تعذر التحميل</p></div>`;
+  }
+})();
+</script>
+</body>
+</html>
