@@ -68,7 +68,7 @@ export async function onRequestPost({ request, env }) {
     ).bind(user.id, groupKey).first();
     if (!bought) return json({ ok: false, error: "MUST_PURCHASE" }, 403);
 
-    // طبقة الإشراف: فلترة + حظر أسبوعي عند المخالفة
+    // طبقة الإشراف: فلترة + حظر 7 أيام من أول مخالفة مؤكدة
     const mod = await moderateComment(env, {
       userId: user.id,
       productId,
@@ -90,9 +90,7 @@ export async function onRequestPost({ request, env }) {
           error: "COMMENT_REJECTED",
           banned: !!mod.banned,
           remainingDays: mod.banned ? 7 : 0,
-          message: mod.banned
-            ? "تم رفض التعليق لمخالفته قواعد المحتوى. تم إيقاف إمكانية التعليق لمدة 7 أيام."
-            : "تم رفض التعليق لمخالفته قواعد المحتوى. تكرار المخالفة سيؤدي إلى إيقاف التعليق لمدة 7 أيام."
+          message: "تم رفض التعليق لمخالفته قواعد المحتوى. تم إيقاف إمكانية التعليق لمدة 7 أيام من تاريخ المخالفة."
         }, 403);
       }
       if (mod.error === "COMMENT_TOO_SHORT") {
