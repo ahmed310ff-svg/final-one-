@@ -218,8 +218,54 @@ document.addEventListener("DOMContentLoaded", () => {
 });
 
 
-/* Route signed-in customers to their account instead of the login form */
+/* Account shortcuts and customer sign-out */
 document.addEventListener("DOMContentLoaded", async () => {
   const me = await MN.me();
-  if (me && me.ok) document.querySelectorAll('a[href="/login.html"]').forEach(a => { a.href = "/profile.html"; a.setAttribute("aria-label", "حسابي"); });
+  if (!me || !me.ok) return;
+
+  document.querySelectorAll('a[href="/login.html"]').forEach(a => {
+    a.href = "/profile.html";
+    a.setAttribute("aria-label", "حسابي");
+    a.title = "حسابي";
+  });
+
+  // Keep a visible account + sign-out shortcut in the shared desktop/mobile header.
+  document.querySelectorAll(".site-header .header-tools").forEach(tools => {
+    if (!tools.querySelector('[data-logout]')) {
+      const logout = document.createElement("button");
+      logout.type = "button";
+      logout.className = "tool-btn header-logout";
+      logout.setAttribute("data-logout", "");
+      logout.textContent = "خروج";
+      logout.setAttribute("aria-label", "تسجيل الخروج");
+      logout.title = "تسجيل الخروج";
+      tools.appendChild(logout);
+    }
+  });
+});
+
+document.addEventListener("click", async event => {
+  const button = event.target.closest("[data-logout]");
+  if (!button) return;
+  if (button.dataset.busy === "true") return;
+  if (!window.confirm("هل تريد تسجيل الخروج من حسابك؟")) return;
+
+  button.dataset.busy = "true";
+  button.disabled = true;
+  const originalText = button.textContent;
+  button.textContent = "جارٍ الخروج...";
+  try {
+    const response = await fetch("/api/logout", {
+      method: "POST",
+      credentials: "same-origin",
+      cache: "no-store"
+    });
+    if (!response.ok) throw new Error("LOGOUT_FAILED");
+    window.location.replace("/");
+  } catch {
+    button.disabled = false;
+    button.dataset.busy = "false";
+    button.textContent = originalText;
+    MN.toast("تعذر تسجيل الخروج. حاول مرة أخرى.", true);
+  }
 });

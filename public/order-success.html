@@ -1,0 +1,54 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#0a0a0a">
+<title>تم استلام طلبك | MAISON NOIR</title>
+<link rel="stylesheet" href="/maison.css">
+<style>
+.success-wrap{max-width:680px;margin:0 auto;text-align:center;padding:54px 24px;border:1px solid var(--line);background:var(--bg-elevated)}
+.success-mark{width:76px;height:76px;border:1px solid var(--gold);border-radius:50%;display:grid;place-items:center;margin:0 auto 24px;color:var(--gold);font-size:36px}
+.order-number{font-family:var(--font-serif);font-size:30px;color:var(--gold);margin:10px 0 24px}
+.success-actions{display:flex;gap:12px;justify-content:center;flex-wrap:wrap;margin-top:28px}
+@media(max-width:520px){.success-wrap{padding:38px 18px}.success-actions>*{width:100%}}
+</style>
+</head>
+<body>
+<div class="topbar">شكرًا لاختيارك MAISON NOIR</div>
+<header class="site-header">
+  <button class="mobile-nav-toggle" aria-label="القائمة" aria-expanded="false"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M4 7h16M4 12h16M4 17h16"/></svg></button>
+  <a href="/" class="brand">MAISON <span>NOIR</span></a>
+  <nav class="nav"><a href="/">الرئيسية</a><a href="/collections.html">المجموعات</a><a href="/orders.html">طلباتي</a></nav>
+  <div class="header-tools"></div>
+</header>
+<section class="section">
+  <div class="container-narrow">
+    <div class="success-wrap">
+      <div class="success-mark" aria-hidden="true">✓</div>
+      <span class="eyebrow">ORDER RECEIVED</span>
+      <h1 class="display-md" style="margin:12px 0">تم استلام طلبك بنجاح</h1>
+      <p style="color:var(--ink-soft);max-width:480px;margin:0 auto">شكرًا لثقتك في MAISON NOIR. وصلنا طلبك، وفريقنا هيبدأ مراجعته وتجهيزه. تقدر تتابع تحديثات الطلب في أي وقت.</p>
+      <div style="margin-top:28px;color:var(--muted);font-size:13px">رقم الطلب</div>
+      <div class="order-number" id="orderNumber">—</div>
+      <div id="orderTotal" style="color:var(--ink-soft)"></div>
+      <div class="success-actions">
+        <a class="btn btn-primary" id="trackLink" href="/track.html">متابعة حالة الطلب</a>
+        <a class="btn btn-outline" href="/">العودة للتسوق</a>
+      </div>
+      <p style="font-size:12px;color:var(--muted);margin-top:24px">لن يتم تحويلك تلقائيًا إلى شاشة التتبع.</p>
+    </div>
+  </div>
+</section>
+<footer class="site-footer"><div class="container"><div class="footer-bottom" style="border:none;padding:0"><span>© 2026 MAISON NOIR</span></div></div></footer>
+<script src="/maison.js"></script>
+<script>
+const q = new URLSearchParams(location.search);
+const order = q.get('order') || '';
+const total = Number(q.get('total') || 0);
+document.getElementById('orderNumber').textContent = order ? '#' + order : '—';
+document.getElementById('orderTotal').textContent = total ? 'إجمالي الطلب: ' + MN.money(total) : '';
+document.getElementById('trackLink').href = '/track.html' + (order ? '?order=' + encodeURIComponent(order) : '');
+</script>
+</body>
+</html>

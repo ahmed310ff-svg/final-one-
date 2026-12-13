@@ -407,7 +407,7 @@
       if (d.ok) {
         MN.cart.clear();
         updateCartBadge();
-        location.href = "/track.html?order=" + encodeURIComponent(d.id || d.order_id || "");
+        location.href = "/order-success.html?order=" + encodeURIComponent(d.id || d.order_id || "") + "&total=" + encodeURIComponent(d.total || 0);
         return;
       }
 

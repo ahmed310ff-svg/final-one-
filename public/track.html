@@ -6,76 +6,63 @@
 <meta name="theme-color" content="#0a0a0a">
 <title>تتبع الطلب | MAISON NOIR</title>
 <link rel="stylesheet" href="/maison.css">
+<style>
+.track-card{border:1px solid var(--line);padding:26px;background:var(--bg-elevated);margin-top:28px}
+.track-grid{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-top:18px}
+.track-field{padding:12px;background:var(--bg-soft);font-size:13px}.track-field small{display:block;color:var(--muted);margin-bottom:5px}
+.timeline{margin-top:28px}.timeline-item{display:flex;gap:14px;position:relative;padding-bottom:22px;min-height:56px}.timeline-item:not(:last-child):before{content:'';position:absolute;right:9px;top:22px;bottom:0;width:1px;background:var(--line-strong)}
+.timeline-dot{width:19px;height:19px;flex:0 0 19px;border-radius:50%;border:1px solid var(--line-strong);background:var(--bg-soft);z-index:1}.timeline-item.done .timeline-dot{background:var(--gold);border-color:var(--gold);box-shadow:0 0 0 4px rgba(201,168,108,.12)}
+.timeline-title{font-size:14px}.timeline-date{font-size:11px;color:var(--muted);margin-top:3px}.track-items{border-top:1px solid var(--line);margin-top:20px;padding-top:18px}
+@media(max-width:520px){.track-card{padding:18px}.track-grid{grid-template-columns:1fr}}
+</style>
 </head>
 <body>
 <div class="topbar">شحن مجاني للطلبات من 1000 ج.م فأكثر</div>
 <header class="site-header"><button class="mobile-nav-toggle" aria-label="القائمة" aria-expanded="false"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M4 7h16M4 12h16M4 17h16"/></svg></button>
-  <a href="/" class="brand">MAISON <span>NOIR</span></a>
-  <nav class="nav">
-    <a href="/">الرئيسية</a>
-    <a href="/collections.html">المجموعات</a>
-    <a href="/orders.html">طلباتي</a>
-  </nav>
-  <div class="header-tools"></div>
+  <a href="/" class="brand">MAISON <span>NOIR</span></a><nav class="nav"><a href="/">الرئيسية</a><a href="/collections.html">المجموعات</a><a href="/orders.html">طلباتي</a></nav><div class="header-tools"></div>
 </header>
-
-<section class="section">
-  <div class="container-narrow" style="max-width:560px">
-    <div style="text-align:center;margin-bottom:40px">
-      <span class="eyebrow">TRACK ORDER</span>
-      <h1 class="display-md" style="margin:12px 0">تتبع طلبك</h1>
-    </div>
-    <div class="form-group">
-      <label>رقم الطلب</label>
-      <input type="text" id="orderId" placeholder="أدخل رقم الطلب">
-    </div>
-    <button class="btn btn-primary btn-full" id="trackBtn" style="margin-top:12px">تتبع</button>
-    <div id="result" style="margin-top:40px"></div>
-  </div>
-</section>
-
-<footer class="site-footer">
-  <div class="container"><div class="footer-policy-links"><a href="/policy.html#shipping">الشحن والتوصيل</a><a href="/policy.html#exchange">الاستبدال</a><a href="/policy.html#privacy">الخصوصية</a><a href="/policy.html#terms">الشروط والأحكام</a><a href="/profile.html">حسابي والعناوين</a></div>
-    <div class="footer-bottom" style="border:none;padding:0"><span>© 2026 MAISON NOIR</span></div></div>
-</footer>
+<section class="section"><div class="container-narrow" style="max-width:680px">
+  <div style="text-align:center;margin-bottom:34px"><span class="eyebrow">ORDER STATUS</span><h1 class="display-md" style="margin:12px 0">تتبع طلبك</h1><p style="color:var(--muted);font-size:13px">أدخل رقم الطلب ورقم الهاتف المسجل عند الشراء لعرض آخر التحديثات.</p></div>
+  <div class="form-group"><label for="orderId">رقم الطلب</label><input type="text" id="orderId" inputmode="numeric" placeholder="أدخل رقم الطلب"></div>
+  <div class="form-group" style="margin-top:14px"><label for="phone">رقم الهاتف المسجل بالطلب</label><input type="tel" id="phone" inputmode="tel" autocomplete="tel" placeholder="01xxxxxxxxx"></div>
+  <button class="btn btn-primary btn-full" id="trackBtn" style="margin-top:16px">عرض حالة الطلب</button>
+  <div id="result" aria-live="polite"></div>
+</div></section>
+<footer class="site-footer"><div class="container"><div class="footer-policy-links"><a href="/policy.html#shipping">الشحن والتوصيل</a><a href="/policy.html#exchange">الاستبدال</a><a href="/policy.html#privacy">الخصوصية</a><a href="/policy.html#terms">الشروط والأحكام</a><a href="/profile.html">حسابي والعناوين</a></div><div class="footer-bottom" style="border:none;padding:0"><span>© 2026 MAISON NOIR</span></div></div></footer>
 <script src="/maison.js"></script>
 <script>
 const params = new URLSearchParams(location.search);
-const pre = params.get("order");
-if (pre) document.getElementById("orderId").value = pre;
-
-async function track() {
-  const id = document.getElementById("orderId").value.trim();
-  const result = document.getElementById("result");
-  if (!id) { MN.toast("أدخل رقم الطلب", true); return; }
-  result.innerHTML = '<p style="text-align:center;color:var(--muted)">جاري البحث...</p>';
-  try {
-    const r = await fetch("/api/track?id=" + encodeURIComponent(id), { cache: "no-store" });
-    const d = await r.json();
-    if (!d.ok && !d.order) {
-      result.innerHTML = `<div class="empty-state"><h3>لم يتم العثور على الطلب</h3><p>تحقق من الرقم وحاول مجدداً</p></div>`;
-      return;
+const pre = params.get('order');
+if (pre) document.getElementById('orderId').value = pre;
+const labels = {pending:'تم استلام الطلب',confirmed:'تم تأكيد الطلب',processing:'قيد التجهيز',shipped:'تم الشحن',out_for_delivery:'خرج للتوصيل',delivered:'تم التسليم',cancelled:'تم إلغاء الطلب'};
+const steps = ['pending','confirmed','processing','shipped','out_for_delivery','delivered'];
+const date = v => { if(!v) return ''; const n=Number(v); const d=new Date(n < 1e12 ? n*1000 : n); return isNaN(d.getTime())?'':d.toLocaleString('ar-EG',{dateStyle:'medium',timeStyle:'short'}); };
+async function track(){
+  const id=document.getElementById('orderId').value.trim();
+  const phone=document.getElementById('phone').value.trim();
+  const result=document.getElementById('result');
+  if(!id||!phone){MN.toast('أدخل رقم الطلب ورقم الهاتف',true);return;}
+  const btn=document.getElementById('trackBtn');btn.disabled=true;btn.textContent='جاري التحقق...';
+  result.innerHTML='<p style="text-align:center;color:var(--muted);margin-top:22px">جاري البحث عن طلبك...</p>';
+  try{
+    const r=await fetch('/api/track',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({order_id:id,phone}),cache:'no-store'});
+    const d=await r.json();
+    if(!r.ok||!d.ok||!d.order){
+      const msg=d.error==='NOT_FOUND'?'لم نعثر على طلب بهذه البيانات. راجع رقم الطلب ورقم الهاتف.':d.error==='BAD_INPUT'?'رقم الهاتف أو رقم الطلب غير صحيح.':'تعذر تحميل بيانات الطلب الآن. حاول مرة أخرى.';
+      result.innerHTML=`<div class="empty-state" style="margin-top:24px"><h3>لم نتمكن من عرض الطلب</h3><p>${MN.esc(msg)}</p></div>`;return;
     }
-    const o = d.order || d;
-    result.innerHTML = `
-      <div style="border:1px solid var(--line);padding:32px">
-        <div style="display:flex;justify-content:space-between;margin-bottom:20px">
-          <div>
-            <div style="font-size:12px;color:var(--muted)">طلب #${MN.esc(o.id || id)}</div>
-            <div style="font-family:var(--font-serif);font-size:24px;margin-top:6px">${MN.esc(o.status || "قيد المعالجة")}</div>
-          </div>
-          <div style="text-align:left;font-size:14px">${MN.money(o.total || 0)}</div>
-        </div>
-        ${o.customer_name ? `<p style="color:var(--ink-soft);font-size:13px;margin-bottom:8px">${MN.esc(o.customer_name)}</p>` : ""}
-        ${o.address ? `<p style="color:var(--muted);font-size:13px">${MN.esc(o.address)}</p>` : ""}
-      </div>`;
-  } catch {
-    result.innerHTML = `<div class="empty-state"><p>تعذر التتبع حالياً</p></div>`;
-  }
+    const o=d.order;const history=o.history||[];
+    const seen=new Map();history.forEach(h=>seen.set(h.new_status,h));
+    if(!seen.has('pending'))seen.set('pending',{new_status:'pending',created_at:o.created_at});
+    const currentIndex=steps.indexOf(o.status);
+    const timeline=o.status==='cancelled'
+      ? `<div class="timeline-item done"><span class="timeline-dot"></span><div><div class="timeline-title">تم إلغاء الطلب</div><div class="timeline-date">${date(history.at(-1)?.created_at)}</div></div></div>`
+      : steps.map((st,i)=>{const h=seen.get(st);const done=(currentIndex>=0&&i<=currentIndex)||!!h;return `<div class="timeline-item ${done?'done':''}"><span class="timeline-dot"></span><div><div class="timeline-title">${labels[st]}</div>${h?`<div class="timeline-date">${date(h.created_at)}</div>`:''}</div></div>`;}).join('');
+    const items=(o.items||[]).map(it=>`<div style="display:flex;justify-content:space-between;gap:12px;padding:8px 0;font-size:13px"><span>${MN.esc(it.name)}${it.color?' · '+MN.esc(it.color):''}${it.size?' · '+MN.esc(it.size):''} × ${MN.esc(it.qty)}</span><strong>${MN.money(Number(it.price)*Number(it.qty))}</strong></div>`).join('');
+    result.innerHTML=`<div class="track-card"><div style="display:flex;justify-content:space-between;gap:14px;flex-wrap:wrap;align-items:start"><div><span class="eyebrow">ORDER #${MN.esc(o.id)}</span><h2 style="font-family:var(--font-serif);font-size:25px;margin-top:6px">${MN.esc(labels[o.status]||o.status)}</h2></div><strong style="font-size:18px">${MN.money(o.total)}</strong></div><div class="track-grid"><div class="track-field"><small>الاسم</small>${MN.esc(o.customer_name||'—')}</div><div class="track-field"><small>المحافظة</small>${MN.esc(o.governorate||'—')}</div><div class="track-field"><small>تاريخ الطلب</small>${date(o.created_at)||'—'}</div><div class="track-field"><small>العنوان</small>${MN.esc(o.address||'—')}</div></div><div class="timeline"><h3 style="margin-bottom:20px">مراحل طلبك</h3>${timeline}</div>${items?`<div class="track-items"><h3 style="margin-bottom:8px">تفاصيل المنتجات</h3>${items}</div>`:''}</div>`;
+  }catch(e){result.innerHTML='<div class="empty-state" style="margin-top:24px"><p>حدث خطأ أثناء الاتصال. تحقق من الإنترنت وحاول مرة أخرى.</p></div>';}
+  finally{btn.disabled=false;btn.textContent='عرض حالة الطلب';}
 }
-
-document.getElementById("trackBtn").onclick = track;
-if (pre) track();
+document.getElementById('trackBtn').onclick=track;
 </script>
-</body>
-</html>
+</body></html>

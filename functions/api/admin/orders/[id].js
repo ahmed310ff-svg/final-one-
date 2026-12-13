@@ -1,8 +1,15 @@
 import { json, readBody } from "../../../../lib/auth.js";
 import { releaseStatement } from "../../../../lib/products.js";
 
-const STATUSES = ["pending", "processing", "shipped", "delivered", "cancelled"];
-const ALLOWED = { pending: ["processing", "cancelled"], processing: ["shipped", "cancelled"], shipped: ["delivered"], delivered: [], cancelled: [] };
+const STATUSES = ["pending", "confirmed", "processing", "shipped", "out_for_delivery", "delivered", "cancelled"];
+const ALLOWED = {
+  pending: ["confirmed", "processing", "cancelled"],
+  confirmed: ["processing", "cancelled"],
+  processing: ["shipped", "cancelled"],
+  shipped: ["out_for_delivery", "delivered"],
+  out_for_delivery: ["delivered"],
+  delivered: [], cancelled: []
+};
 
 export async function onRequestGet({ params, env }) {
   try {

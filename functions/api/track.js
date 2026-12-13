@@ -5,7 +5,7 @@ export async function onRequestPost({ request, env }) {
     const body = await readBody(request);
     if (!body) return json({ ok: false, error: "BAD_REQUEST" }, 400);
 
-    const orderId = parseInt(body.order_id, 10);
+    const orderId = parseInt(normalizeDigits(body.order_id || ""), 10);
     const phone = normalizeDigits(body.phone || "").replace(/\D/g, "").slice(0, 15);
 
     if (!orderId || !/^01[0125]\d{8}$/.test(phone)) {
@@ -22,6 +22,13 @@ export async function onRequestPost({ request, env }) {
     const { results: items } = await env.DB.prepare(
       "SELECT name, price, qty, size, color FROM order_items WHERE order_id = ?"
     ).bind(orderId).all();
+    let history = [];
+    try {
+      const h = await env.DB.prepare(
+        "SELECT old_status,new_status,note,created_at FROM order_status_history WHERE order_id = ? ORDER BY created_at ASC"
+      ).bind(orderId).all();
+      history = h.results || [];
+    } catch (_) {}
 
     // hide full name partially
     const name = order.customer_name || "";
@@ -39,7 +46,8 @@ export async function onRequestPost({ request, env }) {
         total: order.total,
         status: order.status,
         created_at: order.created_at,
-        items: items || []
+        items: items || [],
+        history
       }
     });
   } catch (e) {

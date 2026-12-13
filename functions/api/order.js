@@ -83,6 +83,7 @@ export async function onRequestPost({ request, env }) {
       await env.DB.batch([
         env.DB.prepare("DELETE FROM coupon_redemptions WHERE order_id=?").bind(orderId),
         env.DB.prepare("DELETE FROM order_items WHERE order_id=?").bind(orderId),
+        env.DB.prepare("DELETE FROM order_status_history WHERE order_id=?").bind(orderId),
         env.DB.prepare("DELETE FROM orders WHERE id=?").bind(orderId),
       ]);
     } catch (err) { console.error("Order rollback failed:", err); }
@@ -227,6 +228,11 @@ export async function onRequestPost({ request, env }) {
 
     orderId = ins && ins.meta ? ins.meta.last_row_id : null;
     if (!orderId) throw new Error("Failed to obtain inserted order id");
+
+    // سجل بداية رحلة الطلب حتى تظهر خطوة "تم استلام الطلب" في شاشة العميل.
+    await env.DB.prepare(
+      "INSERT INTO order_status_history(order_id,old_status,new_status,note,created_at) VALUES(?,NULL,'pending','تم استلام الطلب',?)"
+    ).bind(orderId, now).run();
 
     if (coupon) {
       await env.DB.prepare("INSERT INTO coupon_redemptions (coupon_id,user_id,order_id,discount_amount,created_at) VALUES (?,?,?,?,?)").bind(coupon.id,user.id,orderId,discount,now).run();

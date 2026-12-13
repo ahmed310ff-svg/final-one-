@@ -85,6 +85,8 @@ tr.details-row td{background:color-mix(in srgb, var(--navy) 5%, transparent)}
 .st-pending{background:#fde68a;color:#78350f}
 .st-processing{background:#bfdbfe;color:#1e3a8a}
 .st-shipped{background:#ddd6fe;color:#4c1d95}
+.st-confirmed{background:#dbeafe;color:#1e40af}
+.st-out_for_delivery{background:#fef3c7;color:#92400e}
 .st-delivered{background:#bbf7d0;color:#14532d}
 .st-cancelled{background:#fecaca;color:#7f1d1d}
 select.st{border:1px solid var(--line);border-radius:10px;padding:6px 10px;background:var(--card)}
@@ -340,9 +342,11 @@ a{transition:color .2s}
         <div class="toolbar">
           <select id="orderStatusFilter">
             <option value="">كل الحالات</option>
-            <option value="pending">قيد المراجعة</option>
+            <option value="pending">تم استلام الطلب</option>
+            <option value="confirmed">تم تأكيد الطلب</option>
             <option value="processing">قيد التجهيز</option>
             <option value="shipped">تم الشحن</option>
+            <option value="out_for_delivery">خرج للتوصيل</option>
             <option value="delivered">تم التسليم</option>
             <option value="cancelled">ملغي</option>
           </select>
@@ -521,7 +525,8 @@ const dt = ms => new Date(ms).toLocaleString("ar-EG", {dateStyle:"medium", timeS
 // تأمين أي نص جاي من المستخدمين قبل ما يتعرض في الصفحة
 const esc = v => String(v == null ? "" : v).replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 
-const STATUS_LABEL = {pending:"قيد المراجعة", processing:"قيد التجهيز", shipped:"تم الشحن", delivered:"تم التسليم", cancelled:"ملغي"};
+const STATUS_LABEL = {pending:"تم استلام الطلب", confirmed:"تم تأكيد الطلب", processing:"قيد التجهيز", shipped:"تم الشحن", out_for_delivery:"خرج للتوصيل", delivered:"تم التسليم", cancelled:"ملغي"};
+const STATUS_NEXT = {pending:["confirmed","processing","cancelled"],confirmed:["processing","cancelled"],processing:["shipped","cancelled"],shipped:["out_for_delivery","delivered"],out_for_delivery:["delivered"],delivered:[],cancelled:[]};
 
 let ME = null;
 
@@ -588,7 +593,8 @@ async function loadOrders(){
     return;
   }
   body.innerHTML = data.orders.map(o => {
-    const opts = Object.keys(STATUS_LABEL).map(s =>
+    const allowedStatuses = [o.status, ...(STATUS_NEXT[o.status] || [])];
+    const opts = allowedStatuses.map(s =>
       "<option value='"+s+"'"+(s===o.status?" selected":"")+">"+STATUS_LABEL[s]+"</option>").join("");
     return "<tr data-id='"+esc(o.id)+"'>"
       + "<td>#"+esc(o.id)+"</td>"
@@ -605,8 +611,16 @@ async function loadOrders(){
     sel.onchange = async () => {
       const id = sel.dataset.id;
       sel.disabled = true;
-      await api("/api/admin/orders/"+id, {method:"POST", body: JSON.stringify({status: sel.value})});
+      const chosen = sel.value;
+      const result = await api("/api/admin/orders/"+id, {method:"POST", body: JSON.stringify({status: chosen})});
       sel.disabled = false;
+      if (!result.ok || !result.data || !result.data.ok) {
+        alert(result.data && result.data.error === "INVALID_TRANSITION" ? "لا يمكن الانتقال لهذه الحالة مباشرة. حدّث حالة الطلب بالترتيب." : "تعذر تحديث حالة الطلب. حاول مرة أخرى.");
+        await loadOrders();
+      } else {
+        const row = sel.closest("tr");
+        if (row) row.dataset.status = chosen;
+      }
     };
   });
 
@@ -622,7 +636,8 @@ async function loadOrders(){
       tr.className = "details-row";
       tr.dataset.for = id;
       const items = data.items.map(it => esc(it.name)+([it.color,it.size].filter(Boolean).length?" <span class='mut'>("+[it.color,it.size].filter(Boolean).map(esc).join(" · ")+")</span>":"")+" × "+esc(it.qty)+" = "+money(it.price*it.qty)).join("<br>");
-      tr.innerHTML = "<td colspan='7'><b>العنوان:</b> "+esc(data.order.address)+"<br><b>الأصناف:</b><br>"+items+"</td>";
+      const history = (data.history || []).map(h => "<div style='margin:5px 0'>"+esc(STATUS_LABEL[h.new_status] || h.new_status)+" <span class='mut'>— "+dt(h.created_at)+"</span>"+(h.note?" · "+esc(h.note):"")+"</div>").join("") || "<span class='mut'>لا يوجد سجل تغييرات بعد</span>";
+      tr.innerHTML = "<td colspan='7'><b>العنوان:</b> "+esc(data.order.address)+"<br><b>الأصناف:</b><br>"+items+"<br><br><b>سجل حالة الطلب:</b><br>"+history+"</td>";
       btn.closest("tr").after(tr);
     };
   });

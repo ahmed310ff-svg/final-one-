@@ -1,6 +1,6 @@
 import { json } from "../../../lib/auth.js";
 
-const STATUSES = ["pending", "processing", "shipped", "delivered", "cancelled"];
+const STATUSES = ["pending", "confirmed", "processing", "shipped", "out_for_delivery", "delivered", "cancelled"];
 
 export async function onRequestGet({ request, env }) {
   try {

@@ -67,7 +67,7 @@
         <div>
           <div style="font-size:13px;color:var(--muted);margin-bottom:6px">طلب #${MN.esc(o.id || o.order_id)}</div>
           <div style="font-family:var(--font-serif);font-size:18px">${MN.money(o.total || o.amount || 0)}</div>
-          <div style="font-size:12px;color:var(--muted);margin-top:6px">${MN.esc(o.status || "قيد المعالجة")} · ${MN.esc(o.created_at || "")}</div>
+          <div style="font-size:12px;color:var(--muted);margin-top:6px">${MN.esc(({pending:'تم استلام الطلب',confirmed:'تم تأكيد الطلب',processing:'قيد التجهيز',shipped:'تم الشحن',out_for_delivery:'خرج للتوصيل',delivered:'تم التسليم',cancelled:'ملغي'})[o.status] || o.status || 'قيد المعالجة')} · ${MN.esc(o.created_at || '')}</div>
         </div>
         <a href="/track.html?order=${encodeURIComponent(o.id || o.order_id)}" class="btn btn-outline btn-sm">تتبع</a>
       </div>
