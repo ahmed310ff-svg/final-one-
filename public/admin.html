@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="theme-color" content="#0e1b33">
-<title>لوحة التحكم</title>
+<title>لوحة التحكم | MAISON NOIR</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Tajawal:wght@400;500;700;800&family=Playfair+Display:wght@700;800&display=swap" rel="stylesheet">
 <style>
@@ -273,6 +273,17 @@ main{max-width:1440px;margin:0 auto;padding:30px 34px 60px}
 .pform-foot{display:flex;gap:10px;align-items:center;flex-wrap:wrap}
 @media(max-width:720px){.pf-grid{grid-template-columns:1fr}.size-rows{grid-template-columns:1fr 1fr}.pform{padding:13px}}
 
+
+
+body{background:#f7f5f0!important;color:#191916!important;font-family:Tajawal,sans-serif!important}
+header{background:#faf8f3ed!important;backdrop-filter:blur(16px)!important;border-bottom:1px solid #e7e2d8!important}
+.logo{font-family:"Playfair Display",serif!important;letter-spacing:2px!important;color:#191916!important}
+.btn,.go,.btn.brand{border-radius:3px!important;background:#1b1b18!important;color:#fff!important;box-shadow:none!important}
+.btn.brand,.go{background:#b18a52!important;color:#fff!important}
+.card,.order,.panel{border-radius:3px!important;box-shadow:0 12px 35px #201b120c!important}
+input,textarea,select{border-radius:3px!important}
+a{transition:color .2s}
+
 </style>
 </head>
 <body>
@@ -292,7 +303,7 @@ main{max-width:1440px;margin:0 auto;padding:30px 34px 60px}
     <div class="sidebar-caption">القائمة الرئيسية</div>
   <nav class="tabs">
     <button class="tab on" data-view="overview">📊 نظرة عامة</button>
-    <button class="tab" data-view="orders">🧾 الطلبات</button>
+    <button class="tab" data-view="orders">🧾 الMAISON NOIR</button>
     <button class="tab" data-view="products">🛒 المنتجات</button>
     <button class="tab" data-view="coupons">🎟️ كوبونات الخصم</button>
     <button class="tab" data-view="users">👤 المستخدمين</button>
@@ -310,8 +321,8 @@ main{max-width:1440px;margin:0 auto;padding:30px 34px 60px}
         <table id="topTable"><thead><tr><th>المنتج</th><th>الكمية المباعة</th><th>الإيراد</th></tr></thead><tbody></tbody></table>
       </div>
       <div class="panel">
-        <h2>الطلبات حسب الحالة</h2>
-        <table id="statusTable"><thead><tr><th>الحالة</th><th>عدد الطلبات</th></tr></thead><tbody></tbody></table>
+        <h2>الMAISON NOIR حسب الحالة</h2>
+        <table id="statusTable"><thead><tr><th>الحالة</th><th>عدد الMAISON NOIR</th></tr></thead><tbody></tbody></table>
       </div>
       <div class="panel">
         <h2>إيراد آخر 14 يوم</h2>
@@ -323,8 +334,8 @@ main{max-width:1440px;margin:0 auto;padding:30px 34px 60px}
       </div>
     </section>
 
-    <!-- الطلبات -->
-    <section class="view" id="view-orders"><div class="view-head"><div><span class="eyebrow">إدارة المبيعات</span><h1>الطلبات</h1><p>راجع الطلبات وحدّث حالتها وتابع تفاصيل كل عميل.</p></div><span class="page-chip">إدارة الطلبات</span></div>
+    <!-- الMAISON NOIR -->
+    <section class="view" id="view-orders"><div class="view-head"><div><span class="eyebrow">إدارة المبيعات</span><h1>الMAISON NOIR</h1><p>راجع الMAISON NOIR وحدّث حالتها وتابع تفاصيل كل عميل.</p></div><span class="page-chip">إدارة الMAISON NOIR</span></div>
       <div class="panel">
         <div class="toolbar">
           <select id="orderStatusFilter">
@@ -489,7 +500,7 @@ main{max-width:1440px;margin:0 auto;padding:30px 34px 60px}
     <section class="view" id="view-users"><div class="view-head"><div><span class="eyebrow">إدارة الحسابات</span><h1>المستخدمون</h1><p>تابع العملاء وصلاحيات الوصول للوحة التحكم.</p></div><span class="page-chip">إدارة المستخدمين</span></div>
       <div class="panel">
         <table>
-          <thead><tr><th>ID</th><th>تاريخ التسجيل</th><th>عدد الطلبات</th><th>إجمالي الشراء</th><th>أدمن؟</th><th></th></tr></thead>
+          <thead><tr><th>ID</th><th>تاريخ التسجيل</th><th>عدد الMAISON NOIR</th><th>إجمالي الشراء</th><th>أدمن؟</th><th></th></tr></thead>
           <tbody id="usersBody"></tbody>
         </table>
       </div>
@@ -527,20 +538,20 @@ async function loadOverview(){
   if(!ok || !data || !data.ok) return;
   $("statCards").innerHTML = [
     ["الإيراد الكلي", money(data.revenue)],
-    ["عدد الطلبات", data.orders_count],
+    ["عدد الMAISON NOIR", data.orders_count],
     ["إيراد آخر 30 يوم", money(data.last30_revenue)],
-    ["طلبات آخر 30 يوم", data.last30_orders],
+    ["MAISON NOIR آخر 30 يوم", data.last30_orders],
     ["عدد المستخدمين", data.users_count],
     ["المنتجات المفعّلة", data.products_count]
   ].map(([l,v]) => '<div class="card"><div class="v">'+v+'</div><div class="l">'+l+'</div></div>').join("");
 
   $("topTable").querySelector("tbody").innerHTML = (data.top_products || []).map(p =>
     "<tr><td>"+esc(p.name||"—")+(p.color?" <span class='mut'>— "+esc(p.color)+"</span>":"")+"</td><td>"+p.qty+"</td><td>"+money(p.revenue)+"</td></tr>"
-  ).join("") || '<tr><td colspan="3" class="empty">لسه مفيش طلبات</td></tr>';
+  ).join("") || '<tr><td colspan="3" class="empty">لسه مفيش MAISON NOIR</td></tr>';
 
   $("statusTable").querySelector("tbody").innerHTML = (data.by_status || []).map(s =>
     "<tr><td><span class='badge st-"+esc(s.status)+"'>"+esc(STATUS_LABEL[s.status]||s.status)+"</span></td><td>"+s.n+"</td></tr>"
-  ).join("") || '<tr><td colspan="2" class="empty">لسه مفيش طلبات</td></tr>';
+  ).join("") || '<tr><td colspan="2" class="empty">لسه مفيش MAISON NOIR</td></tr>';
 
   // daily chart
   const daily = data.daily || [];
@@ -567,13 +578,13 @@ async function loadOverview(){
   }
 }
 
-// ---------- الطلبات ----------
+// ---------- الMAISON NOIR ----------
 async function loadOrders(){
   const status = $("orderStatusFilter").value;
   const {ok, data} = await api("/api/admin/orders" + (status ? "?status="+status : ""));
   const body = $("ordersBody");
   if(!ok || !data || !data.ok || !data.orders.length){
-    body.innerHTML = '<tr><td colspan="7" class="empty">مفيش طلبات</td></tr>';
+    body.innerHTML = '<tr><td colspan="7" class="empty">مفيش MAISON NOIR</td></tr>';
     return;
   }
   body.innerHTML = data.orders.map(o => {
@@ -732,10 +743,10 @@ $("productsBody").addEventListener("click", async ev => {
   }
   if(act === "delete"){
     const label = p.name_ar + (p.color_name ? " — " + p.color_name : "");
-    if(!confirm("حذف «"+label+"»؟\nلو المنتج موجود في طلبات سابقة هيتخفى بدل ما يتمسح عشان سجل الطلبات.")) return;
+    if(!confirm("حذف «"+label+"»؟\nلو المنتج موجود في MAISON NOIR سابقة هيتخفى بدل ما يتمسح عشان سجل الMAISON NOIR.")) return;
     const r = await api("/api/admin/products/"+id, {method:"DELETE"});
     if(!r.ok || !r.data || !r.data.ok) toast("تعذر الحذف", true);
-    else toast(r.data.hidden ? "المنتج موجود في طلبات سابقة فاتخفى بدل الحذف." : "تم الحذف.");
+    else toast(r.data.hidden ? "المنتج موجود في MAISON NOIR سابقة فاتخفى بدل الحذف." : "تم الحذف.");
     loadProducts();
   }
 });

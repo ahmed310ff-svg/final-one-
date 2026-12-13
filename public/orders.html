@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="theme-color" content="#0e1b33">
-<title>طلباتي | طلبات</title>
+<title>MAISON NOIRي | MAISON NOIR</title>
 <link href="https://fonts.googleapis.com/css2?family=Tajawal:wght@400;500;700;800&display=swap" rel="stylesheet">
 <style>
 :root{
@@ -51,18 +51,29 @@ h1{font-size:22px;margin:0 0 16px}
   img{background:#1a1f2e}
 }
 
+
+
+body{background:#f7f5f0!important;color:#191916!important;font-family:Tajawal,sans-serif!important}
+header{background:#faf8f3ed!important;backdrop-filter:blur(16px)!important;border-bottom:1px solid #e7e2d8!important}
+.logo{font-family:"Playfair Display",serif!important;letter-spacing:2px!important;color:#191916!important}
+.btn,.go,.btn.brand{border-radius:3px!important;background:#1b1b18!important;color:#fff!important;box-shadow:none!important}
+.btn.brand,.go{background:#b18a52!important;color:#fff!important}
+.card,.order,.panel{border-radius:3px!important;box-shadow:0 12px 35px #201b120c!important}
+input,textarea,select{border-radius:3px!important}
+a{transition:color .2s}
+
 </style>
 </head>
 <body>
 <header>
-  <div class="logo">🛍️ طلباتي</div>
+  <div class="logo">MAISON NOIRي</div>
   <div style="display:flex;gap:8px;flex-wrap:wrap">
-    <a class="btn" href="/">المتجر</a>
+    <a class="btn" href="/">الرئيسية</a><a class="btn" href="/collections.html">المجموعات</a><a class="btn" href="/wishlist.html">المفضلة</a>
     <a class="btn" href="/track.html">تتبع طلب</a>
     <button class="btn" id="logout" type="button">خروج</button>
   </div>
 </header>
-<h1>متابعة الطلبات</h1>
+<h1>متابعة الMAISON NOIR</h1>
 <div id="list"><div class="empty">جاري التحميل...</div></div>
 <script>
 const STATUS = {
@@ -99,7 +110,7 @@ async function load(){
     if(!data.ok){ box.innerHTML = '<div class="empty">حصلت مشكلة. حدّث الصفحة.</div>'; return; }
     const orders = data.orders || [];
     if(!orders.length){
-      box.innerHTML = '<div class="empty">لسه مفيش طلبات.<br><a class="btn brand" href="/" style="margin-top:16px">تسوق الآن</a></div>';
+      box.innerHTML = '<div class="empty">لسه مفيش MAISON NOIR.<br><a class="btn brand" href="/" style="margin-top:16px">تسوق الآن</a></div>';
       return;
     }
     box.innerHTML = orders.map(o => {

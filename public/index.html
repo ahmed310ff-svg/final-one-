@@ -4,15 +4,15 @@
 <meta name="store-build" content="color-products-v2">
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
-<meta name="theme-color" content="#0e1b33">
-<title>طلبات</title>
+<meta name="theme-color" content="#f7f5f0">
+<title>MAISON NOIR — اختيارات استثنائية</title>
 <meta property="og:type" content="website">
-<meta property="og:title" content="طلبات — متجر إلكتروني">
-<meta property="og:description" content="اطلب دلوقتي وادفع لما توصلك. شحن سريع لجميع المحافظات.">
+<meta property="og:title" content="MAISON NOIR — اختيارات استثنائية">
+<meta property="og:description" content="اختيارات استثنائية لأسلوب حياة أكثر أناقة. تسوّق MAISON NOIR.">
 <meta property="og:image" content="https://images.unsplash.com/photo-1616006897093-5e4635c0de35?w=1200&q=80&auto=format&fit=crop">
 <meta property="og:locale" content="ar_EG">
 <meta name="twitter:card" content="summary_large_image">
-<meta name="description" content="اطلب دلوقتي وادفع لما توصلك. شحن سريع لجميع المحافظات.">
+<meta name="description" content="اختيارات استثنائية لأسلوب حياة أكثر أناقة. تسوّق MAISON NOIR.">
 
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Tajawal:wght@400;500;700;800&family=Playfair+Display:wght@700;800&display=swap" rel="stylesheet">
@@ -499,6 +499,38 @@ button:not(:disabled):active{transform:scale(.97);}
 /* touch + iOS click delegation */
 .card .thumb,.card .name,.card .sw,.card button,.pd-color-btn,.pd-size-btn{touch-action:manipulation;cursor:pointer}
 .card .name{-webkit-tap-highlight-color:transparent}
+
+:root{--bg:#f7f5f0;--paper:#fffefa;--ink:#171714;--muted:#77756e;--line:#e7e2d8;--navy:#171714;--gold:#b18a52;--gold2:#d5bd91;--shadow:0 18px 55px rgba(32,27,18,.08)}
+body{background:var(--bg)!important;color:var(--ink)!important;font-family:"Tajawal",sans-serif!important}
+header{background:rgba(250,248,243,.92)!important;border-bottom:1px solid var(--line)!important;backdrop-filter:blur(18px)!important;padding:16px clamp(16px,4vw,64px)!important}
+.logo{font-family:"Playfair Display",serif!important;letter-spacing:2.5px!important;font-size:23px!important;color:#191916!important}
+.tagline{letter-spacing:1.2px!important;text-transform:uppercase!important;font-size:10px!important}
+.langbtn,.cartbtn,.shop,.buy-now{background:#1b1b18!important;color:#fff!important;border-radius:3px!important;box-shadow:none!important;letter-spacing:.4px}
+.cartbtn,.buy-now{background:#b18a52!important;color:#fff!important}
+.search{border-radius:3px!important;background:#fff!important;border-color:#ddd7cb!important;box-shadow:none!important}
+.hero{padding:26px clamp(14px,4vw,64px) 18px!important}
+.banner{border-radius:3px!important;min-height:430px!important;background:#e8e2d7!important;overflow:hidden!important;box-shadow:none!important}
+.banner-text{padding:clamp(28px,6vw,76px)!important}
+.banner h1{font-size:clamp(34px,5vw,64px)!important;line-height:1.18!important;max-width:620px!important;color:#171714!important}
+.banner p{font-size:17px!important;color:#57534c!important;max-width:430px!important}
+.banner-visual .stack img{border-radius:2px!important;box-shadow:0 22px 50px #211b1530!important}
+.feat{margin:12px clamp(14px,4vw,64px) 36px!important;border-block:1px solid var(--line)!important;background:transparent!important;padding:18px 0!important}
+.toolbar{padding:0 clamp(14px,4vw,64px)!important}
+.grid{padding:18px clamp(14px,4vw,64px) 50px!important;gap:22px!important;grid-template-columns:repeat(auto-fill,minmax(220px,1fr))!important}
+.card{border:0!important;border-radius:2px!important;background:transparent!important;box-shadow:none!important;padding:0!important;overflow:visible!important}
+.card:hover{transform:translateY(-4px)!important;box-shadow:none!important}
+.card .thumb{border-radius:2px!important;background:#eee9e0!important;aspect-ratio:4/5!important}
+.card .name{font-size:16px!important;letter-spacing:.1px!important}
+.card .price{font-size:16px!important}
+.card .buy-now{border-radius:2px!important}
+.add{border-radius:2px!important}
+.pd-modal,.drawer{border-radius:3px!important}
+.pd-close,.x{border-radius:2px!important}
+.recent-sec{padding:25px clamp(14px,4vw,64px)!important}
+@media(max-width:640px){.banner{min-height:350px!important}.banner-visual{opacity:.5}.grid{grid-template-columns:repeat(2,minmax(0,1fr))!important;gap:14px!important}.feat{margin-bottom:24px!important}}
+
+
+.mn-nav{display:flex;gap:18px;align-items:center;font-size:12px;font-weight:800;white-space:nowrap}.mn-nav a{color:#555249}.mn-nav a:hover{color:#b18a52}@media(max-width:640px){.mn-nav{order:4;width:100%;justify-content:center;gap:18px;padding-top:4px}.mn-nav a{font-size:11px}}
 </style>
 </head>
 <body>
@@ -508,6 +540,7 @@ button:not(:disabled):active{transform:scale(.97);}
     <div class="tagline" data-i="tagline"></div>
   </div>
 
+  <nav class="mn-nav"><a href="/collections.html">المجموعات</a><a href="/story.html">قصتنا</a><a href="/contact.html">تواصل معنا</a><a href="/wishlist.html">المفضلة</a></nav>
   <div class="header-actions">
     <button class="langbtn mini" id="lang" type="button" title="Language">EN</button>
     <button class="langbtn" id="ordersLink" type="button" hidden>طلباتي</button>
@@ -679,8 +712,8 @@ function starsHtml(rating, count){
 
 const T = {
   ar:{
-    title:"طلبات",logo:"🛍️ طلبات",tagline:"اطلب دلوقتي وادفع لما توصلك",ph:"ابحث عن منتج...",cartBtn:"السلة",
-    h1:"منتجات مميزة بأسعار مناسبة",hp:"اطلب دلوقتي وادفع عند الاستلام. شحن مجاني فوق 1000 ج.م",shop:"تسوق الآن",
+    title:"MAISON NOIR",logo:"MAISON NOIR",tagline:"CURATED LIVING · EVERYDAY LUXURY",ph:"ابحث عن منتج...",cartBtn:"السلة",
+    h1:"اختيارات استثنائية. تفاصيل تصنع الفرق.",hp:"اكتشف قطعاً مختارة بعناية، واستمتع بتجربة تسوّق هادئة وسلسة حتى باب بيتك.",shop:"تسوق الآن",
     f1:"🚚 شحن سريع",f2:"💵 الدفع عند الاستلام",f3:"↩️ استرجاع خلال 14 يوم",
     all:"الكل",favTab:"❤️ المفضلة",offersOnly:"🔥 عروض فقط",
     sortDefault:"الترتيب: الافتراضي",sortPriceAsc:"السعر: الأقل للأعلى",sortPriceDesc:"السعر: الأعلى للأقل",sortDisc:"الأعلى خصماً",
@@ -708,8 +741,8 @@ const T = {
     loc:"ar-EG"
   },
   en:{
-    title:"Talabat",logo:"🛍️ Talabat",tagline:"Order now, pay on delivery",ph:"Search products...",cartBtn:"Cart",
-    h1:"Great products at fair prices",hp:"Buy now and pay on delivery. Free shipping over 1,000 EGP.",shop:"Shop now",
+    title:"MAISON NOIR",logo:"MAISON NOIR",tagline:"CURATED LIVING · EVERYDAY LUXURY",ph:"Search products...",cartBtn:"Cart",
+    h1:"Exceptional pieces. Thoughtful details.",hp:"Discover carefully selected pieces and enjoy a seamless shopping experience.",shop:"Shop now",
     f1:"🚚 Fast shipping",f2:"💵 Cash on delivery",f3:"↩️ 14-day returns",
     all:"All",favTab:"❤️ Favorites",offersOnly:"🔥 Deals only",
     sortDefault:"Sort: Default",sortPriceAsc:"Price: Low to High",sortPriceDesc:"Price: High to Low",sortDisc:"Biggest discount",
@@ -1733,5 +1766,6 @@ loadCustomer();
 }
 boot();
 </script>
+<script>if(new URLSearchParams(location.search).get("cart")==="1"){setTimeout(()=>{const b=document.getElementById("openCart");if(b)b.click()},500)}</script>
 </body>
 </html>
