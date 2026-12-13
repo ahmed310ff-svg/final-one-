@@ -6,6 +6,61 @@
 <meta name="theme-color" content="#0a0a0a">
 <title>تسجيل الدخول | MAISON NOIR</title>
 <link rel="stylesheet" href="/maison.css">
+<style>
+  /* High-contrast login overrides — labels & inputs must stay readable */
+  .auth-page { background: #0a0a0a; }
+  .auth-card {
+    background: #141414;
+    border: 1px solid rgba(255,255,255,0.14);
+  }
+  .auth-card h1 { color: #f5f2eb; }
+  .auth-card .sub { color: #c4c0b6; }
+  .auth-tabs { border-bottom-color: rgba(255,255,255,0.14); }
+  .auth-tabs button { color: #a09c94; }
+  .auth-tabs button.active {
+    color: #f5f2eb;
+    border-bottom-color: #c9a86c;
+  }
+  .form-group label {
+    color: #ddd9d0 !important;
+    font-weight: 500;
+    letter-spacing: 0.06em;
+  }
+  .form-group input {
+    background: #1c1c1c !important;
+    border: 1px solid rgba(255,255,255,0.22) !important;
+    color: #f5f2eb !important;
+    caret-color: #c9a86c;
+  }
+  .form-group input::placeholder {
+    color: #7e7a72 !important;
+    opacity: 1;
+  }
+  .form-group input:focus {
+    border-color: #c9a86c !important;
+    background: #222 !important;
+  }
+  .hint {
+    font-size: 12px;
+    color: #a09c94;
+    margin-top: 8px;
+    line-height: 1.55;
+  }
+  .btn-primary {
+    background: #f5f2eb !important;
+    color: #111 !important;
+    border-color: #f5f2eb !important;
+    font-weight: 600;
+  }
+  .btn-primary:hover {
+    background: #e8e4db !important;
+    color: #111 !important;
+  }
+  .btn-primary:disabled {
+    opacity: 0.55;
+    cursor: not-allowed;
+  }
+</style>
 </head>
 <body>
 <header class="site-header">
@@ -22,32 +77,46 @@
       <button type="button" data-tab="register">حساب جديد</button>
     </div>
 
-    <form id="loginForm">
+    <form id="loginForm" autocomplete="on">
       <div class="form-group">
-        <label>البريد الإلكتروني</label>
-        <input type="email" id="loginEmail" required autocomplete="email">
+        <label for="loginId">رقم الموبايل أو المعرّف</label>
+        <input type="text" id="loginId" name="id" required
+          inputmode="numeric" autocomplete="username"
+          placeholder="01xxxxxxxxx أو 8 أرقام"
+          maxlength="11">
+        <p class="hint">موبايل مصري (11 رقم) يبدأ بـ 010 / 011 / 012 / 015 — أو معرّف من 8 أرقام</p>
       </div>
       <div class="form-group">
-        <label>كلمة المرور</label>
-        <input type="password" id="loginPass" required autocomplete="current-password">
+        <label for="loginPass">كلمة المرور</label>
+        <input type="password" id="loginPass" name="password" required
+          autocomplete="current-password" minlength="6" maxlength="100"
+          placeholder="••••••••">
       </div>
-      <button type="submit" class="btn btn-primary btn-full" style="margin-top:20px">دخول</button>
+      <button type="submit" class="btn btn-primary btn-full" style="margin-top:24px" id="loginBtn">دخول</button>
     </form>
 
-    <form id="registerForm" class="hidden">
+    <form id="registerForm" class="hidden" autocomplete="on">
       <div class="form-group">
-        <label>الاسم</label>
-        <input type="text" id="regName" required autocomplete="name">
+        <label for="regId">رقم الموبايل أو المعرّف</label>
+        <input type="text" id="regId" name="id" required
+          inputmode="numeric" autocomplete="username"
+          placeholder="01xxxxxxxxx أو 8 أرقام"
+          maxlength="11">
+        <p class="hint">موبايل مصري (11 رقم) أو معرّف من 8 أرقام فقط — لا يُستخدم البريد الإلكتروني</p>
       </div>
       <div class="form-group">
-        <label>البريد الإلكتروني</label>
-        <input type="email" id="regEmail" required autocomplete="email">
+        <label for="regPass">كلمة المرور</label>
+        <input type="password" id="regPass" name="password" required
+          autocomplete="new-password" minlength="6" maxlength="100"
+          placeholder="6 أحرف على الأقل">
       </div>
       <div class="form-group">
-        <label>كلمة المرور</label>
-        <input type="password" id="regPass" required autocomplete="new-password" minlength="6">
+        <label for="regPass2">تأكيد كلمة المرور</label>
+        <input type="password" id="regPass2" required
+          autocomplete="new-password" minlength="6" maxlength="100"
+          placeholder="أعد كتابة كلمة المرور">
       </div>
-      <button type="submit" class="btn btn-primary btn-full" style="margin-top:20px">إنشاء حساب</button>
+      <button type="submit" class="btn btn-primary btn-full" style="margin-top:24px" id="regBtn">إنشاء حساب</button>
     </form>
   </div>
 </div>
@@ -58,6 +127,20 @@ const tabs = document.querySelectorAll("[data-tab]");
 const loginForm = document.getElementById("loginForm");
 const registerForm = document.getElementById("registerForm");
 
+function normDigits(s) {
+  return String(s || "").replace(/[٠-٩۰-۹]/g, d => {
+    const ar = "٠١٢٣٤٥٦٧٨٩".indexOf(d);
+    if (ar !== -1) return String(ar);
+    const fa = "۰۱۲۳٤٥٦٧٨٩".indexOf(d);
+    return fa !== -1 ? String(fa) : d;
+  }).replace(/\s+/g, "").trim();
+}
+
+function validId(id) {
+  const n = normDigits(id);
+  return /^(?:01[0125]\d{8}|\d{8})$/.test(n);
+}
+
 tabs.forEach(t => t.onclick = () => {
   tabs.forEach(x => x.classList.toggle("active", x === t));
   const isLogin = t.dataset.tab === "login";
@@ -67,37 +150,89 @@ tabs.forEach(t => t.onclick = () => {
 
 loginForm.onsubmit = async e => {
   e.preventDefault();
+  const id = normDigits(document.getElementById("loginId").value);
+  const password = document.getElementById("loginPass").value;
+  if (!validId(id)) {
+    MN.toast("أدخل رقم موبايل صحيح أو معرّف من 8 أرقام", true);
+    return;
+  }
+  if (!password || password.length < 6) {
+    MN.toast("كلمة المرور قصيرة جداً", true);
+    return;
+  }
+  const btn = document.getElementById("loginBtn");
+  btn.disabled = true;
+  btn.textContent = "جاري الدخول...";
   try {
     const r = await fetch("/api/login", {
       method: "POST",
       headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({
-        email: document.getElementById("loginEmail").value.trim(),
-        password: document.getElementById("loginPass").value
-      })
+      body: JSON.stringify({ id, password })
     });
     const d = await r.json();
-    if (d.ok) { MN.toast("تم الدخول بنجاح"); location.href = "/"; }
-    else MN.toast(d.error || "بيانات غير صحيحة", true);
-  } catch { MN.toast("خطأ في الاتصال", true); }
+    if (d.ok) {
+      MN.toast("تم الدخول بنجاح");
+      location.href = "/";
+    } else {
+      const msg = {
+        BAD_CREDENTIALS: "رقم أو كلمة مرور غير صحيحة",
+        RATE_LIMIT: "محاولات كثيرة — انتظر قليلاً"
+      }[d.error] || d.error || "تعذر الدخول";
+      MN.toast(msg, true);
+    }
+  } catch {
+    MN.toast("خطأ في الاتصال", true);
+  } finally {
+    btn.disabled = false;
+    btn.textContent = "دخول";
+  }
 };
 
 registerForm.onsubmit = async e => {
   e.preventDefault();
+  const id = normDigits(document.getElementById("regId").value);
+  const password = document.getElementById("regPass").value;
+  const password2 = document.getElementById("regPass2").value;
+  if (!validId(id)) {
+    MN.toast("أدخل رقم موبايل صحيح أو معرّف من 8 أرقام", true);
+    return;
+  }
+  if (password.length < 6) {
+    MN.toast("كلمة المرور يجب أن تكون 6 أحرف على الأقل", true);
+    return;
+  }
+  if (password !== password2) {
+    MN.toast("كلمتا المرور غير متطابقتين", true);
+    return;
+  }
+  const btn = document.getElementById("regBtn");
+  btn.disabled = true;
+  btn.textContent = "جاري الإنشاء...";
   try {
     const r = await fetch("/api/register", {
       method: "POST",
       headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({
-        name: document.getElementById("regName").value.trim(),
-        email: document.getElementById("regEmail").value.trim(),
-        password: document.getElementById("regPass").value
-      })
+      body: JSON.stringify({ id, password })
     });
     const d = await r.json();
-    if (d.ok) { MN.toast("تم إنشاء الحساب"); location.href = "/"; }
-    else MN.toast(d.error || "تعذر إنشاء الحساب", true);
-  } catch { MN.toast("خطأ في الاتصال", true); }
+    if (d.ok) {
+      MN.toast("تم إنشاء الحساب بنجاح");
+      location.href = "/";
+    } else {
+      const msg = {
+        INVALID_ID: "رقم غير صالح",
+        WEAK_PASSWORD: "كلمة المرور ضعيفة",
+        EXISTS: "هذا الرقم مسجّل مسبقاً",
+        ID_TAKEN: "هذا الرقم مسجّل مسبقاً"
+      }[d.error] || d.error || "تعذر إنشاء الحساب";
+      MN.toast(msg, true);
+    }
+  } catch {
+    MN.toast("خطأ في الاتصال", true);
+  } finally {
+    btn.disabled = false;
+    btn.textContent = "إنشاء حساب";
+  }
 };
 </script>
 </body>

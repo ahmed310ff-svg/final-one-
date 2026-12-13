@@ -6,6 +6,61 @@
 <meta name="theme-color" content="#0a0a0a">
 <title>إتمام الطلب | MAISON NOIR</title>
 <link rel="stylesheet" href="/maison.css">
+<style>
+  /* Field error states — Amazon-style */
+  .form-group.has-error input,
+  .form-group.has-error select,
+  .form-group.has-error textarea {
+    border-color: #c45c5c !important;
+    background: #1a1212 !important;
+    box-shadow: 0 0 0 1px #c45c5c;
+  }
+  .form-group.has-error label {
+    color: #e07070 !important;
+  }
+  .field-error {
+    display: none;
+    font-size: 12px;
+    color: #e07070;
+    margin-top: 7px;
+    line-height: 1.4;
+  }
+  .form-group.has-error .field-error {
+    display: block;
+  }
+  .form-group select {
+    width: 100%;
+    background: #1c1c1c;
+    border: 1px solid rgba(255,255,255,0.2);
+    padding: 14px 16px;
+    color: #f5f2eb;
+    font-size: 14px;
+    appearance: none;
+    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='8' viewBox='0 0 12 8'%3E%3Cpath fill='%23c8c4bb' d='M1 1l5 5 5-5'/%3E%3C/svg%3E");
+    background-repeat: no-repeat;
+    background-position: left 16px center;
+    cursor: pointer;
+  }
+  .form-group select:focus {
+    border-color: var(--gold);
+    background-color: #222;
+  }
+  .form-group select option {
+    background: #1c1c1c;
+    color: #f5f2eb;
+  }
+  .checkout-form h1 {
+    font-family: var(--font-serif);
+    font-size: 36px;
+    font-weight: 500;
+    margin-bottom: 8px;
+  }
+  .checkout-sub {
+    color: var(--ink-soft);
+    font-size: 13px;
+    margin-bottom: 32px;
+  }
+</style>
 </head>
 <body>
 
@@ -22,58 +77,94 @@
 <main class="container">
   <div class="checkout-page" id="checkoutRoot">
     <div class="checkout-form">
-      <h1>Checkout</h1>
+      <h1>إتمام الطلب</h1>
+      <p class="checkout-sub">أدخل بيانات التوصيل بدقة لضمان وصول طلبك في الموعد</p>
 
       <div class="form-row">
-        <div class="form-group">
-          <label>الاسم الأول</label>
-          <input type="text" id="firstName" autocomplete="given-name" required>
+        <div class="form-group" id="fg-firstName">
+          <label for="firstName">الاسم الأول</label>
+          <input type="text" id="firstName" autocomplete="given-name">
+          <div class="field-error" id="err-firstName">أدخل الاسم الأول</div>
         </div>
-        <div class="form-group">
-          <label>الاسم الأخير</label>
-          <input type="text" id="lastName" autocomplete="family-name" required>
+        <div class="form-group" id="fg-lastName">
+          <label for="lastName">الاسم الأخير</label>
+          <input type="text" id="lastName" autocomplete="family-name">
+          <div class="field-error" id="err-lastName">أدخل الاسم الأخير</div>
         </div>
+      </div>
+
+      <div class="form-group" id="fg-phone">
+        <label for="phone">رقم الهاتف</label>
+        <input type="tel" id="phone" autocomplete="tel" placeholder="01xxxxxxxxx" inputmode="numeric" maxlength="11">
+        <div class="field-error" id="err-phone">أدخل رقم موبايل مصري صحيح (11 رقم)</div>
+      </div>
+
+      <div class="form-group" id="fg-governorate">
+        <label for="governorate">المحافظة</label>
+        <select id="governorate">
+          <option value="">اختر المحافظة</option>
+          <option value="القاهرة">القاهرة</option>
+          <option value="الجيزة">الجيزة</option>
+          <option value="الإسكندرية">الإسكندرية</option>
+          <option value="القليوبية">القليوبية</option>
+          <option value="الشرقية">الشرقية</option>
+          <option value="الدقهلية">الدقهلية</option>
+          <option value="البحيرة">البحيرة</option>
+          <option value="المنوفية">المنوفية</option>
+          <option value="الغربية">الغربية</option>
+          <option value="كفر الشيخ">كفر الشيخ</option>
+          <option value="دمياط">دمياط</option>
+          <option value="بورسعيد">بورسعيد</option>
+          <option value="الإسماعيلية">الإسماعيلية</option>
+          <option value="السويس">السويس</option>
+          <option value="شمال سيناء">شمال سيناء</option>
+          <option value="جنوب سيناء">جنوب سيناء</option>
+          <option value="بورسعيد">بورسعيد</option>
+          <option value="الفيوم">الفيوم</option>
+          <option value="بني سويف">بني سويف</option>
+          <option value="المنيا">المنيا</option>
+          <option value="أسيوط">أسيوط</option>
+          <option value="سوهاج">سوهاج</option>
+          <option value="قنا">قنا</option>
+          <option value="الأقصر">الأقصر</option>
+          <option value="أسوان">أسوان</option>
+          <option value="البحر الأحمر">البحر الأحمر</option>
+          <option value="الوادي الجديد">الوادي الجديد</option>
+          <option value="مطروح">مطروح</option>
+        </select>
+        <div class="field-error" id="err-governorate">اختر المحافظة من القائمة</div>
+      </div>
+
+      <div class="form-group" id="fg-city">
+        <label for="city">المدينة / المنطقة</label>
+        <input type="text" id="city" autocomplete="address-level2" placeholder="مثال: مدينة نصر، المعادي، الشيخ زايد">
+        <div class="field-error" id="err-city">أدخل المدينة أو المنطقة</div>
+      </div>
+
+      <div class="form-group" id="fg-address">
+        <label for="address">العنوان بالتفصيل</label>
+        <input type="text" id="address" autocomplete="street-address" placeholder="الشارع، رقم المبنى، علامة مميزة">
+        <div class="field-error" id="err-address">أدخل العنوان بالتفصيل</div>
       </div>
 
       <div class="form-group">
-        <label>رقم الهاتف</label>
-        <input type="tel" id="phone" autocomplete="tel" placeholder="01xxxxxxxxx" required>
-      </div>
-
-      <div class="form-group">
-        <label>العنوان</label>
-        <input type="text" id="address" autocomplete="street-address" required>
-      </div>
-
-      <div class="form-row">
-        <div class="form-group">
-          <label>المدينة</label>
-          <input type="text" id="city" autocomplete="address-level2" required>
-        </div>
-        <div class="form-group">
-          <label>المحافظة</label>
-          <input type="text" id="governorate" required>
-        </div>
-      </div>
-
-      <div class="form-group">
-        <label>ملاحظات (اختياري)</label>
-        <textarea id="notes" rows="2" style="resize:vertical"></textarea>
+        <label for="notes">ملاحظات (اختياري)</label>
+        <textarea id="notes" rows="2" style="resize:vertical" placeholder="تعليمات للتوصيل إن وُجدت"></textarea>
       </div>
 
       <div class="form-group" style="margin-top:28px">
         <label>طريقة الشحن</label>
         <div class="shipping-options" id="shipOpts">
-          <button type="button" class="ship-opt active" data-ship="regular">عادي</button>
-          <button type="button" class="ship-opt" data-ship="next">يوم تالي</button>
-          <button type="button" class="ship-opt" data-ship="same">نفس اليوم</button>
+          <button type="button" class="ship-opt active" data-ship="regular" data-fee="30">عادي — 30 ج.م</button>
+          <button type="button" class="ship-opt" data-ship="next" data-fee="50">يوم تالي — 50 ج.م</button>
+          <button type="button" class="ship-opt" data-ship="same" data-fee="80">نفس اليوم — 80 ج.م</button>
         </div>
       </div>
 
       <div class="form-group">
-        <label>كود الخصم</label>
+        <label for="coupon">كود الخصم</label>
         <div style="display:flex;gap:10px">
-          <input type="text" id="coupon" placeholder="أدخل الكود" style="flex:1">
+          <input type="text" id="coupon" placeholder="أدخل الكود إن وُجد" style="flex:1">
           <button type="button" class="btn btn-outline btn-sm" id="applyCoupon">تطبيق</button>
         </div>
         <div id="couponMsg" style="font-size:12px;margin-top:8px;color:var(--muted)"></div>
@@ -95,7 +186,7 @@
       <div id="summaryItems"></div>
       <div class="summary-totals">
         <div class="summary-row"><span>المجموع الفرعي</span><span id="subtotal">0 ج.م</span></div>
-        <div class="summary-row"><span>الشحن</span><span id="shippingCost">—</span></div>
+        <div class="summary-row"><span>الشحن</span><span id="shippingCost">30 ج.م</span></div>
         <div class="summary-row" id="discountRow" style="display:none"><span>الخصم</span><span id="discountVal" style="color:var(--success)">0</span></div>
         <div class="summary-row total"><span>الإجمالي</span><strong id="grandTotal">0 ج.م</strong></div>
       </div>
@@ -118,9 +209,22 @@
   }
 
   let shipping = "regular";
-  let shippingFee = 0;
+  let shippingFee = 30;
   let discount = 0;
   let couponCode = "";
+
+  function normDigits(s) {
+    return String(s || "").replace(/[٠-٩۰-۹]/g, d => {
+      const ar = "٠١٢٣٤٥٦٧٨٩".indexOf(d);
+      if (ar !== -1) return String(ar);
+      const fa = "۰۱۲۳٤٥٦٧٨٩".indexOf(d);
+      return fa !== -1 ? String(fa) : d;
+    }).replace(/\s+/g, "").trim();
+  }
+
+  function validPhone(p) {
+    return /^01[0125]\d{8}$/.test(normDigits(p));
+  }
 
   function renderSummary() {
     const sub = MN.cart.total();
@@ -135,7 +239,7 @@
       </div>
     `).join("");
     document.getElementById("subtotal").textContent = MN.money(sub);
-    document.getElementById("shippingCost").textContent = shippingFee ? MN.money(shippingFee) : "يُحسب لاحقاً";
+    document.getElementById("shippingCost").textContent = MN.money(shippingFee);
     const discRow = document.getElementById("discountRow");
     if (discount > 0) {
       discRow.style.display = "";
@@ -145,13 +249,24 @@
   }
   renderSummary();
 
+  // clear error on input
+  ["firstName","lastName","phone","city","address","governorate"].forEach(id => {
+    const el = document.getElementById(id);
+    if (!el) return;
+    const clear = () => {
+      const fg = document.getElementById("fg-" + id);
+      if (fg) fg.classList.remove("has-error");
+    };
+    el.addEventListener("input", clear);
+    el.addEventListener("change", clear);
+  });
+
   document.getElementById("shipOpts").addEventListener("click", e => {
     const btn = e.target.closest(".ship-opt");
     if (!btn) return;
     shipping = btn.dataset.ship;
+    shippingFee = Number(btn.dataset.fee) || 30;
     document.querySelectorAll(".ship-opt").forEach(b => b.classList.toggle("active", b === btn));
-    // optional: fetch real rates
-    shippingFee = shipping === "same" ? 80 : shipping === "next" ? 50 : 30;
     renderSummary();
   });
 
@@ -184,20 +299,59 @@
     }
   };
 
-  document.getElementById("placeOrder").onclick = async () => {
+  function setError(id, message) {
+    const fg = document.getElementById("fg-" + id);
+    const err = document.getElementById("err-" + id);
+    if (fg) fg.classList.add("has-error");
+    if (err && message) err.textContent = message;
+  }
+
+  function clearAllErrors() {
+    document.querySelectorAll(".form-group.has-error").forEach(el => el.classList.remove("has-error"));
+  }
+
+  function validate() {
+    clearAllErrors();
     const firstName = document.getElementById("firstName").value.trim();
     const lastName = document.getElementById("lastName").value.trim();
-    const phone = document.getElementById("phone").value.trim();
+    const phone = normDigits(document.getElementById("phone").value);
     const address = document.getElementById("address").value.trim();
     const city = document.getElementById("city").value.trim();
     const governorate = document.getElementById("governorate").value.trim();
-    const notes = document.getElementById("notes").value.trim();
 
-    if (!firstName || !lastName || !phone || !address || !city || !governorate) {
-      MN.toast("أكمل جميع الحقول المطلوبة", true);
-      return;
+    let firstBad = null;
+
+    if (!firstName) { setError("firstName"); firstBad = firstBad || "firstName"; }
+    if (!lastName) { setError("lastName"); firstBad = firstBad || "lastName"; }
+    if (!validPhone(phone)) {
+      setError("phone", phone ? "رقم الموبايل غير صحيح — مثال: 01012345678" : "أدخل رقم موبايل مصري صحيح (11 رقم)");
+      firstBad = firstBad || "phone";
+    }
+    if (!governorate) { setError("governorate"); firstBad = firstBad || "governorate"; }
+    if (!city) { setError("city"); firstBad = firstBad || "city"; }
+    if (!address || address.length < 5) {
+      setError("address", address ? "العنوان قصير جداً — أضف تفاصيل أكثر" : "أدخل العنوان بالتفصيل");
+      firstBad = firstBad || "address";
     }
 
+    if (firstBad) {
+      const el = document.getElementById(firstBad);
+      if (el) {
+        el.focus({ preventScroll: true });
+        el.scrollIntoView({ behavior: "smooth", block: "center" });
+      }
+      MN.toast("راجع الحقول المظللة بالأحمر", true);
+      return null;
+    }
+
+    return { firstName, lastName, phone, address, city, governorate };
+  }
+
+  document.getElementById("placeOrder").onclick = async () => {
+    const data = validate();
+    if (!data) return;
+
+    const notes = document.getElementById("notes").value.trim();
     const btn = document.getElementById("placeOrder");
     btn.disabled = true;
     btn.textContent = "جاري إنشاء الطلب...";
@@ -212,9 +366,10 @@
           price: it.price
         })),
         customer: {
-          name: firstName + " " + lastName,
-          phone,
-          address: `${address}، ${city}، ${governorate}`,
+          name: data.firstName + " " + data.lastName,
+          phone: data.phone,
+          address: `${data.address}، ${data.city}، ${data.governorate}`,
+          governorate: data.governorate,
           notes
         },
         shipping_method: shipping,

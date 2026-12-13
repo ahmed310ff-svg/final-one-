@@ -7,8 +7,8 @@
   --bg-soft: #161616;
   --surface: #1a1a1a;
   --ink: #f5f2eb;
-  --ink-soft: #c8c4bb;
-  --muted: #8a8680;
+  --ink-soft: #d2cec5;
+  --muted: #9e9a92;
   --line: rgba(255,255,255,0.08);
   --line-strong: rgba(255,255,255,0.14);
   --gold: #c9a86c;
@@ -603,23 +603,33 @@ ul, ol { list-style: none; }
   font-size: 11px;
   letter-spacing: 0.12em;
   text-transform: uppercase;
-  color: var(--muted);
+  color: #d0ccc3; /* high-contrast labels on dark bg */
   margin-bottom: 8px;
+  font-weight: 500;
 }
 .form-group input,
 .form-group select,
 .form-group textarea {
   width: 100%;
-  background: transparent;
-  border: 1px solid var(--line-strong);
+  background: #1c1c1c;
+  border: 1px solid rgba(255,255,255,0.2);
   padding: 14px 16px;
-  color: var(--ink);
+  color: #f5f2eb;
   font-size: 14px;
-  transition: border-color .2s;
+  transition: border-color .2s, background .2s;
+  caret-color: var(--gold);
+}
+.form-group input::placeholder,
+.form-group textarea::placeholder {
+  color: #7e7a72;
+  opacity: 1;
 }
 .form-group input:focus,
 .form-group select:focus,
-.form-group textarea:focus { border-color: var(--ink); }
+.form-group textarea:focus {
+  border-color: var(--gold);
+  background: #222;
+}
 .shipping-options,
 .payment-options {
   display: flex;
