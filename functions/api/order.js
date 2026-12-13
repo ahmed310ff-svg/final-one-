@@ -178,8 +178,15 @@ export async function onRequestPost({ request, env }) {
 
     if (!items.length) return json({ ok: false, error: "EMPTY_CART" }, 400);
 
-    let shipping = Number(GOVERNORATES[governorate]) || 0;
-    if (subtotal >= FREE_SHIPPING_OVER) shipping = 0;
+    let rates = GOVERNORATES, freeOver = FREE_SHIPPING_OVER;
+    try {
+      const {results:settings}=await env.DB.prepare("SELECT setting_key,setting_value FROM store_settings WHERE setting_key IN ('free_shipping_over','shipping_rates')").all();
+      const cfg=Object.fromEntries((settings||[]).map(x=>[x.setting_key,x.setting_value]));
+      if(cfg.free_shipping_over&&Number(cfg.free_shipping_over)>0)freeOver=Number(cfg.free_shipping_over);
+      if(cfg.shipping_rates){const parsed=JSON.parse(cfg.shipping_rates);if(parsed&&typeof parsed==="object"&&!Array.isArray(parsed))rates={...GOVERNORATES,...parsed};}
+    } catch (_) {}
+    let shipping = Number(rates[governorate]) || 0;
+    if (subtotal >= freeOver) shipping = 0;
     let coupon = null, discount = 0;
     if (couponCode) {
       if (!/^[A-Z0-9_-]{3,32}$/.test(couponCode)) return json({ok:false,error:"COUPON_INVALID"},400);
@@ -258,6 +265,7 @@ export async function onRequestPost({ request, env }) {
       console.error("Order email notification failed:", emailErr);
     }
 
+    if (user?.id) { try { await env.DB.prepare("UPDATE abandoned_carts SET recovered_at=?,updated_at=? WHERE user_id=?").bind(Date.now(),Date.now(),user.id).run(); } catch (_) {} }
     return json({ ok: true, id: orderId, total, shipping, discount, coupon_code: couponCode || null }, 200);
   } catch (e) {
     console.error("Order POST error:", e && e.message ? e.message : e);

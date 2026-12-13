@@ -19,6 +19,18 @@ export async function onRequestGet({ env }) {
     ).all();
 
     const usersCount = await env.DB.prepare("SELECT COUNT(*) AS n FROM users").first();
+    const delivered = await env.DB.prepare("SELECT COUNT(*) AS n, COALESCE(SUM(total),0) AS revenue FROM orders WHERE status='delivered'").first();
+    const pending = await env.DB.prepare("SELECT COUNT(*) AS n FROM orders WHERE status IN ('pending','confirmed','processing')").first();
+    const cancelled = await env.DB.prepare("SELECT COUNT(*) AS n FROM orders WHERE status='cancelled'").first();
+    const avgOrder = await env.DB.prepare("SELECT COALESCE(AVG(total),0) AS n FROM orders WHERE status='delivered'").first();
+    const delivered = await env.DB.prepare("SELECT COUNT(*) AS n, COALESCE(SUM(total),0) AS revenue FROM orders WHERE status='delivered'").first();
+    const pending = await env.DB.prepare("SELECT COUNT(*) AS n FROM orders WHERE status IN ('pending','confirmed','processing')").first();
+    const cancelled = await env.DB.prepare("SELECT COUNT(*) AS n FROM orders WHERE status='cancelled'").first();
+    const avgOrder = await env.DB.prepare("SELECT COALESCE(AVG(total),0) AS n FROM orders WHERE status='delivered'").first();
+    const delivered = await env.DB.prepare("SELECT COUNT(*) AS n, COALESCE(SUM(total),0) AS revenue FROM orders WHERE status='delivered'").first();
+    const pending = await env.DB.prepare("SELECT COUNT(*) AS n FROM orders WHERE status IN ('pending','confirmed','processing')").first();
+    const cancelled = await env.DB.prepare("SELECT COUNT(*) AS n FROM orders WHERE status='cancelled'").first();
+    const avgOrder = await env.DB.prepare("SELECT COALESCE(AVG(total),0) AS n FROM orders WHERE status='delivered'").first();
     const productsCount = await env.DB.prepare("SELECT COUNT(*) AS n FROM products WHERE active = 1").first();
 
     const since = Date.now() - 30 * 24 * 60 * 60 * 1000;
@@ -44,6 +56,9 @@ export async function onRequestGet({ env }) {
       ok: true,
       orders_count: totals.orders_count,
       revenue: totals.revenue,
+      delivered_orders: delivered.n, delivered_revenue: delivered.revenue, pending_orders: pending.n, cancelled_orders: cancelled.n, average_order: avgOrder.n,
+      delivered_orders: delivered.n, delivered_revenue: delivered.revenue, pending_orders: pending.n, cancelled_orders: cancelled.n, average_order: avgOrder.n,
+      delivered_orders: delivered.n, delivered_revenue: delivered.revenue, pending_orders: pending.n, cancelled_orders: cancelled.n, average_order: avgOrder.n,
       by_status: byStatus || [],
       top_products: topProducts || [],
       users_count: usersCount.n,

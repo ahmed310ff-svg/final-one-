@@ -1,4 +1,5 @@
 import { json, readBody } from "../../../../lib/auth.js";
+import { logAdmin } from "../../../../lib/admin-audit.js";
 import { releaseStatement } from "../../../../lib/products.js";
 
 const STATUSES = ["pending", "confirmed", "processing", "shipped", "out_for_delivery", "delivered", "cancelled"];
@@ -15,7 +16,7 @@ export async function onRequestGet({ params, env }) {
   try {
     const id = parseInt(params.id, 10);
     if (!id) return json({ ok: false, error: "BAD_REQUEST" }, 400);
-    const order = await env.DB.prepare("SELECT id,user_id,customer_name,phone,address,governorate,subtotal,shipping,total,status,created_at FROM orders WHERE id=?").bind(id).first();
+    const order = await env.DB.prepare("SELECT id,user_id,customer_name,phone,address,governorate,subtotal,shipping,total,status,shipping_company,tracking_number,estimated_delivery,admin_note,created_at FROM orders WHERE id=?").bind(id).first();
     if (!order) return json({ ok: false, error: "NOT_FOUND" }, 404);
     const { results: items } = await env.DB.prepare("SELECT product_id,name,price,qty,size,color FROM order_items WHERE order_id=?").bind(id).all();
     let history = [];
@@ -24,12 +25,19 @@ export async function onRequestGet({ params, env }) {
   } catch (_) { return json({ ok: false, error: "SERVER_ERROR" }, 500); }
 }
 
-export async function onRequestPost({ params, request, env }) {
+export async function onRequestPost({ params, request, env, data }) {
   try {
     const id = parseInt(params.id, 10);
     if (!id) return json({ ok: false, error: "BAD_REQUEST" }, 400);
     const body = await readBody(request);
-    if (!body || !STATUSES.includes(body.status)) return json({ ok: false, error: "BAD_STATUS" }, 400);
+    if (!body) return json({ ok: false, error: "BAD_REQUEST" }, 400);
+    if (typeof body.status === "undefined") {
+      const company=String(body.shipping_company||"").trim().slice(0,100), tracking=String(body.tracking_number||"").trim().slice(0,100), eta=body.estimated_delivery?String(body.estimated_delivery).slice(0,30):null, note=String(body.admin_note||"").trim().slice(0,1000);
+      await env.DB.prepare("UPDATE orders SET shipping_company=?,tracking_number=?,estimated_delivery=?,admin_note=? WHERE id=?").bind(company,tracking,eta,note,id).run();
+      await logAdmin(env,data,"order_shipping_details_update","order",id,{shipping_company:company,tracking_number:tracking,estimated_delivery:eta});
+      return json({ok:true});
+    }
+    if (!STATUSES.includes(body.status)) return json({ ok: false, error: "BAD_STATUS" }, 400);
     const order = await env.DB.prepare("SELECT id,status FROM orders WHERE id=?").bind(id).first();
     if (!order) return json({ ok: false, error: "NOT_FOUND" }, 404);
     if (order.status === body.status) return json({ ok: true, unchanged: true });
@@ -57,6 +65,7 @@ export async function onRequestPost({ params, request, env }) {
     // الحالة تغيّرت بنجاح (مرة واحدة فقط) → الآن نرجّع المخزون
     if (restock.length) await env.DB.batch(restock);
     await env.DB.prepare("INSERT INTO order_status_history(order_id,old_status,new_status,note,created_at) VALUES(?,?,?,?,?)").bind(id, order.status, body.status, String(body.note || "").slice(0,300), now).run();
+    await logAdmin(env,data,"order_status_change","order",id,{from:order.status,to:body.status,note:body.note||""});
     return json({ ok: true });
   } catch (e) { console.error("Order status update failed", e); return json({ ok: false, error: "STATUS_UPDATE_FAILED" }, 500); }
 }

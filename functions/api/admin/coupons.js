@@ -1,3 +1,4 @@
+import { logAdmin } from "../../../lib/admin-audit.js";
 import { json, readBody } from "../../../lib/auth.js";
 
 const TYPES = ["percent", "fixed"];
@@ -14,7 +15,7 @@ export async function onRequestGet({ env }) {
   } catch (e) { return json({ ok:false, error:"SERVER_ERROR" }, 500); }
 }
 
-export async function onRequestPost({ request, env }) {
+export async function onRequestPost({ request, env, data }) {
   try {
     const b = await readBody(request);
     if (!b) return json({ok:false,error:"BAD_REQUEST"},400);
@@ -38,6 +39,7 @@ export async function onRequestPost({ request, env }) {
       (code, discount_type, discount_value, min_order, max_discount, usage_limit, per_user_limit, starts_at, ends_at, active, created_at, updated_at)
       VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`)
       .bind(code,type,value,min,max,limit,perUser,starts,ends,b.active === false ? 0 : 1,now,now).run();
+    await logAdmin(env,data,"coupon_create","coupon",result.meta.last_row_id,{code});
     return json({ok:true,id:result.meta.last_row_id});
   } catch (e) {
     if (String(e && e.message).toLowerCase().includes("unique")) return json({ok:false,error:"CODE_EXISTS"},409);

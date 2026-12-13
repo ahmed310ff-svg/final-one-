@@ -1,9 +1,10 @@
 import { json, readBody } from "../../../../lib/auth.js";
+import { logAdmin } from "../../../../lib/admin-audit.js";
 import { readProductInput, checkGroupRules, PRODUCT_COLUMNS } from "../../../../lib/products.js";
 
 const ERR_STATUS = { DUPLICATE_COLOR: 409, COLOR_REQUIRED: 400 };
 
-export async function onRequestPut({ request, env, params }) {
+export async function onRequestPut({ request, env, params, data }) {
   try {
     const id = parseInt(params.id, 10);
     if (!id) return json({ ok: false, error: "NOT_FOUND" }, 404);
@@ -16,6 +17,7 @@ export async function onRequestPut({ request, env, params }) {
       const activeOnly = body.active === 0 || body.active === false ? 0 : 1;
       const changed = await env.DB.prepare("UPDATE products SET active = ? WHERE id = ?").bind(activeOnly, id).run();
       if (!changed.meta.changes) return json({ ok: false, error: "NOT_FOUND" }, 404);
+      await logAdmin(env,data,"product_visibility","product",id,{active:!!activeOnly});
       return json({ ok: true });
     }
 
@@ -41,6 +43,7 @@ export async function onRequestPut({ request, env, params }) {
     ).run();
 
     if (!r.meta.changes) return json({ ok: false, error: "NOT_FOUND" }, 404);
+    await logAdmin(env,data,"product_update","product",id,{name:v.name_ar,color:v.color_name,price:v.price,stock:v.stock});
     return json({ ok: true });
   } catch (e) {
     console.error(e);
@@ -53,19 +56,21 @@ export async function onRequestPost(context) {
 }
 
 // حذف: لو المنتج لم يُطلب أبدًا يُحذف نهائيًا، وإلا يُخفى للحفاظ على سجل الطلبات.
-export async function onRequestDelete({ env, params }) {
+export async function onRequestDelete({ env, params, data }) {
   try {
     const id = parseInt(params.id, 10);
     if (!id) return json({ ok: false, error: "NOT_FOUND" }, 404);
     const used = await env.DB.prepare("SELECT 1 FROM order_items WHERE product_id = ? LIMIT 1").bind(id).first();
     if (used) {
       await env.DB.prepare("UPDATE products SET active = 0 WHERE id = ?").bind(id).run();
+      await logAdmin(env,data,"product_hide","product",id);
       return json({ ok: true, hidden: true });
     }
     await env.DB.batch([
       env.DB.prepare("DELETE FROM wishlist WHERE product_id = ?").bind(id),
       env.DB.prepare("DELETE FROM products WHERE id = ?").bind(id),
     ]);
+    await logAdmin(env,data,"product_delete","product",id);
     return json({ ok: true, deleted: true });
   } catch (e) {
     console.error(e);

@@ -13,7 +13,7 @@ export async function onRequestPost({ request, env }) {
     }
 
     const order = await env.DB.prepare(
-      `SELECT id, customer_name, phone, address, governorate, subtotal, shipping, total, status, created_at
+      `SELECT id, customer_name, phone, address, governorate, subtotal, shipping, total, status, shipping_company, tracking_number, estimated_delivery, created_at
        FROM orders WHERE id = ? AND phone = ?`
     ).bind(orderId, phone).first();
 
@@ -45,6 +45,9 @@ export async function onRequestPost({ request, env }) {
         shipping: order.shipping,
         total: order.total,
         status: order.status,
+        shipping_company: order.shipping_company || "",
+        tracking_number: order.tracking_number || "",
+        estimated_delivery: order.estimated_delivery || "",
         created_at: order.created_at,
         items: items || [],
         history

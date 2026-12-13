@@ -296,3 +296,30 @@ document.addEventListener("click", async event => {
     MN.toast("تعذر تسجيل الخروج. حاول مرة أخرى.", true);
   }
 });
+
+
+// Keep the storefront free-shipping announcement in sync with admin settings.
+document.addEventListener("DOMContentLoaded", () => {
+  fetch("/api/shipping", { cache: "no-store" }).then(r => r.json()).then(cfg => {
+    if (!cfg || !cfg.ok) return;
+    document.querySelectorAll(".topbar").forEach(el => {
+      el.textContent = "شحن مجاني للطلبات من " + Number(cfg.free_over || 1000).toLocaleString("ar-EG") + " ج.م فأكثر";
+    });
+  }).catch(() => {});
+});
+
+
+/* Persist a signed-in customer's unfinished cart for admin recovery reporting. */
+(() => {
+  let syncTimer = null, signedIn = false, syncing = false;
+  const sync = async () => {
+    if (!signedIn || syncing) return;
+    syncing = true;
+    try { await fetch('/api/abandoned-cart', {method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({items:MN.cart.get()})}); }
+    catch (_) {} finally { syncing = false; }
+  };
+  document.addEventListener('mn:cart', () => { if (!signedIn) return; clearTimeout(syncTimer); syncTimer=setTimeout(sync,650); });
+  document.addEventListener('DOMContentLoaded', async () => {
+    try { const me=await MN.me(); signedIn=!!(me&&me.ok); if(signedIn && MN.cart.get().length) sync(); } catch (_) {}
+  });
+})();

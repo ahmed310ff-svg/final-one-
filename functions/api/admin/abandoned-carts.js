@@ -1,0 +1,2 @@
+import {json} from "../../../lib/auth.js";
+export async function onRequestGet({env}){try{const {results}=await env.DB.prepare(`SELECT a.id,a.user_id,a.updated_at,a.recovered_at,u.customer_name,u.phone,a.cart_json FROM abandoned_carts a LEFT JOIN users u ON u.id=a.user_id ORDER BY a.updated_at DESC LIMIT 200`).all();return json({ok:true,carts:(results||[]).map(x=>{let items=[];try{items=JSON.parse(x.cart_json||"[]")}catch{}return {...x,items_count:Array.isArray(items)?items.length:0}})})}catch(e){return json({ok:false,error:"SERVER_ERROR"},500)}}

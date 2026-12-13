@@ -1,4 +1,5 @@
 import { json, readBody } from "../../../lib/auth.js";
+import { logAdmin } from "../../../lib/admin-audit.js";
 
 export async function onRequestGet({ env }) {
   try {
@@ -11,7 +12,7 @@ export async function onRequestGet({ env }) {
   }
 }
 
-export async function onRequestPost({ request, env }) {
+export async function onRequestPost({ request, env, data }) {
   try {
     const body = await readBody(request);
     if (!body) return json({ ok: false, error: "BAD_REQUEST" }, 400);
@@ -24,6 +25,7 @@ export async function onRequestPost({ request, env }) {
       "INSERT INTO banned_patterns (pattern, note, active, created_at) VALUES (?, ?, 1, ?) ON CONFLICT(pattern) DO UPDATE SET note = excluded.note, active = 1"
     ).bind(pattern, note, Date.now()).run();
 
+    await logAdmin(env,data,"banned_pattern_upsert","moderation",pattern,{note});
     return json({ ok: true });
   } catch (e) {
     console.error(e);
@@ -31,7 +33,7 @@ export async function onRequestPost({ request, env }) {
   }
 }
 
-export async function onRequestPut({ request, env }) {
+export async function onRequestPut({ request, env, data }) {
   try {
     const body = await readBody(request);
     if (!body) return json({ ok: false, error: "BAD_REQUEST" }, 400);
@@ -46,18 +48,20 @@ export async function onRequestPut({ request, env }) {
       await env.DB.prepare("UPDATE banned_patterns SET pattern = ?, note = ? WHERE id = ?")
         .bind(String(body.pattern).trim().slice(0, 100), String(body.note || "").slice(0, 200), id).run();
     }
+    await logAdmin(env,data,"banned_pattern_update","moderation",id,{active:body.active,pattern:body.pattern});
     return json({ ok: true });
   } catch (e) {
     return json({ ok: false, error: "SERVER_ERROR" }, 500);
   }
 }
 
-export async function onRequestDelete({ request, env }) {
+export async function onRequestDelete({ request, env, data }) {
   try {
     const body = await readBody(request);
     const id = parseInt(body && body.id, 10);
     if (!id) return json({ ok: false, error: "BAD_INPUT" }, 400);
     await env.DB.prepare("DELETE FROM banned_patterns WHERE id = ?").bind(id).run();
+    await logAdmin(env,data,"banned_pattern_delete","moderation",id);
     return json({ ok: true });
   } catch (e) {
     return json({ ok: false, error: "SERVER_ERROR" }, 500);

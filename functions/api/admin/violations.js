@@ -1,3 +1,4 @@
+import { logAdmin } from "../../../lib/admin-audit.js";
 import { json, readBody } from "../../../lib/auth.js";
 
 export async function onRequestGet({ env }) {
@@ -17,7 +18,7 @@ export async function onRequestGet({ env }) {
   }
 }
 
-export async function onRequestPost({ request, env }) {
+export async function onRequestPost({ request, env, data }) {
   try {
     const body = await readBody(request);
     if (!body) return json({ ok: false, error: "BAD_REQUEST" }, 400);
@@ -33,6 +34,7 @@ export async function onRequestPost({ request, env }) {
     if (action === "close") {
       await env.DB.prepare("UPDATE violations SET status = 'closed', admin_note = ? WHERE id = ?")
         .bind(String(body.note || "").slice(0, 300), id).run();
+      await logAdmin(env,data,"violation_close","violation",id,{note:body.note||""});
       return json({ ok: true });
     }
 
@@ -40,6 +42,7 @@ export async function onRequestPost({ request, env }) {
       await env.DB.prepare("UPDATE users SET comment_banned_until = 0 WHERE id = ?").bind(row.user_id).run();
       await env.DB.prepare("UPDATE violations SET status = 'closed', admin_note = ? WHERE id = ?")
         .bind("تم فك الحظر", id).run();
+      await logAdmin(env,data,"user_unban_comments","user",row.user_id);
       return json({ ok: true });
     }
 
@@ -49,6 +52,7 @@ export async function onRequestPost({ request, env }) {
       await env.DB.prepare("UPDATE users SET comment_banned_until = ? WHERE id = ?").bind(until, row.user_id).run();
       await env.DB.prepare("UPDATE violations SET status = 'open', admin_note = ? WHERE id = ?")
         .bind(`تمديد الحظر ${days} أيام`, id).run();
+      await logAdmin(env,data,"user_extend_comment_ban","user",row.user_id,{days});
       return json({ ok: true, banUntil: until });
     }
 

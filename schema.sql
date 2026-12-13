@@ -67,6 +67,10 @@ CREATE TABLE IF NOT EXISTS orders (
   discount_amount INTEGER NOT NULL DEFAULT 0,
   status TEXT NOT NULL DEFAULT 'pending',
   notes TEXT DEFAULT '',
+  shipping_company TEXT DEFAULT '',
+  tracking_number TEXT DEFAULT '',
+  estimated_delivery TEXT DEFAULT '',
+  admin_note TEXT DEFAULT '',
   created_at INTEGER NOT NULL
 );
 CREATE INDEX IF NOT EXISTS idx_orders_user ON orders(user_id);
@@ -230,3 +234,12 @@ CREATE TABLE IF NOT EXISTS coupon_user_usage (
   updated_at INTEGER NOT NULL,
   PRIMARY KEY (coupon_id,user_id)
 );
+
+
+-- Admin operations and audit trail
+CREATE TABLE IF NOT EXISTS admin_activity (id INTEGER PRIMARY KEY AUTOINCREMENT, admin_id TEXT NOT NULL, action TEXT NOT NULL, entity_type TEXT NOT NULL, entity_id TEXT, details TEXT DEFAULT '', created_at INTEGER NOT NULL);
+CREATE INDEX IF NOT EXISTS idx_admin_activity_created ON admin_activity(created_at DESC);
+CREATE TABLE IF NOT EXISTS inventory_logs (id INTEGER PRIMARY KEY AUTOINCREMENT, product_id INTEGER NOT NULL, delta INTEGER NOT NULL, size TEXT DEFAULT '', note TEXT DEFAULT '', admin_id TEXT NOT NULL, created_at INTEGER NOT NULL);
+CREATE INDEX IF NOT EXISTS idx_inventory_logs_product ON inventory_logs(product_id,created_at DESC);
+
+CREATE TABLE IF NOT EXISTS store_settings (setting_key TEXT PRIMARY KEY, setting_value TEXT NOT NULL, updated_at INTEGER NOT NULL);

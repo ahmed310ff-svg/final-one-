@@ -1,4 +1,5 @@
 import { json, readBody } from "../../../lib/auth.js";
+import { logAdmin } from "../../../lib/admin-audit.js";
 import { adminRow, newGroupKey, readProductInput, checkGroupRules, PRODUCT_COLUMNS } from "../../../lib/products.js";
 
 const ERR_STATUS = { DUPLICATE_COLOR: 409, COLOR_REQUIRED: 400 };
@@ -16,7 +17,7 @@ export async function onRequestGet({ env }) {
   }
 }
 
-export async function onRequestPost({ request, env }) {
+export async function onRequestPost({ request, env, data }) {
   try {
     const body = await readBody(request, 60000);
     if (!body) return json({ ok: false, error: "BAD_REQUEST" }, 400);
@@ -38,6 +39,7 @@ export async function onRequestPost({ request, env }) {
       v.active, v.stock, v.size_stock, v.image_url, v.images, v.description_ar, v.description_en, v.sort_order, Date.now()
     ).run();
 
+    await logAdmin(env,data,"product_create","product",ins.meta.last_row_id,{name:v.name_ar,color:v.color_name});
     return json({ ok: true, id: ins.meta.last_row_id, group_key: v.group_key });
   } catch (e) {
     console.error(e);

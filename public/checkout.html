@@ -205,7 +205,8 @@
   }
 
   let shippingFee = 0;
-  const shippingRates = {
+  let freeShippingOver = 1000, deliveryMinDays = 2, deliveryMaxDays = 5;
+  let shippingRates = {
     "القاهرة":40,"الجيزة":40,"الإسكندرية":45,"القليوبية":45,"البحيرة":50,
     "المنوفية":50,"الغربية":50,"الدقهلية":50,"كفر الشيخ":55,"دمياط":55,
     "بورسعيد":55,"الإسماعيلية":55,"السويس":55,"الشرقية":50,"الفيوم":55,
@@ -217,7 +218,7 @@
   let couponCode = "";
   let savedAddresses = [];
   function addBusinessDays(days){const d=new Date();let n=0;while(n<days){d.setDate(d.getDate()+1);if(d.getDay()!==5&&d.getDay()!==6)n++;}return d;}
-  function updateEta(gov){const el=document.getElementById('deliveryEstimate');if(!el)return;if(!gov){el.textContent='موعد التوصيل التقديري يظهر بعد اختيار المحافظة.';return;}const a=addBusinessDays(2),b=addBusinessDays(5);el.textContent=`موعد التوصيل المتوقع إلى ${gov}: من ${a.toLocaleDateString('ar-EG')} إلى ${b.toLocaleDateString('ar-EG')} (تقديري، أيام العمل).`;}
+  function updateEta(gov){const el=document.getElementById('deliveryEstimate');if(!el)return;if(!gov){el.textContent='موعد التوصيل التقديري يظهر بعد اختيار المحافظة.';return;}const a=addBusinessDays(deliveryMinDays),b=addBusinessDays(deliveryMaxDays);el.textContent=`موعد التوصيل المتوقع إلى ${gov}: من ${a.toLocaleDateString('ar-EG')} إلى ${b.toLocaleDateString('ar-EG')} (تقديري، أيام العمل).`;}
 
 
   function normDigits(s) {
@@ -247,7 +248,7 @@
     `).join("");
     document.getElementById("subtotal").textContent = MN.money(sub);
     const governorate = document.getElementById("governorate").value;
-    const freeShipping = sub >= 1000;
+    const freeShipping = sub >= freeShippingOver;
     updateEta(governorate);
     shippingFee = freeShipping ? 0 : (shippingRates[governorate] ?? 0);
     document.getElementById("shippingCost").textContent =
@@ -255,7 +256,7 @@
     const hint = document.getElementById("shippingHint");
     if (hint) hint.textContent = freeShipping
       ? "مبروك! حصلت على شحن مجاني."
-      : "تُحسب تكلفة الشحن تلقائياً حسب المحافظة، والشحن مجاني للطلبات من 1000 ج.م.";
+      : `تُحسب تكلفة الشحن حسب المحافظة، والشحن مجاني للطلبات من ${freeShippingOver.toLocaleString('ar-EG')} ج.م.`;
     const discRow = document.getElementById("discountRow");
     if (discount > 0) {
       discRow.style.display = "";
@@ -264,6 +265,7 @@
     document.getElementById("grandTotal").textContent = MN.money(Math.max(0, sub + shippingFee - discount));
   }
   renderSummary();
+  fetch('/api/shipping').then(r=>r.json()).then(cfg=>{if(cfg?.ok){freeShippingOver=Number(cfg.free_over)||1000;deliveryMinDays=Number(cfg.delivery_min_days)||2;deliveryMaxDays=Math.max(deliveryMinDays,Number(cfg.delivery_max_days)||5);shippingRates=cfg.governorates||shippingRates;renderSummary()}}).catch(()=>{});
   (async()=>{try{const me=await MN.me();if(!me?.ok){MN.toast('سجّل الدخول أولاً لإتمام الطلب',true);location.href='/login.html?return='+encodeURIComponent('/checkout.html');return;}const [pr,ar]=await Promise.all([fetch('/api/profile').then(r=>r.json()),fetch('/api/addresses').then(r=>r.json())]);if(pr.ok){const n=(pr.profile.customer_name||'').trim().split(/\s+/);document.getElementById('firstName').value=n.shift()||'';document.getElementById('lastName').value=n.join(' ');document.getElementById('phone').value=pr.profile.phone||'';}savedAddresses=ar.addresses||[];if(savedAddresses.length){const wrap=document.getElementById('savedAddressWrap'),sel=document.getElementById('savedAddress');wrap.style.display='';sel.innerHTML='<option value="">إدخال عنوان جديد</option>'+savedAddresses.map(a=>`<option value="${a.id}">${MN.esc(a.label)} — ${MN.esc(a.governorate)}</option>`).join('');sel.onchange=()=>{const a=savedAddresses.find(x=>String(x.id)===sel.value);if(!a)return;const n=(a.customer_name||'').trim().split(/\s+/);document.getElementById('firstName').value=n.shift()||'';document.getElementById('lastName').value=n.join(' ');document.getElementById('phone').value=a.phone;document.getElementById('governorate').value=a.governorate;document.getElementById('address').value=a.address;document.getElementById('city').value='';renderSummary();};const preferred=savedAddresses.find(a=>a.is_default);if(preferred){sel.value=String(preferred.id);sel.onchange();}}}catch(e){console.warn('Prefill skipped',e);}})();
 
   // clear error on input
