@@ -7,6 +7,7 @@ import {
   purgeOldAttempts,
   GOVERNORATES,
   FREE_SHIPPING_OVER,
+  hasGov,
 } from "../../lib/auth.js";
 import { availableFor, reserveStatement, releaseStatement } from "../../lib/products.js";
 
@@ -113,7 +114,7 @@ export async function onRequestPost({ request, env }) {
     if (name.length < 2) return json({ ok: false, error: "BAD_NAME" }, 400);
     if (!/^01[0125]\d{8}$/.test(phone)) return json({ ok: false, error: "BAD_PHONE" }, 400);
     if (address.length < 5) return json({ ok: false, error: "BAD_ADDRESS" }, 400);
-    if (!governorate || !(governorate in GOVERNORATES)) return json({ ok: false, error: "BAD_GOVERNORATE" }, 400);
+    if (!governorate || !hasGov(governorate)) return json({ ok: false, error: "BAD_GOVERNORATE" }, 400);
     if (!lines.length) return json({ ok: false, error: "EMPTY_CART" }, 400);
 
     await purgeOldAttempts(env);
@@ -185,13 +186,14 @@ export async function onRequestPost({ request, env }) {
       if(cfg.free_shipping_over&&Number(cfg.free_shipping_over)>0)freeOver=Number(cfg.free_shipping_over);
       if(cfg.shipping_rates){const parsed=JSON.parse(cfg.shipping_rates);if(parsed&&typeof parsed==="object"&&!Array.isArray(parsed))rates={...GOVERNORATES,...parsed};}
     } catch (_) {}
-    let shipping = Number(rates[governorate]) || 0;
+    let shipping = Object.prototype.hasOwnProperty.call(rates, governorate) ? (Number(rates[governorate]) || 0) : (GOVERNORATES[governorate] || 0);
     if (subtotal >= freeOver) shipping = 0;
     let coupon = null, discount = 0;
     if (couponCode) {
       if (!/^[A-Z0-9_-]{3,32}$/.test(couponCode)) return json({ok:false,error:"COUPON_INVALID"},400);
+      if (await countAttempts(env, "cpn:" + user.id) >= 10) return json({ok:false,error:"RATE_LIMIT"},429);
       coupon = await env.DB.prepare("SELECT c.*, (SELECT COUNT(*) FROM coupon_redemptions r WHERE r.coupon_id=c.id) AS uses_count FROM coupons c WHERE c.code=? AND c.active=1").bind(couponCode).first();
-      if (!coupon) return json({ok:false,error:"COUPON_INVALID"},400);
+      if (!coupon) { await addAttempt(env, "cpn:" + user.id); return json({ok:false,error:"COUPON_INVALID"},400); }
       const nowCheck = Date.now();
       if ((coupon.starts_at && nowCheck < coupon.starts_at) || (coupon.ends_at && nowCheck > coupon.ends_at)) return json({ok:false,error:"COUPON_EXPIRED"},400);
       if (subtotal < coupon.min_order) return json({ok:false,error:"COUPON_MIN_ORDER",min_order:coupon.min_order},400);

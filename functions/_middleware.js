@@ -1,19 +1,22 @@
 import { getUser } from "../lib/auth.js";
 
 // الصفحة الرئيسية مفتوحة للزوار. الأدمن وطلباتي محميين.
+// Cloudflare Pages يقدّم الصفحة على /admin و /admin.html معاً، لذلك نطبّع المسار قبل الفحص.
 export async function onRequest({ request, env, next }) {
   const url = new URL(request.url);
   const path = url.pathname;
+  const norm = path.replace(/\/{2,}/g, "/").replace(/\/+$/, "").toLowerCase().replace(/\.html$/, "") || "/";
 
-  const isAdminPage = path === "/admin.html";
-  const isOrdersPage = path === "/orders.html";
+  const isAdminPage = norm === "/admin";
+  const isOrdersPage = norm === "/orders";
 
   if (!isAdminPage && !isOrdersPage) return next();
 
   let user = null;
   try { user = await getUser(env, request); } catch (e) {}
 
-  if (!user) return Response.redirect(url.origin + "/login.html?next=" + encodeURIComponent(path), 302);
+  const nextParam = isAdminPage ? "/admin.html" : "/orders.html";
+  if (!user) return Response.redirect(url.origin + "/login.html?next=" + encodeURIComponent(nextParam), 302);
   if (isAdminPage && !user.is_admin) return Response.redirect(url.origin + "/", 302);
 
   const res = await next();

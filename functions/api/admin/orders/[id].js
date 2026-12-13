@@ -64,6 +64,18 @@ export async function onRequestPost({ params, request, env, data }) {
     if (!upd?.meta || upd.meta.changes !== 1) return json({ ok: false, error: "ORDER_CONFLICT" }, 409);
     // الحالة تغيّرت بنجاح (مرة واحدة فقط) → الآن نرجّع المخزون
     if (restock.length) await env.DB.batch(restock);
+    // إلغاء الطلب يُرجع استخدام الكوبون أيضاً (حتى لا يضيع كوبون محدود الاستخدام)
+    if (body.status === "cancelled") {
+      const oc = await env.DB.prepare("SELECT coupon_id, user_id FROM orders WHERE id=?").bind(id).first();
+      if (oc && oc.coupon_id) {
+        const t = Date.now();
+        await env.DB.batch([
+          env.DB.prepare("DELETE FROM coupon_redemptions WHERE order_id=?").bind(id),
+          env.DB.prepare("UPDATE coupons SET uses_count=CASE WHEN uses_count>0 THEN uses_count-1 ELSE 0 END, updated_at=? WHERE id=?").bind(t, oc.coupon_id),
+          env.DB.prepare("UPDATE coupon_user_usage SET uses_count=CASE WHEN uses_count>0 THEN uses_count-1 ELSE 0 END, updated_at=? WHERE coupon_id=? AND user_id=?").bind(t, oc.coupon_id, oc.user_id),
+        ]);
+      }
+    }
     await env.DB.prepare("INSERT INTO order_status_history(order_id,old_status,new_status,note,created_at) VALUES(?,?,?,?,?)").bind(id, order.status, body.status, String(body.note || "").slice(0,300), now).run();
     await logAdmin(env,data,"order_status_change","order",id,{from:order.status,to:body.status,note:body.note||""});
     return json({ ok: true });

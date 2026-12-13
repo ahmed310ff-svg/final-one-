@@ -38,10 +38,10 @@ export async function onRequestPost({ request, env }) {
     if (!body) return json({ ok: false, error: "BAD_REQUEST" }, 400);
 
     const productId = parseInt(body.product_id, 10);
-    const rating = parseInt(body.rating, 10);
+    const rating = Number(body.rating);
     const comment = typeof body.comment === "string" ? body.comment.trim().slice(0, 500) : "";
 
-    if (!productId || rating < 1 || rating > 5) {
+    if (!productId || !Number.isInteger(rating) || rating < 1 || rating > 5) {
       return json({ ok: false, error: "BAD_INPUT" }, 400);
     }
 
@@ -88,8 +88,11 @@ export async function onRequestPost({ request, env }) {
         return json({
           ok: false,
           error: "COMMENT_REJECTED",
-          remainingDays: 7,
-          message: "تم رفض التعليق لمخالفته قواعد المحتوى. تم إيقاف إمكانية التعليق لمدة 7 أيام."
+          banned: !!mod.banned,
+          remainingDays: mod.banned ? 7 : 0,
+          message: mod.banned
+            ? "تم رفض التعليق لمخالفته قواعد المحتوى. تم إيقاف إمكانية التعليق لمدة 7 أيام."
+            : "تم رفض التعليق لمخالفته قواعد المحتوى. تكرار المخالفة سيؤدي إلى إيقاف التعليق لمدة 7 أيام."
         }, 403);
       }
       if (mod.error === "COMMENT_TOO_SHORT") {

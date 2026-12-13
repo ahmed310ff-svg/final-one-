@@ -57,15 +57,20 @@ export async function onRequestPost({ request, env, data }) {
     }
 
     if (action === "delete_user") {
+      const tgt = await env.DB.prepare("SELECT is_admin FROM users WHERE id = ?").bind(row.user_id).first();
+      if (tgt && tgt.is_admin) return json({ ok: false, error: "CANNOT_DELETE_ADMIN" }, 409);
       // حذف نهائي للحساب (sessions + reviews + wishlist + user)
       await env.DB.batch([
         env.DB.prepare("DELETE FROM sessions WHERE user_id = ?").bind(row.user_id),
         env.DB.prepare("DELETE FROM reviews WHERE user_id = ?").bind(row.user_id),
         env.DB.prepare("DELETE FROM wishlist WHERE user_id = ?").bind(row.user_id),
+        env.DB.prepare("DELETE FROM customer_addresses WHERE user_id = ?").bind(row.user_id),
+        env.DB.prepare("DELETE FROM abandoned_carts WHERE user_id = ?").bind(row.user_id),
         env.DB.prepare("DELETE FROM users WHERE id = ?").bind(row.user_id),
         env.DB.prepare("UPDATE violations SET status = 'closed', admin_note = ? WHERE id = ?")
           .bind("تم حذف الحساب", id)
       ]);
+      await logAdmin(env,data,"user_delete_from_violation","user",row.user_id);
       return json({ ok: true });
     }
 

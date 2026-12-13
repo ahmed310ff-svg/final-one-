@@ -14,9 +14,13 @@ export async function onRequestPost({ request, env }) {
     if (!validId(id) || !password) return json({ ok: false, error: "BAD_CREDENTIALS" }, 401);
 
     await purgeOldAttempts(env);
-    const idKey = "id:" + id;
-    const ipKey = "ip:" + (request.headers.get("CF-Connecting-IP") || "unknown");
-    if (await countAttempts(env, idKey) >= MAX_FAILS || await countAttempts(env, ipKey) >= MAX_FAILS * 4) {
+    const ip = request.headers.get("CF-Connecting-IP") || "unknown";
+    // القفل لكل (رقم + IP) حتى لا يستطيع أي شخص قفل حساب غيره من جهاز واحد،
+    // مع سقف أعلى عالمي للرقم الواحد (تخمين موزّع) وسقف لكل IP.
+    const idKey = "id:" + id + "|" + ip;
+    const idGlobalKey = "idg:" + id;
+    const ipKey = "ip:" + ip;
+    if (await countAttempts(env, idKey) >= MAX_FAILS || await countAttempts(env, idGlobalKey) >= MAX_FAILS * 6 || await countAttempts(env, ipKey) >= MAX_FAILS * 4) {
       return json({ ok: false, error: "RATE_LIMIT" }, 429);
     }
 
@@ -24,11 +28,13 @@ export async function onRequestPost({ request, env }) {
     const hash = await hashPassword(password, user ? user.salt : DUMMY_SALT);
     if (!user || !safeEqual(hash, user.pass_hash)) {
       await addAttempt(env, idKey);
+      await addAttempt(env, idGlobalKey);
       await addAttempt(env, ipKey);
       return json({ ok: false, error: "BAD_CREDENTIALS" }, 401);
     }
 
     await clearAttempts(env, idKey);
+    await clearAttempts(env, idGlobalKey);
     const cookie = await createSession(env, user.id);
     return json({ ok: true, id: user.id }, 200, { "Set-Cookie": cookie });
   } catch (e) {

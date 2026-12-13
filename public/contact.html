@@ -57,6 +57,6 @@
 </footer>
 <div class="drawer-backdrop"><aside class="cart-drawer"><div class="cart-head"><h3>السلة</h3><button data-close-cart style="font-size:24px;color:var(--muted)">×</button></div><div class="cart-body"></div><div class="cart-foot"><div class="cart-total"><span>المجموع</span><strong data-cart-total>0</strong></div><a href="/checkout.html" class="btn btn-primary btn-full">إتمام الطلب</a></div></aside></div>
 <script src="/maison.js"></script>
-<script>fetch('/api/shipping').then(r=>r.json()).then(d=>{if(!d?.ok)return;const a=document.getElementById('contactWhatsapp');if(d.whatsapp_number){a.href='https://wa.me/'+d.whatsapp_number.replace(/\D/g,'')}else{a.style.display='none'}const x=[];if(d.store_phone)x.push('الهاتف: '+d.store_phone);if(d.store_email)x.push('البريد: '+d.store_email);document.getElementById('contactDetails').textContent=x.join(' · ');const eta=document.getElementById('contactDelivery');if(eta)eta.textContent=`توصيل لكل محافظات مصر خلال ${d.delivery_min_days||2}–${d.delivery_max_days||5} أيام عمل`;}).catch(()=>{document.getElementById('contactWhatsapp').style.display='none'});</script>
+<script src="/js/contact.js"></script>
 </body>
 </html>

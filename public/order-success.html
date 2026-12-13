@@ -42,13 +42,6 @@
 </section>
 <footer class="site-footer"><div class="container"><div class="footer-bottom" style="border:none;padding:0"><span>© 2026 MAISON NOIR</span></div></div></footer>
 <script src="/maison.js"></script>
-<script>
-const q = new URLSearchParams(location.search);
-const order = q.get('order') || '';
-const total = Number(q.get('total') || 0);
-document.getElementById('orderNumber').textContent = order ? '#' + order : '—';
-document.getElementById('orderTotal').textContent = total ? 'إجمالي الطلب: ' + MN.money(total) : '';
-document.getElementById('trackLink').href = '/track.html' + (order ? '?order=' + encodeURIComponent(order) : '');
-</script>
+<script src="/js/order-success.js"></script>
 </body>
 </html>

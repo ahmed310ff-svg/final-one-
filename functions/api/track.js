@@ -1,4 +1,4 @@
-import { json, readBody, normalizeDigits } from "../../lib/auth.js";
+import { json, readBody, normalizeDigits, countAttempts, addAttempt, purgeOldAttempts } from "../../lib/auth.js";
 
 export async function onRequestPost({ request, env }) {
   try {
@@ -12,12 +12,24 @@ export async function onRequestPost({ request, env }) {
       return json({ ok: false, error: "BAD_INPUT" }, 400);
     }
 
+    // منع تخمين رقم الهاتف: محاولات فاشلة محدودة لكل IP ولكل طلب
+    const ipKey = "trk:" + (request.headers.get("CF-Connecting-IP") || "unknown");
+    const ordKey = "trko:" + orderId;
+    await purgeOldAttempts(env);
+    if (await countAttempts(env, ipKey) >= 15 || await countAttempts(env, ordKey) >= 10) {
+      return json({ ok: false, error: "RATE_LIMIT" }, 429);
+    }
+
     const order = await env.DB.prepare(
       `SELECT id, customer_name, phone, address, governorate, subtotal, shipping, total, status, shipping_company, tracking_number, estimated_delivery, created_at
        FROM orders WHERE id = ? AND phone = ?`
     ).bind(orderId, phone).first();
 
-    if (!order) return json({ ok: false, error: "NOT_FOUND" }, 404);
+    if (!order) {
+      await addAttempt(env, ipKey);
+      await addAttempt(env, ordKey);
+      return json({ ok: false, error: "NOT_FOUND" }, 404);
+    }
 
     const { results: items } = await env.DB.prepare(
       "SELECT name, price, qty, size, color FROM order_items WHERE order_id = ?"
