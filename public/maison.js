@@ -56,17 +56,17 @@ window.MN = {
     },
     add(item) {
       const items = this.get();
-      const idx = items.findIndex(x => x.id === item.id && x.size === item.size && x.color === item.color);
+      const idx = items.findIndex(x => String(x.id) === String(item.id) && x.size === item.size && x.color === item.color);
       if (idx >= 0) items[idx].qty = (items[idx].qty || 1) + (item.qty || 1);
       else items.push({ ...item, qty: item.qty || 1 });
       this.set(items);
     },
     remove(id, size, color) {
-      this.set(this.get().filter(x => !(x.id === id && x.size === size && x.color === color)));
+      this.set(this.get().filter(x => !(String(x.id) === String(id) && x.size === size && x.color === color)));
     },
     updateQty(id, size, color, qty) {
       const items = this.get();
-      const it = items.find(x => x.id === id && x.size === size && x.color === color);
+      const it = items.find(x => String(x.id) === String(id) && x.size === size && x.color === color);
       if (it) {
         it.qty = Math.max(1, qty);
         this.set(items);
@@ -105,7 +105,7 @@ window.MN = {
             : `<div style="height:100%;display:grid;place-items:center;color:var(--muted);font-size:32px">✧</div>`}
         </a>
         <div class="meta">
-          ${p.c ? `<div class="cat">${this.esc(p.c)}</div>` : ""}
+          ${p.c ? `<div class="cat">${this.esc(({clothes:"ملابس",electronics:"إلكترونيات",acc:"إكسسوارات",home:"المنزل"})[String(p.c).toLowerCase()]||p.c)}</div>` : ""}
           <a href="/product.html?id=${encodeURIComponent(p.id)}" class="name">${this.esc(p.ar || p.en || "منتج")}</a>
           <div class="price">${this.money(price)}${old}</div>
           ${Number(p.rating)>0?`<div class="card-rating"><span>★</span> ${Number(p.rating).toFixed(1)} <small>(${Number(p.reviews||0)})</small></div>`:""}
@@ -164,7 +164,7 @@ function renderCartDrawer() {
 
   body.querySelectorAll("[data-qty-minus]").forEach(btn => {
     btn.onclick = () => {
-      const it = MN.cart.get().find(x => x.id === btn.dataset.qtyMinus && (x.size||"") === btn.dataset.size && (x.color||"") === btn.dataset.color);
+      const it = MN.cart.get().find(x => String(x.id) === btn.dataset.qtyMinus && (x.size||"") === btn.dataset.size && (x.color||"") === btn.dataset.color);
       if (it && it.qty > 1) MN.cart.updateQty(it.id, it.size, it.color, it.qty - 1);
       else MN.cart.remove(btn.dataset.qtyMinus, btn.dataset.size, btn.dataset.color);
       renderCartDrawer(); updateCartBadge();
@@ -172,7 +172,7 @@ function renderCartDrawer() {
   });
   body.querySelectorAll("[data-qty-plus]").forEach(btn => {
     btn.onclick = () => {
-      const it = MN.cart.get().find(x => x.id === btn.dataset.qtyPlus && (x.size||"") === btn.dataset.size && (x.color||"") === btn.dataset.color);
+      const it = MN.cart.get().find(x => String(x.id) === btn.dataset.qtyPlus && (x.size||"") === btn.dataset.size && (x.color||"") === btn.dataset.color);
       if (it) MN.cart.updateQty(it.id, it.size, it.color, (it.qty||1) + 1);
       renderCartDrawer(); updateCartBadge();
     };
@@ -318,7 +318,7 @@ document.addEventListener("DOMContentLoaded", () => {
     try { await fetch('/api/abandoned-cart', {method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({items:MN.cart.get()})}); }
     catch (_) {} finally { syncing = false; }
   };
-  document.addEventListener('mn:cart', () => { if (!signedIn) return; clearTimeout(syncTimer); syncTimer=setTimeout(sync,650); });
+  window.addEventListener('mn:cart', () => { if (!signedIn) return; clearTimeout(syncTimer); syncTimer=setTimeout(sync,650); });
   document.addEventListener('DOMContentLoaded', async () => {
     try { const me=await MN.me(); signedIn=!!(me&&me.ok); if(signedIn && MN.cart.get().length) sync(); } catch (_) {}
   });

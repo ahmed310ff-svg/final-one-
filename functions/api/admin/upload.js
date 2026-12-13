@@ -37,6 +37,7 @@ export async function onRequestPost({ request, env }) {
     if (!detected || detected !== file.type) return json({ ok: false, error: "BAD_TYPE" }, 400);
 
     const ext = detected === "image/png" ? "png" : detected === "image/webp" ? "webp" : detected === "image/gif" ? "gif" : "jpg";
+    if (!env.R2_PUBLIC_URL) return json({ ok: false, error: "R2_PUBLIC_URL_NOT_CONFIGURED", message: "أضف R2_PUBLIC_URL قبل رفع الصور" }, 503);
     const key = `products/${Date.now()}-${Math.random().toString(36).slice(2, 10)}.${ext}`;
 
     await env.IMAGES.put(key, file.stream(), {
@@ -44,19 +45,15 @@ export async function onRequestPost({ request, env }) {
     });
 
     // Public URL — adjust if you use custom domain
-    const base = env.R2_PUBLIC_URL || "";
-    const url = base ? `${base.replace(/\/$/, "")}/${key}` : `/cdn-cgi/image/width=800,quality=85/${key}`;
 
     // If using r2.dev public bucket URL pattern
-    const publicUrl = env.R2_PUBLIC_URL
-      ? `${env.R2_PUBLIC_URL.replace(/\/$/, "")}/${key}`
-      : null;
+    const publicUrl = `${env.R2_PUBLIC_URL.replace(/\/$/, "")}/${key}`;
 
     return json({
       ok: true,
       key,
-      url: publicUrl || url,
-      message: publicUrl ? null : "ضع R2_PUBLIC_URL في Environment Variables لرابط عام مباشر"
+      url: publicUrl,
+      message: null
     });
   } catch (e) {
     console.error("Upload error:", e);

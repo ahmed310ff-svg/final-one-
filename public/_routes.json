@@ -1,5 +1,5 @@
 {
   "version": 1,
   "include": ["/*"],
-  "exclude": []
+  "exclude": ["/maison.css", "/maison.js", "/catalog.js", "/js/*", "/images/*", "/fonts/*", "/*.png", "/*.jpg", "/*.jpeg", "/*.webp", "/*.svg", "/*.ico", "/*.woff", "/*.woff2"]
 }

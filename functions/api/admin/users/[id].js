@@ -31,13 +31,14 @@ export async function onRequestDelete({ params, env, data }) {
       const admins = await env.DB.prepare("SELECT COUNT(*) AS n FROM users WHERE is_admin=1").first();
       if (Number(admins?.n || 0) <= 1) return json({ ok:false, error:"CANNOT_DELETE_LAST_ADMIN" },409);
     }
+    // Keep identity reserved to prevent a later signup inheriting historical orders.
     await env.DB.batch([
       env.DB.prepare("DELETE FROM sessions WHERE user_id = ?").bind(id),
       env.DB.prepare("DELETE FROM customer_addresses WHERE user_id = ?").bind(id),
       env.DB.prepare("DELETE FROM abandoned_carts WHERE user_id = ?").bind(id),
       env.DB.prepare("DELETE FROM reviews WHERE user_id = ?").bind(id),
       env.DB.prepare("DELETE FROM wishlist WHERE user_id = ?").bind(id),
-      env.DB.prepare("DELETE FROM users WHERE id = ?").bind(id)
+      env.DB.prepare("UPDATE users SET disabled = 1, customer_name = '', phone = '' WHERE id = ?").bind(id)
     ]);
     await logAdmin(env,data,"user_delete","user",id);
     return json({ ok: true });

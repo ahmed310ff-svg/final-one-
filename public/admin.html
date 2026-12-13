@@ -506,6 +506,30 @@ html[data-theme="dark"] .pstate.off{background:#343830!important;color:#c3c5bb!i
 html[data-theme="dark"] .sz.low{background:#493b1d!important;color:#f3d48f!important;border-color:#66512a!important}
 html[data-theme="dark"] .sz.out{background:#4b2522!important;color:#ffc0b9!important;border-color:#71352f!important}
 
+
+/* Theme compatibility layer: ensure legacy dashboard components follow the selected mode */
+html[data-theme="dark"] body,
+html[data-theme="dark"] .dashboard-shell,
+html[data-theme="dark"] main,
+html[data-theme="dark"] .workspace,
+html[data-theme="dark"] .content,
+html[data-theme="dark"] .view { background-color:var(--bg)!important; color:var(--ink)!important; }
+html[data-theme="dark"] .workspace-bar,
+html[data-theme="dark"] .panel,
+html[data-theme="dark"] .card,
+html[data-theme="dark"] .stat-card,
+html[data-theme="dark"] .modal-box,
+html[data-theme="dark"] .empty,
+html[data-theme="dark"] .table-wrap { background-color:var(--card)!important; color:var(--ink)!important; border-color:var(--line)!important; }
+html[data-theme="dark"] h1,html[data-theme="dark"] h2,html[data-theme="dark"] h3,
+html[data-theme="dark"] p,html[data-theme="dark"] label,
+html[data-theme="dark"] .view-head p,html[data-theme="dark"] .mut { color:var(--ink)!important; }
+html[data-theme="dark"] input,html[data-theme="dark"] select,
+html[data-theme="dark"] textarea { background:var(--card-2)!important; color:var(--ink)!important; border-color:var(--line)!important; }
+html[data-theme="dark"] table,html[data-theme="dark"] td { color:var(--ink)!important; }
+html[data-theme="dark"] th { background:var(--card-2)!important; color:var(--mute)!important; }
+html[data-theme="dark"] .theme-toggle { background:var(--card-2)!important; color:var(--ink)!important; }
+
 </style>
 </head>
 <body>
@@ -643,7 +667,7 @@ html[data-theme="dark"] .sz.out{background:#4b2522!important;color:#ffc0b9!impor
           <fieldset class="pf-sec">
             <legend><b>3</b> السعر</legend>
             <div class="pf-grid">
-              <div><label for="pf-price">السعر بعد الخصم (ج.م)</label><input id="pf-price" type="number" min="1"></div>
+              <div><label for="pf-price">السعر قبل الخصم (ج.م)</label><input id="pf-price" type="number" min="1"></div>
               <div><label for="pf-disc">نسبة الخصم %</label><input id="pf-disc" type="number" min="0" max="90" value="0"></div>
               <div class="pf-wide"><div class="pf-hint" id="pf-price-hint"></div></div>
             </div>
@@ -762,34 +786,7 @@ html[data-theme="dark"] .sz.out{background:#4b2522!important;color:#ffc0b9!impor
   </div>
 </div>
 
-<script>
-(function(){
-  const root=document.documentElement;
-  let saved='light';
-  try{saved=localStorage.getItem('maison-admin-theme')||'light'}catch(e){}
-  function apply(theme){
-    const next=theme==='dark'?'dark':'light';
-    root.setAttribute('data-theme',next);
-    const btn=document.getElementById('themeToggle');
-    if(btn){
-      const dark=next==='dark';
-      btn.querySelector('.theme-toggle-icon').textContent=dark?'☀':'☾';
-      btn.querySelector('.theme-toggle-label').textContent=dark?'الوضع الفاتح':'الوضع الداكن';
-      btn.setAttribute('aria-label',dark?'تفعيل الوضع الفاتح':'تفعيل الوضع الداكن');
-      btn.title=dark?'تفعيل الوضع الفاتح':'تفعيل الوضع الداكن';
-    }
-  }
-  apply(saved);
-  document.addEventListener('DOMContentLoaded',function(){
-    apply(root.getAttribute('data-theme')||'light');
-    const btn=document.getElementById('themeToggle');
-    if(btn)btn.addEventListener('click',function(){
-      const next=root.getAttribute('data-theme')==='dark'?'light':'dark';
-      apply(next);try{localStorage.setItem('maison-admin-theme',next)}catch(e){}
-    });
-  });
-})();
-</script>
+<script src="/js/admin-theme.js" defer></script>
 <script src="/catalog.js"></script>
 <script src="/js/admin.js"></script>
 </body>

@@ -15,26 +15,24 @@ export async function onRequestPost({ request, env }) {
 
     await purgeOldAttempts(env);
     const ip = request.headers.get("CF-Connecting-IP") || "unknown";
-    // القفل لكل (رقم + IP) حتى لا يستطيع أي شخص قفل حساب غيره من جهاز واحد،
-    // مع سقف أعلى عالمي للرقم الواحد (تخمين موزّع) وسقف لكل IP.
+    // حدود لكل (رقم + IP) ولكل IP، ولا يوجد قفل عالمي للحساب حتى لا يستطيع مهاجم تعطيله من عناوين متعددة.
     const idKey = "id:" + id + "|" + ip;
-    const idGlobalKey = "idg:" + id;
     const ipKey = "ip:" + ip;
-    if (await countAttempts(env, idKey) >= MAX_FAILS || await countAttempts(env, idGlobalKey) >= MAX_FAILS * 6 || await countAttempts(env, ipKey) >= MAX_FAILS * 4) {
+    // Record each request before checking the threshold / running the expensive PBKDF2.
+    await addAttempt(env, idKey);
+    await addAttempt(env, ipKey);
+    if (await countAttempts(env, idKey) > MAX_FAILS || await countAttempts(env, ipKey) > MAX_FAILS * 4) {
       return json({ ok: false, error: "RATE_LIMIT" }, 429);
     }
 
-    const user = await env.DB.prepare("SELECT id, pass_hash, salt FROM users WHERE id = ?").bind(id).first();
+    const user = await env.DB.prepare("SELECT id, pass_hash, salt, disabled FROM users WHERE id = ?").bind(id).first();
     const hash = await hashPassword(password, user ? user.salt : DUMMY_SALT);
-    if (!user || !safeEqual(hash, user.pass_hash)) {
-      await addAttempt(env, idKey);
-      await addAttempt(env, idGlobalKey);
-      await addAttempt(env, ipKey);
+    if (!user || user.disabled || !safeEqual(hash, user.pass_hash)) {
       return json({ ok: false, error: "BAD_CREDENTIALS" }, 401);
     }
 
     await clearAttempts(env, idKey);
-    await clearAttempts(env, idGlobalKey);
+    await clearAttempts(env, ipKey);
     const cookie = await createSession(env, user.id);
     return json({ ok: true, id: user.id }, 200, { "Set-Cookie": cookie });
   } catch (e) {

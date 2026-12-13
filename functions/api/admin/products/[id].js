@@ -34,11 +34,11 @@ export async function onRequestPut({ request, env, params, data }) {
 
     const r = await env.DB.prepare(
       `UPDATE products SET group_key=?, color_name=?, color_hex=?, name_ar=?, name_en=?, category=?, price=?, discount=?,
-         emoji=?, bg_color=?, active=?, stock=?, size_stock=?, image_url=?, images=?, description_ar=?, description_en=?, sort_order=?
+         emoji=?, bg_color=?, active=?, image_url=?, images=?, description_ar=?, description_en=?, sort_order=?
        WHERE id=?`
     ).bind(
       v.group_key, v.color_name, v.color_hex, v.name_ar, v.name_en, v.category, v.price, v.discount,
-      v.emoji, v.bg_color, v.active, v.stock, v.size_stock, v.image_url, v.images, v.description_ar, v.description_en, v.sort_order,
+      v.emoji, v.bg_color, v.active, v.image_url, v.images, v.description_ar, v.description_en, v.sort_order,
       id
     ).run();
 

@@ -32,7 +32,7 @@
         <div class="pdp-price">${money(price)} ${Number(selected.d)>0?`<span class="old">${money(selected.p)}</span>`:''}</div>
         ${colors.length>1?`<div class="option-group"><span class="option-label">اللون: <b>${MN.esc(selected.name||'') }</b></span><div class="color-list">${colors.map(c=>`<button type="button" class="color-swatch ${c.id===selected.id?'active':''}" data-color-id="${c.id}" title="${MN.esc(c.name||'لون') }" aria-label="${MN.esc(c.name||'اختيار اللون') }" ${!available(c)?'data-soldout="true"':''}><span style="background:${/^#[0-9a-fA-F]{3,8}$/.test(c.hex||'')?c.hex:'#777'}"></span></button>`).join('')}</div></div>`:''}
         ${sizes.length?`<div class="option-group"><div class="option-label-row"><span class="option-label">المقاس</span><button type="button" class="text-link" id="sizeGuide">دليل المقاسات</button></div><div class="size-list">${sizes.map(([sz,qty])=>`<button type="button" class="size-btn ${sz===selectedSize?'active':''} ${Number(qty)<=0?'disabled':''}" data-size="${MN.esc(sz)}" ${Number(qty)<=0?'disabled':''}>${MN.esc(sz)}</button>`).join('')}</div><small class="stock-hint">${available(selected)?'اختَر المقاس المناسب لك':'نفدت هذه القطعة حالياً'}</small></div>`:''}
-        <div class="pdp-actions"><button class="btn btn-primary btn-full" id="addCart" ${!available(selected)?'disabled':''}>أضف إلى السلة</button><button class="btn btn-outline btn-full" id="buyNow" ${!available(selected)?'disabled':''}>اشترِ الآن</button></div>
+        <div class="pdp-actions"><button class="btn btn-outline btn-full" id="addWishlist" type="button">♡ أضف للمفضلة</button><button class="btn btn-primary btn-full" id="addCart" ${!available(selected)?'disabled':''}>أضف إلى السلة</button><button class="btn btn-outline btn-full" id="buyNow" ${!available(selected)?'disabled':''}>اشترِ الآن</button></div>
         <div class="pdp-desc">${MN.esc(group.desc_ar||'قطعة منتقاة بعناية من MAISON NOIR، بتفاصيل مدروسة وخامات مختارة.')}</div>
         <div class="product-assurance"><span>✓ جودة مختارة بعناية</span><span>✓ توصيل لكل محافظات مصر</span><span>✓ الدفع عند الاستلام</span></div>
       </div>`;
@@ -47,6 +47,7 @@
       updateCartBadge(); MN.toast('تمت الإضافة إلى السلة'); return true;
     };
     document.getElementById('addCart').onclick=()=>{if(add())openCart();};
+    const fav=document.getElementById('addWishlist');if(fav)fav.onclick=async()=>{const me=await MN.me();if(!me?.ok){location.href='/login.html?next='+encodeURIComponent(location.pathname+location.search);return;}const r=await fetch('/api/wishlist',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({product_id:selected.id})});const d=await r.json().catch(()=>({}));MN.toast(d.ok?'أضيف المنتج للمفضلة':'تعذر الإضافة للمفضلة',!d.ok);};
     document.getElementById('buyNow').onclick=()=>{if(add())location.href='/checkout.html';};
     const guide=document.getElementById('sizeGuide'); if(guide) guide.onclick=showSizeGuide;
   }

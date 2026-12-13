@@ -4,7 +4,8 @@ import { getUser } from "../lib/auth.js";
 // Cloudflare Pages يقدّم الصفحة على /admin و /admin.html معاً، لذلك نطبّع المسار قبل الفحص.
 export async function onRequest({ request, env, next }) {
   const url = new URL(request.url);
-  const path = url.pathname;
+  let path = url.pathname;
+  try { path = decodeURIComponent(path); } catch (_) { return new Response("Bad Request", { status: 400 }); }
   const norm = path.replace(/\/{2,}/g, "/").replace(/\/+$/, "").toLowerCase().replace(/\.html$/, "") || "/";
 
   const isAdminPage = norm === "/admin";
