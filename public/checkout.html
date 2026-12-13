@@ -351,29 +351,33 @@
     const data = validate();
     if (!data) return;
 
+    // يجب تسجيل الدخول قبل إنشاء الطلب (الـ API يتطلب جلسة)
+    const me = await MN.me();
+    if (!me || !me.user) {
+      MN.toast("سجّل دخولك أولاً لإتمام الطلب", true);
+      setTimeout(() => { location.href = "/login.html"; }, 900);
+      return;
+    }
+
     const notes = document.getElementById("notes").value.trim();
     const btn = document.getElementById("placeOrder");
     btn.disabled = true;
     btn.textContent = "جاري إنشاء الطلب...";
 
     try {
+      // شكل البيانات المطلوب من /api/order
       const payload = {
-        items: items.map(it => ({
-          product_id: it.id,
-          size: it.size || null,
-          color: it.color || null,
-          qty: it.qty || 1,
-          price: it.price
-        })),
-        customer: {
-          name: data.firstName + " " + data.lastName,
-          phone: data.phone,
-          address: `${data.address}، ${data.city}، ${data.governorate}`,
-          governorate: data.governorate,
-          notes
-        },
-        shipping_method: shipping,
-        coupon: couponCode || null
+        name: data.firstName + " " + data.lastName,
+        phone: data.phone,
+        address: `${data.address}، ${data.city}`,
+        governorate: data.governorate,
+        notes: notes || undefined,
+        coupon_code: couponCode || "",
+        lines: items.map(it => ({
+          id: Number(it.id),
+          qty: Number(it.qty || 1),
+          size: it.size || ""
+        }))
       };
 
       const r = await fetch("/api/order", {
@@ -382,21 +386,62 @@
         body: JSON.stringify(payload)
       });
       const d = await r.json();
+
       if (d.ok) {
         MN.cart.clear();
         updateCartBadge();
-        location.href = "/track.html?order=" + encodeURIComponent(d.order_id || d.id || "");
-      } else {
-        MN.toast(d.error || "تعذر إنشاء الطلب", true);
-        btn.disabled = false;
-        btn.textContent = "تأكيد الطلب";
+        location.href = "/track.html?order=" + encodeURIComponent(d.id || d.order_id || "");
+        return;
       }
+
+      const errMap = {
+        BAD_NAME: "الاسم غير صالح — أدخل اسماً من حرفين على الأقل",
+        BAD_PHONE: "رقم الموبايل غير صحيح",
+        BAD_ADDRESS: "العنوان قصير أو غير مكتمل",
+        BAD_GOVERNORATE: "اختر محافظة صحيحة من القائمة",
+        EMPTY_CART: "السلة فارغة",
+        OUT_OF_STOCK: "بعض المنتجات غير متاحة بالمخزون" + (d.product ? (" — " + d.product) : ""),
+        BAD_SIZE: "المقاس غير متاح لهذا المنتج",
+        UNAUTHORIZED: "يجب تسجيل الدخول أولاً",
+        RATE_LIMIT: "طلبات كثيرة — انتظر دقيقة ثم أعد المحاولة",
+        DUPLICATE_ORDER: "تم إرسال طلب مشابه للتو — انتظر دقيقة",
+        BAD_REQUEST: "بيانات غير مكتملة",
+        SERVER_ERROR: "خطأ في السيرفر — حاول لاحقاً"
+      };
+
+      if (d.error === "UNAUTHORIZED") {
+        MN.toast(errMap.UNAUTHORIZED, true);
+        setTimeout(() => { location.href = "/login.html"; }, 900);
+      } else if (d.error === "BAD_NAME") {
+        setError("firstName", errMap.BAD_NAME);
+        setError("lastName", errMap.BAD_NAME);
+        document.getElementById("firstName").focus();
+        MN.toast(errMap.BAD_NAME, true);
+      } else if (d.error === "BAD_PHONE") {
+        setError("phone", errMap.BAD_PHONE);
+        document.getElementById("phone").focus();
+        MN.toast(errMap.BAD_PHONE, true);
+      } else if (d.error === "BAD_ADDRESS") {
+        setError("address", errMap.BAD_ADDRESS);
+        document.getElementById("address").focus();
+        MN.toast(errMap.BAD_ADDRESS, true);
+      } else if (d.error === "BAD_GOVERNORATE") {
+        setError("governorate", errMap.BAD_GOVERNORATE);
+        document.getElementById("governorate").focus();
+        MN.toast(errMap.BAD_GOVERNORATE, true);
+      } else {
+        MN.toast(errMap[d.error] || d.error || "تعذر إنشاء الطلب", true);
+      }
+
+      btn.disabled = false;
+      btn.textContent = "تأكيد الطلب";
     } catch (e) {
       MN.toast("حدث خطأ في الاتصال", true);
       btn.disabled = false;
       btn.textContent = "تأكيد الطلب";
     }
   };
+
 })();
 </script>
 </body>
