@@ -512,11 +512,17 @@ async function loadActivity(){const r=await api('/api/admin/activity');if(!r.ok|
 
 // ---------- تبويبات ----------
 document.querySelectorAll(".tab").forEach(tab => {
+  tab.setAttribute("aria-controls", "view-" + tab.dataset.view);
+  tab.setAttribute("aria-current", tab.classList.contains("on") ? "page" : "false");
   tab.onclick = () => {
-    document.querySelectorAll(".tab").forEach(x => x.classList.remove("on"));
+    document.querySelectorAll(".tab").forEach(x => { x.classList.remove("on"); x.setAttribute("aria-current", "false"); });
     document.querySelectorAll(".view").forEach(x => x.classList.remove("on"));
     tab.classList.add("on");
+    tab.setAttribute("aria-current", "page");
     $("view-"+tab.dataset.view).classList.add("on");
+    const pageTitle = $("view-"+tab.dataset.view)?.querySelector("h1")?.textContent?.trim();
+    const workspaceTitle = document.querySelector(".workspace-bar strong");
+    if (workspaceTitle && pageTitle) workspaceTitle.textContent = pageTitle;
     if(tab.dataset.view === "overview") loadOverview();
     if(tab.dataset.view === "orders") loadOrders();
     if(tab.dataset.view === "products") loadProducts();
