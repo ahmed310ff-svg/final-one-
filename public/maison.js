@@ -1,5 +1,13 @@
 /* MAISON NOIR — Shared utilities */
 window.MN = {
+  normalizeSearch(s) {
+    return String(s || "").normalize("NFKC").toLowerCase()
+      .replace(/[\u064B-\u065F\u0670]/g, "").replace(/ـ/g, "")
+      .replace(/[أإآٱ]/g, "ا").replace(/ى/g, "ي").replace(/ة/g, "ه")
+      .replace(/[٠-٩]/g, d => String("٠١٢٣٤٥٦٧٨٩".indexOf(d)))
+      .replace(/[۰-۹]/g, d => String("۰۱۲۳۴۵۶۷۸۹".indexOf(d)))
+      .replace(/[\s\-_]+/g, " ").trim();
+  },
   money(n) {
     return Number(n || 0).toLocaleString("ar-EG") + " ج.م";
   },
@@ -24,12 +32,14 @@ window.MN = {
     const r = await fetch("/api/products/" + encodeURIComponent(id), { cache: "no-store" });
     const d = await r.json();
     if (!d.ok) throw new Error("المنتج غير موجود");
-    return d.product || d;
+    return { ...(d.product || d), reviews_list: d.reviews || [] };
   },
   async me() {
     try {
       const r = await fetch("/api/me", { cache: "no-store" });
-      return r.ok ? await r.json() : null;
+      if (!r.ok) return null;
+      const d = await r.json();
+      return d && d.ok ? { ...d, user: { id: d.id, is_admin: !!d.is_admin } } : null;
     } catch {
       return null;
     }
@@ -98,6 +108,7 @@ window.MN = {
           ${p.c ? `<div class="cat">${this.esc(p.c)}</div>` : ""}
           <a href="/product.html?id=${encodeURIComponent(p.id)}" class="name">${this.esc(p.ar || p.en || "منتج")}</a>
           <div class="price">${this.money(price)}${old}</div>
+          ${Number(p.rating)>0?`<div class="card-rating"><span>★</span> ${Number(p.rating).toFixed(1)} <small>(${Number(p.reviews||0)})</small></div>`:""}
         </div>
       </article>`;
   }
@@ -186,4 +197,29 @@ document.addEventListener("DOMContentLoaded", () => {
   });
   const bd = document.querySelector(".drawer-backdrop");
   if (bd) bd.addEventListener("click", e => { if (e.target === bd) closeCart(); });
+});
+
+
+/* Accessible responsive navigation */
+document.addEventListener("DOMContentLoaded", () => {
+  const toggle = document.querySelector(".mobile-nav-toggle");
+  const nav = document.querySelector(".site-header .nav");
+  if (!toggle || !nav) return;
+  toggle.setAttribute("aria-expanded", "false");
+  toggle.addEventListener("click", () => {
+    const open = nav.classList.toggle("nav-open");
+    toggle.setAttribute("aria-expanded", String(open));
+    document.body.classList.toggle("nav-visible", open);
+  });
+  nav.querySelectorAll("a").forEach(a => a.addEventListener("click", () => {
+    nav.classList.remove("nav-open"); document.body.classList.remove("nav-visible"); toggle.setAttribute("aria-expanded", "false");
+  }));
+  document.addEventListener("keydown", e => { if (e.key === "Escape") { nav.classList.remove("nav-open"); document.body.classList.remove("nav-visible"); toggle.setAttribute("aria-expanded", "false"); } });
+});
+
+
+/* Route signed-in customers to their account instead of the login form */
+document.addEventListener("DOMContentLoaded", async () => {
+  const me = await MN.me();
+  if (me && me.ok) document.querySelectorAll('a[href="/login.html"]').forEach(a => { a.href = "/profile.html"; a.setAttribute("aria-label", "حسابي"); });
 });

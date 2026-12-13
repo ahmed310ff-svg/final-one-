@@ -123,6 +123,8 @@
 
 <script src="/maison.js"></script>
 <script>
+const returnTo = new URLSearchParams(location.search).get("return");
+function afterAuth(){ let safe="/"; try { const target=new URL(returnTo||"/",location.origin); if(target.origin===location.origin) safe=target.pathname+target.search+target.hash; } catch {} location.replace(safe); }
 const tabs = document.querySelectorAll("[data-tab]");
 const loginForm = document.getElementById("loginForm");
 const registerForm = document.getElementById("registerForm");
@@ -131,7 +133,7 @@ function normDigits(s) {
   return String(s || "").replace(/[٠-٩۰-۹]/g, d => {
     const ar = "٠١٢٣٤٥٦٧٨٩".indexOf(d);
     if (ar !== -1) return String(ar);
-    const fa = "۰۱۲۳٤٥٦٧٨٩".indexOf(d);
+    const fa = "۰۱۲۳۴۵۶۷۸۹".indexOf(d);
     return fa !== -1 ? String(fa) : d;
   }).replace(/\s+/g, "").trim();
 }
@@ -172,7 +174,7 @@ loginForm.onsubmit = async e => {
     const d = await r.json();
     if (d.ok) {
       MN.toast("تم الدخول بنجاح");
-      location.href = "/";
+      afterAuth();
     } else {
       const msg = {
         BAD_CREDENTIALS: "رقم أو كلمة مرور غير صحيحة",
@@ -217,7 +219,7 @@ registerForm.onsubmit = async e => {
     const d = await r.json();
     if (d.ok) {
       MN.toast("تم إنشاء الحساب بنجاح");
-      location.href = "/";
+      afterAuth();
     } else {
       const msg = {
         INVALID_ID: "رقم غير صالح",

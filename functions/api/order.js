@@ -31,6 +31,7 @@ async function sendNewOrderEmail(env, payload) {
     `الهاتف: ${payload.phone}`,
     `المحافظة: ${payload.governorate || "-"}`,
     `العنوان: ${payload.address}`,
+    `ملاحظات العميل: ${payload.notes || "—"}`,
     `المجموع الفرعي: ${payload.subtotal} ج.م`,
     `الشحن: ${payload.shipping} ج.م`,
     `كوبون الخصم: ${payload.couponCode || "—"} (${payload.discount || 0} ج.م)`,
@@ -103,6 +104,7 @@ export async function onRequestPost({ request, env }) {
     const name = typeof body.name === "string" ? body.name.trim().slice(0, 100) : "";
     const phone = typeof body.phone === "string" ? body.phone.replace(/\D/g, "").slice(0, 15) : "";
     const address = typeof body.address === "string" ? body.address.trim().slice(0, 300) : "";
+    const notes = typeof body.notes === "string" ? body.notes.trim().slice(0, 500) : "";
     const governorate = typeof body.governorate === "string" ? body.governorate.trim().slice(0, 50) : "";
     const lines = Array.isArray(body.lines) ? body.lines.slice(0, MAX_LINES) : [];
     const couponCode = typeof body.coupon_code === "string" ? body.coupon_code.trim().toUpperCase().replace(/\s+/g, "") : "";
@@ -143,7 +145,7 @@ export async function onRequestPost({ request, env }) {
       let row = rowCache.get(pid);
       if (!row) {
         row = await env.DB.prepare(
-          "SELECT id, name_ar, color_name, price, stock, size_stock FROM products WHERE id = ? AND active = 1"
+          "SELECT id, name_ar, color_name, price, discount, stock, size_stock FROM products WHERE id = ? AND active = 1"
         ).bind(pid).first();
         if (!row) return json({ ok: false, error: "PRODUCT_UNAVAILABLE" }, 409);
         rowCache.set(pid, row);
@@ -160,16 +162,17 @@ export async function onRequestPost({ request, env }) {
         }, 409);
       }
 
+      const unitPrice = Math.round((Number(row.price) || 0) * (100 - Math.max(0, Math.min(90, Number(row.discount) || 0))) / 100);
       items.push({
         id: row.id,
         name: row.name_ar,
-        price: Number(row.price) || 0,
+        price: unitPrice,
         qty,
         size: size || null,
         color: row.color_name || null,
         row
       });
-      subtotal += (Number(row.price) || 0) * qty;
+      subtotal += unitPrice * qty;
     }
 
     if (!items.length) return json({ ok: false, error: "EMPTY_CART" }, 400);
@@ -219,8 +222,8 @@ export async function onRequestPost({ request, env }) {
 
     // إنشاء الطلب (وأي فشل بعد خصم المخزون يرجّع المخزون ويحذف الطلب الناقص)
     const ins = await env.DB.prepare(
-      "INSERT INTO orders (user_id, customer_name, phone, address, governorate, subtotal, shipping, total, coupon_id, coupon_code, discount_amount, status, created_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 'pending', ?)"
-    ).bind(user.id, name, phone, address, governorate, subtotal, shipping, total, coupon ? coupon.id : null, couponCode || null, discount, now).run();
+      "INSERT INTO orders (user_id, customer_name, phone, address, governorate, subtotal, shipping, total, coupon_id, coupon_code, discount_amount, status, notes, created_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 'pending', ?, ?)"
+    ).bind(user.id, name, phone, address, governorate, subtotal, shipping, total, coupon ? coupon.id : null, couponCode || null, discount, notes, now).run();
 
     orderId = ins && ins.meta ? ins.meta.last_row_id : null;
     if (!orderId) throw new Error("Failed to obtain inserted order id");
@@ -243,7 +246,7 @@ export async function onRequestPost({ request, env }) {
 
     try {
       await sendNewOrderEmail(env, {
-        orderId, name, phone, address, governorate, subtotal, shipping, total, couponCode, discount, items,
+        orderId, name, phone, address, governorate, notes, subtotal, shipping, total, couponCode, discount, items,
       });
     } catch (emailErr) {
       console.error("Order email notification failed:", emailErr);

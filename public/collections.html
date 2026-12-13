@@ -9,7 +9,7 @@
 </head>
 <body>
 
-<div class="topbar">شحن مجاني للطلبات فوق 3000 ج.م · توصيل لكل محافظات مصر</div>
+<div class="topbar">شحن مجاني للطلبات من 1000 ج.م فأكثر · توصيل لكل محافظات مصر</div>
 
 <header class="site-header">
   <button class="mobile-nav-toggle" aria-label="القائمة" id="menuToggle">
@@ -85,6 +85,7 @@
         <a href="/story.html">قصتنا</a>
       </div>
     </div>
+    <div class="footer-policy-links"><a href="/policy.html#shipping">الشحن والتوصيل</a><a href="/policy.html#exchange">الاستبدال</a><a href="/policy.html#privacy">الخصوصية</a><a href="/policy.html#terms">الشروط والأحكام</a><a href="/profile.html">حسابي والعناوين</a></div>
     <div class="footer-bottom">
       <span>© 2026 MAISON NOIR</span>
     </div>
@@ -125,13 +126,13 @@
   catChips.innerHTML = cats.map(c => `<div class="filter-chip" data-cat="${MN.esc(c)}">${MN.esc(c)}</div>`).join("");
 
   function draw() {
-    const q = (searchInput.value || "").trim().toLowerCase();
+    const q = MN.normalizeSearch(searchInput.value);
     let list = products;
     if (activeCat) list = list.filter(p => p.c === activeCat);
     if (q) list = list.filter(p =>
-      (p.ar || "").toLowerCase().includes(q) ||
-      (p.en || "").toLowerCase().includes(q) ||
-      (p.c || "").toLowerCase().includes(q)
+      MN.normalizeSearch(p.ar).includes(q) ||
+      MN.normalizeSearch(p.en).includes(q) ||
+      MN.normalizeSearch(p.c).includes(q)
     );
     grid.innerHTML = list.length
       ? list.map(p => MN.productCard(p)).join("")

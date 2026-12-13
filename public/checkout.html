@@ -64,7 +64,7 @@
 </head>
 <body>
 
-<header class="site-header">
+<header class="site-header"><button class="mobile-nav-toggle" aria-label="القائمة" aria-expanded="false"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M4 7h16M4 12h16M4 17h16"/></svg></button>
   <a href="/" class="brand">MAISON <span>NOIR</span></a>
   <nav class="nav">
     <a href="/collections.html">المتجر</a>
@@ -80,6 +80,7 @@
       <h1>إتمام الطلب</h1>
       <p class="checkout-sub">أدخل بيانات التوصيل بدقة لضمان وصول طلبك في الموعد</p>
 
+      <div id="savedAddressWrap" class="form-group" style="display:none"><label for="savedAddress">استخدم عنواناً محفوظاً</label><select id="savedAddress"><option value="">إدخال عنوان جديد</option></select></div>
       <div class="form-row">
         <div class="form-group" id="fg-firstName">
           <label for="firstName">الاسم الأول</label>
@@ -119,7 +120,6 @@
           <option value="السويس">السويس</option>
           <option value="شمال سيناء">شمال سيناء</option>
           <option value="جنوب سيناء">جنوب سيناء</option>
-          <option value="بورسعيد">بورسعيد</option>
           <option value="الفيوم">الفيوم</option>
           <option value="بني سويف">بني سويف</option>
           <option value="المنيا">المنيا</option>
@@ -136,10 +136,9 @@
       </div>
 
       <div class="form-group" id="fg-city">
-        <label for="city">المدينة / المنطقة</label>
+        <label for="city">المدينة / المنطقة (اختياري)</label>
         <input type="text" id="city" autocomplete="address-level2" placeholder="مثال: مدينة نصر، المعادي، الشيخ زايد">
-        <div class="field-error" id="err-city">أدخل المدينة أو المنطقة</div>
-      </div>
+        <div class="field-error" id="err-city"></div>
 
       <div class="form-group" id="fg-address">
         <label for="address">العنوان بالتفصيل</label>
@@ -153,12 +152,9 @@
       </div>
 
       <div class="form-group" style="margin-top:28px">
-        <label>طريقة الشحن</label>
-        <div class="shipping-options" id="shipOpts">
-          <button type="button" class="ship-opt active" data-ship="regular" data-fee="30">عادي — 30 ج.م</button>
-          <button type="button" class="ship-opt" data-ship="next" data-fee="50">يوم تالي — 50 ج.م</button>
-          <button type="button" class="ship-opt" data-ship="same" data-fee="80">نفس اليوم — 80 ج.م</button>
-        </div>
+        <label>الشحن</label>
+        <p id="deliveryEstimate" class="delivery-estimate">موعد التوصيل التقديري يظهر بعد اختيار المحافظة.</p>
+        <p id="shippingHint" style="font-size:12px;color:var(--muted)">تُحسب تكلفة الشحن تلقائياً حسب المحافظة، والشحن مجاني للطلبات من 1000 ج.م.</p>
       </div>
 
       <div class="form-group">
@@ -186,7 +182,7 @@
       <div id="summaryItems"></div>
       <div class="summary-totals">
         <div class="summary-row"><span>المجموع الفرعي</span><span id="subtotal">0 ج.م</span></div>
-        <div class="summary-row"><span>الشحن</span><span id="shippingCost">30 ج.م</span></div>
+        <div class="summary-row"><span>الشحن</span><span id="shippingCost">اختر المحافظة</span></div>
         <div class="summary-row" id="discountRow" style="display:none"><span>الخصم</span><span id="discountVal" style="color:var(--success)">0</span></div>
         <div class="summary-row total"><span>الإجمالي</span><strong id="grandTotal">0 ج.م</strong></div>
       </div>
@@ -208,16 +204,27 @@
     return;
   }
 
-  let shipping = "regular";
-  let shippingFee = 30;
+  let shippingFee = 0;
+  const shippingRates = {
+    "القاهرة":40,"الجيزة":40,"الإسكندرية":45,"القليوبية":45,"البحيرة":50,
+    "المنوفية":50,"الغربية":50,"الدقهلية":50,"كفر الشيخ":55,"دمياط":55,
+    "بورسعيد":55,"الإسماعيلية":55,"السويس":55,"الشرقية":50,"الفيوم":55,
+    "بني سويف":60,"المنيا":65,"أسيوط":70,"سوهاج":75,"قنا":80,"الأقصر":80,
+    "أسوان":85,"البحر الأحمر":90,"شمال سيناء":90,"جنوب سيناء":95,
+    "مطروح":85,"الوادي الجديد":100
+  };
   let discount = 0;
   let couponCode = "";
+  let savedAddresses = [];
+  function addBusinessDays(days){const d=new Date();let n=0;while(n<days){d.setDate(d.getDate()+1);if(d.getDay()!==5&&d.getDay()!==6)n++;}return d;}
+  function updateEta(gov){const el=document.getElementById('deliveryEstimate');if(!el)return;if(!gov){el.textContent='موعد التوصيل التقديري يظهر بعد اختيار المحافظة.';return;}const a=addBusinessDays(2),b=addBusinessDays(5);el.textContent=`موعد التوصيل المتوقع إلى ${gov}: من ${a.toLocaleDateString('ar-EG')} إلى ${b.toLocaleDateString('ar-EG')} (تقديري، أيام العمل).`;}
+
 
   function normDigits(s) {
     return String(s || "").replace(/[٠-٩۰-۹]/g, d => {
       const ar = "٠١٢٣٤٥٦٧٨٩".indexOf(d);
       if (ar !== -1) return String(ar);
-      const fa = "۰۱۲۳٤٥٦٧٨٩".indexOf(d);
+      const fa = "۰۱۲۳۴۵۶۷۸۹".indexOf(d);
       return fa !== -1 ? String(fa) : d;
     }).replace(/\s+/g, "").trim();
   }
@@ -239,7 +246,16 @@
       </div>
     `).join("");
     document.getElementById("subtotal").textContent = MN.money(sub);
-    document.getElementById("shippingCost").textContent = MN.money(shippingFee);
+    const governorate = document.getElementById("governorate").value;
+    const freeShipping = sub >= 1000;
+    updateEta(governorate);
+    shippingFee = freeShipping ? 0 : (shippingRates[governorate] ?? 0);
+    document.getElementById("shippingCost").textContent =
+      freeShipping ? "مجاني" : (governorate ? MN.money(shippingFee) : "اختر المحافظة");
+    const hint = document.getElementById("shippingHint");
+    if (hint) hint.textContent = freeShipping
+      ? "مبروك! حصلت على شحن مجاني."
+      : "تُحسب تكلفة الشحن تلقائياً حسب المحافظة، والشحن مجاني للطلبات من 1000 ج.م.";
     const discRow = document.getElementById("discountRow");
     if (discount > 0) {
       discRow.style.display = "";
@@ -248,6 +264,7 @@
     document.getElementById("grandTotal").textContent = MN.money(Math.max(0, sub + shippingFee - discount));
   }
   renderSummary();
+  (async()=>{try{const me=await MN.me();if(!me?.ok){MN.toast('سجّل الدخول أولاً لإتمام الطلب',true);location.href='/login.html?return='+encodeURIComponent('/checkout.html');return;}const [pr,ar]=await Promise.all([fetch('/api/profile').then(r=>r.json()),fetch('/api/addresses').then(r=>r.json())]);if(pr.ok){const n=(pr.profile.customer_name||'').trim().split(/\s+/);document.getElementById('firstName').value=n.shift()||'';document.getElementById('lastName').value=n.join(' ');document.getElementById('phone').value=pr.profile.phone||'';}savedAddresses=ar.addresses||[];if(savedAddresses.length){const wrap=document.getElementById('savedAddressWrap'),sel=document.getElementById('savedAddress');wrap.style.display='';sel.innerHTML='<option value="">إدخال عنوان جديد</option>'+savedAddresses.map(a=>`<option value="${a.id}">${MN.esc(a.label)} — ${MN.esc(a.governorate)}</option>`).join('');sel.onchange=()=>{const a=savedAddresses.find(x=>String(x.id)===sel.value);if(!a)return;const n=(a.customer_name||'').trim().split(/\s+/);document.getElementById('firstName').value=n.shift()||'';document.getElementById('lastName').value=n.join(' ');document.getElementById('phone').value=a.phone;document.getElementById('governorate').value=a.governorate;document.getElementById('address').value=a.address;document.getElementById('city').value='';renderSummary();};const preferred=savedAddresses.find(a=>a.is_default);if(preferred){sel.value=String(preferred.id);sel.onchange();}}}catch(e){console.warn('Prefill skipped',e);}})();
 
   // clear error on input
   ["firstName","lastName","phone","city","address","governorate"].forEach(id => {
@@ -261,14 +278,7 @@
     el.addEventListener("change", clear);
   });
 
-  document.getElementById("shipOpts").addEventListener("click", e => {
-    const btn = e.target.closest(".ship-opt");
-    if (!btn) return;
-    shipping = btn.dataset.ship;
-    shippingFee = Number(btn.dataset.fee) || 30;
-    document.querySelectorAll(".ship-opt").forEach(b => b.classList.toggle("active", b === btn));
-    renderSummary();
-  });
+  document.getElementById("governorate").addEventListener("change", renderSummary);
 
   document.getElementById("applyCoupon").onclick = async () => {
     const code = document.getElementById("coupon").value.trim();
@@ -289,7 +299,15 @@
         renderSummary();
       } else {
         discount = 0; couponCode = "";
-        msg.textContent = d.error || "كود غير صالح";
+        const couponErrors = {
+          UNAUTHORIZED: "سجّل دخولك أولاً لتطبيق كود الخصم",
+          COUPON_INVALID: "كود الخصم غير صحيح أو غير متاح",
+          COUPON_EXPIRED: "انتهت صلاحية كود الخصم",
+          COUPON_MIN_ORDER: "قيمة الطلب لا تحقق الحد الأدنى للكوبون",
+          COUPON_LIMIT: "تم استخدام الكوبون بالكامل",
+          COUPON_USER_LIMIT: "وصلت إلى الحد المسموح لاستخدام هذا الكوبون"
+        };
+        msg.textContent = couponErrors[d.error] || "تعذر تطبيق كود الخصم";
         msg.style.color = "var(--error)";
         renderSummary();
       }
@@ -328,7 +346,6 @@
       firstBad = firstBad || "phone";
     }
     if (!governorate) { setError("governorate"); firstBad = firstBad || "governorate"; }
-    if (!city) { setError("city"); firstBad = firstBad || "city"; }
     if (!address || address.length < 5) {
       setError("address", address ? "العنوان قصير جداً — أضف تفاصيل أكثر" : "أدخل العنوان بالتفصيل");
       firstBad = firstBad || "address";
@@ -353,9 +370,9 @@
 
     // يجب تسجيل الدخول قبل إنشاء الطلب (الـ API يتطلب جلسة)
     const me = await MN.me();
-    if (!me || !me.user) {
+    if (!me || !me.ok) {
       MN.toast("سجّل دخولك أولاً لإتمام الطلب", true);
-      setTimeout(() => { location.href = "/login.html"; }, 900);
+      setTimeout(() => { location.href = "/login.html?return="+encodeURIComponent("/checkout.html"); }, 900);
       return;
     }
 
@@ -369,7 +386,7 @@
       const payload = {
         name: data.firstName + " " + data.lastName,
         phone: data.phone,
-        address: `${data.address}، ${data.city}`,
+        address: data.city ? `${data.address}، ${data.city}` : data.address,
         governorate: data.governorate,
         notes: notes || undefined,
         coupon_code: couponCode || "",
@@ -411,7 +428,7 @@
 
       if (d.error === "UNAUTHORIZED") {
         MN.toast(errMap.UNAUTHORIZED, true);
-        setTimeout(() => { location.href = "/login.html"; }, 900);
+        setTimeout(() => { location.href = "/login.html?return="+encodeURIComponent("/checkout.html"); }, 900);
       } else if (d.error === "BAD_NAME") {
         setError("firstName", errMap.BAD_NAME);
         setError("lastName", errMap.BAD_NAME);

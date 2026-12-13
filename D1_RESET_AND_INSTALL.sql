@@ -24,6 +24,8 @@ CREATE TABLE IF NOT EXISTS users (
   pass_hash TEXT NOT NULL,
   salt TEXT NOT NULL,
   is_admin INTEGER NOT NULL DEFAULT 0,
+  customer_name TEXT NOT NULL DEFAULT '',
+  phone TEXT NOT NULL DEFAULT '',
   comment_banned_until INTEGER NOT NULL DEFAULT 0,
   created_at INTEGER NOT NULL
 );
