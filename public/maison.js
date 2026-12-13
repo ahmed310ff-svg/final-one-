@@ -229,7 +229,34 @@ document.addEventListener("DOMContentLoaded", async () => {
     a.title = "حسابي";
   });
 
-  // Keep a visible account + sign-out shortcut in the shared desktop/mobile header.
+  // Show an admin-only dashboard entry in the storefront navigation.
+  // The server still protects /admin.html and every admin API independently.
+  if (me.user && me.user.is_admin) {
+    document.querySelectorAll(".site-header .nav").forEach(nav => {
+      if (!nav.querySelector('[data-admin-dashboard]')) {
+        const adminLink = document.createElement("a");
+        adminLink.href = "/admin.html";
+        adminLink.className = "admin-nav-link";
+        adminLink.setAttribute("data-admin-dashboard", "");
+        adminLink.textContent = "لوحة الأدمن";
+        adminLink.setAttribute("aria-label", "فتح لوحة تحكم الإدارة");
+        nav.appendChild(adminLink);
+      }
+    });
+    // On storefront pages with a compact tools area, add a prominent shortcut too.
+    document.querySelectorAll(".site-header .header-tools").forEach(tools => {
+      if (!tools.querySelector('[data-admin-dashboard]')) {
+        const adminLink = document.createElement("a");
+        adminLink.href = "/admin.html";
+        adminLink.className = "admin-header-link";
+        adminLink.setAttribute("data-admin-dashboard", "");
+        adminLink.textContent = "لوحة الأدمن";
+        tools.appendChild(adminLink);
+      }
+    });
+  }
+
+  // Keep a visible sign-out shortcut in the shared desktop/mobile header.
   document.querySelectorAll(".site-header .header-tools").forEach(tools => {
     if (!tools.querySelector('[data-logout]')) {
       const logout = document.createElement("button");

@@ -123,7 +123,8 @@
 
 <script src="/maison.js"></script>
 <script>
-const returnTo = new URLSearchParams(location.search).get("return");
+const loginParams = new URLSearchParams(location.search);
+const returnTo = loginParams.get("return") || loginParams.get("next");
 function afterAuth(){ let safe="/"; try { const target=new URL(returnTo||"/",location.origin); if(target.origin===location.origin) safe=target.pathname+target.search+target.hash; } catch {} location.replace(safe); }
 const tabs = document.querySelectorAll("[data-tab]");
 const loginForm = document.getElementById("loginForm");
