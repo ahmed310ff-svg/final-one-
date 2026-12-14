@@ -1,5 +1,5 @@
 import { json, readBody, normalizeDigits, validId, hashPassword, safeEqual,
-  createSession, countAttempts, addAttempt, clearAttempts, purgeOldAttempts, PASSWORD_ITERATIONS } from "../../lib/auth.js";
+  createSession, countAttempts, addAttempt, clearAttempts, purgeOldAttempts, verifyTurnstile, serverError } from "../../lib/auth.js";
 
 const MAX_FAILS = 5;
 const DUMMY_SALT = "00112233445566778899aabbccddeeff";
@@ -13,19 +13,20 @@ export async function onRequestPost({ request, env }) {
     const password = typeof body.password === "string" ? body.password.slice(0, 100) : "";
     if (!validId(id) || !password) return json({ ok: false, error: "BAD_CREDENTIALS" }, 401);
 
-    await purgeOldAttempts(env);
     const ip = request.headers.get("CF-Connecting-IP") || "unknown";
+    if (!(await verifyTurnstile(env, body.turnstile_token, ip))) return json({ok:false,error:"CHALLENGE_REQUIRED"},400);
+    await purgeOldAttempts(env);
     // حد صارم لكل (رقم + IP)، وحد واسع للـ IP فقط لتقليل تأثير شبكات المحمول المشتركة؛ لا يوجد قفل عالمي للحساب.
     const idKey = "id:" + id + "|" + ip;
     const ipKey = "ip:" + ip;
-    // Record each request before checking the threshold / running the expensive PBKDF2.
-    await addAttempt(env, idKey);
-    await addAttempt(env, ipKey);
-    if (await countAttempts(env, idKey) > MAX_FAILS || await countAttempts(env, ipKey) > 100) {
+    if (await countAttempts(env, idKey) >= MAX_FAILS || await countAttempts(env, ipKey) >= 100) {
       return json({ ok: false, error: "RATE_LIMIT" }, 429);
     }
 
-    const user = await env.DB.prepare("SELECT id, pass_hash, salt, password_iterations, disabled FROM users WHERE id = ?").bind(id).first();
+    const user = await env.DB.prepare("SELECT id, pass_hash, salt, password_iterations, disabled,is_admin FROM users WHERE id = ?").bind(id).first();
+    const acctKey = user?.is_admin ? "admin-acct:"+id : null;
+    if (acctKey && await countAttempts(env,acctKey) >= 10) return json({ok:false,error:"RATE_LIMIT"},429);
+    await addAttempt(env,idKey); await addAttempt(env,ipKey); if(acctKey) await addAttempt(env,acctKey);
     const storedIterations = Number(user?.password_iterations);
     const verifyIterations = Number.isInteger(storedIterations) && storedIterations >= 100000 && storedIterations <= 100000
       ? storedIterations : 100000;
@@ -34,17 +35,14 @@ export async function onRequestPost({ request, env }) {
       return json({ ok: false, error: "BAD_CREDENTIALS" }, 401);
     }
 
-    if (verifyIterations < PASSWORD_ITERATIONS) {
-      const upgradedHash = await hashPassword(password, user.salt, PASSWORD_ITERATIONS);
-      await env.DB.prepare("UPDATE users SET pass_hash=?, password_iterations=? WHERE id=? AND password_iterations=?")
-        .bind(upgradedHash, PASSWORD_ITERATIONS, user.id, verifyIterations).run();
-    }
+
 
     await clearAttempts(env, idKey);
     await clearAttempts(env, ipKey);
+    if(acctKey) await clearAttempts(env,acctKey);
     const cookie = await createSession(env, user.id);
     return json({ ok: true, id: user.id }, 200, { "Set-Cookie": cookie });
   } catch (e) {
-    return json({ ok: false, error: "SERVER_ERROR" }, 500);
+    return serverError(e,"login");
   }
 }

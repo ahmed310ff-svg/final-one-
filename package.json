@@ -1,0 +1,11 @@
+{
+  "name": "maison-noir-storefront",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "engines": { "node": ">=22.5.0" },
+  "scripts": {
+    "check": "node scripts/check-syntax.mjs",
+    "test": "npm run check && node tests/api-integration.test.mjs"
+  }
+}

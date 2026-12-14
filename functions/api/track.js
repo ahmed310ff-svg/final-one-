@@ -6,7 +6,6 @@ export async function onRequestPost({ request, env }) {
     if (!body) return json({ ok: false, error: "BAD_REQUEST" }, 400);
 
     const orderRef = String(body.order_ref || body.order_id || "").trim().toUpperCase().slice(0,40);
-    const legacyOrderId = /^\d+$/.test(orderRef) ? parseInt(orderRef,10) : 0;
     const phone = normalizeDigits(body.phone || "").replace(/\D/g, "").slice(0, 15);
 
     if (!orderRef || !/^01[0125]\d{8}$/.test(phone)) {
@@ -25,8 +24,8 @@ export async function onRequestPost({ request, env }) {
 
     const order = await env.DB.prepare(
       `SELECT id, tracking_code, customer_name, phone, address, governorate, subtotal, shipping, total, status, shipping_company, tracking_number, estimated_delivery, created_at
-       FROM orders WHERE ((tracking_code = ? AND tracking_code IS NOT NULL) OR (? > 0 AND id = ? AND tracking_code IS NULL)) AND phone = ?`
-    ).bind(orderRef, legacyOrderId, legacyOrderId, phone).first();
+       FROM orders WHERE tracking_code = ? AND tracking_code IS NOT NULL AND phone = ?`
+    ).bind(orderRef, phone).first();
 
     if (!order) {
       await addAttempt(env, referenceKey);

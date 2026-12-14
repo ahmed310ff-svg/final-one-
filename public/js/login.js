@@ -54,7 +54,7 @@ loginForm.onsubmit = async e => {
     } else {
       const msg = {
         BAD_CREDENTIALS: "رقم أو كلمة مرور غير صحيحة",
-        RATE_LIMIT: "محاولات كثيرة — انتظر قليلاً"
+        RATE_LIMIT: "محاولات كثيرة — انتظر قليلاً", CHALLENGE_REQUIRED: "أكمل التحقق الأمني ثم حاول مرة أخرى"
       }[d.error] || d.error || "تعذر الدخول";
       MN.toast(msg, true);
     }
@@ -75,8 +75,8 @@ registerForm.onsubmit = async e => {
     MN.toast("أدخل رقم موبايل صحيح أو معرّف من 8 أرقام", true);
     return;
   }
-  if (password.length < 8) {
-    MN.toast("كلمة المرور يجب أن تكون 8 أحرف على الأقل", true);
+  if (password.length < 12) {
+    MN.toast("كلمة المرور يجب أن تكون 12 حرفاً على الأقل", true);
     return;
   }
   if (password !== password2) {

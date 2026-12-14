@@ -2,7 +2,7 @@ import { json, getCookie, sha256Hex, sessionCookie } from "../../lib/auth.js";
 
 export async function onRequestPost({ request, env }) {
   try {
-    const token = getCookie(request, "session");
+    const token = getCookie(request, "__Host-session");
     if (token) {
       await env.DB.prepare("DELETE FROM sessions WHERE token_hash = ?").bind(await sha256Hex(token)).run();
     }

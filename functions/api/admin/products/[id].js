@@ -21,6 +21,8 @@ export async function onRequestPut({ request, env, params, data }) {
       return json({ ok: true });
     }
 
+    for (const k of ["stock", "size_stock", "sizes_map"]) delete body[k];
+
     const existing = await env.DB.prepare(`SELECT ${PRODUCT_COLUMNS} FROM products WHERE id = ?`).bind(id).first();
     if (!existing) return json({ ok: false, error: "NOT_FOUND" }, 404);
 
@@ -34,12 +36,12 @@ export async function onRequestPut({ request, env, params, data }) {
 
     const r = await env.DB.prepare(
       `UPDATE products SET group_key=?, color_name=?, color_hex=?, name_ar=?, name_en=?, category=?, price=?, discount=?,
-         emoji=?, bg_color=?, active=?, stock=?, size_stock=?, image_url=?, images=?, description_ar=?, description_en=?, sort_order=?
-       WHERE id=? AND stock=? AND size_stock=?`
+         emoji=?, bg_color=?, active=?, image_url=?, images=?, description_ar=?, description_en=?, sort_order=?
+       WHERE id=?`
     ).bind(
       v.group_key, v.color_name, v.color_hex, v.name_ar, v.name_en, v.category, v.price, v.discount,
-      v.emoji, v.bg_color, v.active, v.stock, v.size_stock, v.image_url, v.images, v.description_ar, v.description_en, v.sort_order,
-      id, existing.stock, existing.size_stock
+      v.emoji, v.bg_color, v.active, v.image_url, v.images, v.description_ar, v.description_en, v.sort_order,
+      id
     ).run();
 
     if (!r.meta.changes) {
@@ -48,7 +50,7 @@ export async function onRequestPut({ request, env, params, data }) {
         ? json({ok:false,error:"INVENTORY_CHANGED_RELOAD"},409)
         : json({ ok: false, error: "NOT_FOUND" }, 404);
     }
-    await logAdmin(env,data,"product_update","product",id,{name:v.name_ar,color:v.color_name,price:v.price,stock:v.stock});
+    await logAdmin(env,data,"product_update","product",id,{name:v.name_ar,color:v.color_name,price:v.price});
     return json({ ok: true });
   } catch (e) {
     console.error(e);

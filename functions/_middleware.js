@@ -14,7 +14,7 @@ function harden(response, url) {
     if (!out.headers.has(name)) out.headers.set(name, value);
   }
   if (url.protocol === "https:" && !out.headers.has("Strict-Transport-Security")) {
-    out.headers.set("Strict-Transport-Security", "max-age=31536000");
+    out.headers.set("Strict-Transport-Security", "max-age=31536000; includeSubDomains");
   }
   return out;
 }
@@ -26,6 +26,10 @@ export async function onRequest({ request, env, next }) {
   let path = url.pathname;
   try { path = decodeURIComponent(path); } catch (_) {
     return harden(new Response("Bad Request", { status: 400 }), url);
+  }
+  if (["POST","PUT","PATCH","DELETE"].includes(request.method.toUpperCase())) {
+    const origin=request.headers.get("Origin");
+    if(origin) { try { if(new URL(origin).origin!==url.origin) return harden(new Response("Forbidden",{status:403}),url); } catch { return harden(new Response("Forbidden",{status:403}),url); } }
   }
   const norm = path.replace(/\/{2,}/g, "/").replace(/\/+$/, "").toLowerCase().replace(/\.html$/, "") || "/";
   const isAdminPage = norm === "/admin";

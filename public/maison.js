@@ -1,5 +1,6 @@
 /* MAISON NOIR — Shared utilities */
 window.MN = {
+  shipping() { return this._shipping ||= fetch("/api/shipping", {cache:"no-store"}).then(r=>r.json()); },
   normalizeSearch(s) {
     return String(s || "").normalize("NFKC").toLowerCase()
       .replace(/[\u064B-\u065F\u0670]/g, "").replace(/ـ/g, "")
@@ -300,7 +301,7 @@ document.addEventListener("click", async event => {
 
 // Keep the storefront free-shipping announcement in sync with admin settings.
 document.addEventListener("DOMContentLoaded", () => {
-  fetch("/api/shipping", { cache: "no-store" }).then(r => r.json()).then(cfg => {
+  MN.shipping().then(cfg => {
     if (!cfg || !cfg.ok) return;
     document.querySelectorAll(".topbar").forEach(el => {
       el.textContent = "شحن مجاني للطلبات من " + Number(cfg.free_over || 1000).toLocaleString("ar-EG") + " ج.م فأكثر";
@@ -324,11 +325,3 @@ document.addEventListener("DOMContentLoaded", () => {
   });
 })();
 
-// حد الشحن المجاني يأتي من إعدادات المتجر على كل الصفحات، وليس من نص ثابت.
-fetch("/api/shipping", { cache: "no-store" }).then(r => r.json()).then(cfg => {
-  if (!cfg || !cfg.ok || !Number.isFinite(Number(cfg.free_over))) return;
-  const amount = Number(cfg.free_over).toLocaleString("ar-EG");
-  document.querySelectorAll(".topbar").forEach(el => {
-    el.textContent = el.textContent.replace(/من\s*[\d٠-٩۰-۹,٬]+\s*ج\.?م/, `من ${amount} ج.م`);
-  });
-}).catch(() => {});

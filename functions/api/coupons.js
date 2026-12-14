@@ -18,13 +18,18 @@ export async function onRequestPost({request,env}) {
   try {
     const user = await getUser(env,request); if(!user) return json({ok:false,error:"UNAUTHORIZED"},401);
     const b = await readBody(request); if(!b) return json({ok:false,error:"BAD_REQUEST"},400);
-    const code = codeOf(b.code), subtotal = Math.floor(Number(b.subtotal));
-    if(!/^[A-Z0-9_-]{3,32}$/.test(code) || !Number.isFinite(subtotal) || subtotal < 1) return json({ok:false,error:"BAD_REQUEST"},400);
+    const code = codeOf(b.code);
+    if(!/^[A-Z0-9_-]{3,32}$/.test(code)) return json({ok:false,error:"BAD_REQUEST"},400);
+    if(!Array.isArray(b.lines)||!b.lines.length||b.lines.length>20)return json({ok:false,error:"BAD_CART"},400);
+    let subtotal=0; const merged=new Map();
+    for(const line of b.lines){const id=Number(line?.id),qty=Number(line?.qty);if(!Number.isSafeInteger(id)||id<1||!Number.isInteger(qty)||qty<1||qty>20)return json({ok:false,error:"BAD_CART"},400);merged.set(id,(merged.get(id)||0)+qty);}
+    for(const [id,qty] of merged){if(qty>20)return json({ok:false,error:"BAD_CART"},400);const p=await env.DB.prepare("SELECT price,discount FROM products WHERE id=? AND active=1").bind(id).first();if(!p)return json({ok:false,error:"BAD_CART"},400);subtotal+=Math.round(Number(p.price)*(100-Math.max(0,Math.min(90,Number(p.discount)||0)))/100)*qty;}
+    if(subtotal<1)return json({ok:false,error:"EMPTY_CART"},400);
     await purgeOldAttempts(env);
     const rk = "cpn:" + user.id;
     if (await countAttempts(env, rk) >= 10) return json({ok:false,error:"RATE_LIMIT"},429);
     const result = await inspectCoupon(env,user.id,code,subtotal);
-    if(result.error === "COUPON_INVALID") await addAttempt(env, rk);
+    if(result.error) await addAttempt(env, rk);
     if(result.error) return json({ok:false,error:result.error,min_order:result.min_order},400);
     return json({ok:true,code,discount:result.discount,discount_type:result.coupon.discount_type,discount_value:result.coupon.discount_value});
   } catch(e) { return json({ok:false,error:"SERVER_ERROR"},500); }

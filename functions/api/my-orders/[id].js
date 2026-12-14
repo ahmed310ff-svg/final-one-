@@ -1,15 +1,6 @@
 import { json, getUser } from "../../../lib/auth.js";
 import { releaseStatement } from "../../../lib/products.js";
 
-async function notifyAdmin(env, order) {
-  if (!env.RESEND_API_KEY || !env.ADMIN_EMAIL) return;
-  const response = await fetch("https://api.resend.com/emails", {
-    method: "POST",
-    headers: { Authorization: `Bearer ${env.RESEND_API_KEY}`, "Content-Type": "application/json" },
-    body: JSON.stringify({ from: env.FROM_EMAIL || "onboarding@resend.dev", to: [env.ADMIN_EMAIL], subject: `إلغاء طلب من العميل #${order.id}`, text: `قام العميل بإلغاء الطلب #${order.id} قبل الشحن.\nالعميل: ${order.customer_name}\nالهاتف: ${order.phone}\nالإجمالي: ${order.total} ج.م` })
-  });
-  if (!response.ok) console.error("Customer cancellation email failed", response.status, await response.text());
-}
 
 export async function onRequestPost({ request, env, params }) {
   try {
@@ -47,7 +38,6 @@ export async function onRequestPost({ request, env, params }) {
     );
     const results = await env.DB.batch(statements);
     if (!results?.[0]?.meta || results[0].meta.changes !== 1) return json({ ok: false, error: "ORDER_CONFLICT" }, 409);
-    try { await notifyAdmin(env, order); } catch (e) { console.error("Customer cancellation notification failed", e); }
     return json({ ok: true });
   } catch (e) { console.error("Customer order cancellation failed", e); return json({ ok: false, error: "SERVER_ERROR" }, 500); }
 }

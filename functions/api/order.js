@@ -14,56 +14,8 @@ import { availableFor, reserveStrictStatement } from "../../lib/products.js";
 
 const MAX_QTY = 20, MAX_LINES = 20;
 
-async function sendNewOrderEmail(env, payload) {
-  if (!env.RESEND_API_KEY || !env.ADMIN_EMAIL) return;
 
-  const from = env.FROM_EMAIL || "onboarding@resend.dev";
-  const itemsLines = payload.items
-    .map((it) => {
-      let line = `- ${it.name} × ${it.qty} (${it.price} ج.م)`;
-      if (it.size) line += ` | مقاس: ${it.size}`;
-      if (it.color) line += ` | لون: ${it.color}`;
-      return line;
-    })
-    .join("\n");
-
-  const text = [
-    `تم تأكيد طلب جديد رقم #${payload.orderId}`,
-    `العميل: ${payload.name}`,
-    `الهاتف: ${payload.phone}`,
-    `المحافظة: ${payload.governorate || "-"}`,
-    `العنوان: ${payload.address}`,
-    `ملاحظات العميل: ${payload.notes || "—"}`,
-    `المجموع الفرعي: ${payload.subtotal} ج.م`,
-    `الشحن: ${payload.shipping} ج.م`,
-    `كوبون الخصم: ${payload.couponCode || "—"} (${payload.discount || 0} ج.م)`,
-    `الإجمالي النهائي: ${payload.total} ج.م`,
-    "",
-    "المنتجات:",
-    itemsLines,
-  ].join("\n");
-
-  const res = await fetch("https://api.resend.com/emails", {
-    method: "POST",
-    headers: {
-      "Authorization": `Bearer ${env.RESEND_API_KEY}`,
-      "Content-Type": "application/json",
-    },
-    body: JSON.stringify({
-      from,
-      to: [env.ADMIN_EMAIL],
-      subject: `طلب جديد #${payload.orderId} - ${payload.name} (${payload.total} ج.م)`,
-      text,
-    }),
-  });
-
-  if (!res.ok) {
-    const errBody = await res.text();
-    console.error("Resend email error:", res.status, errBody);
-  }
-}
-
-export async function onRequestPost({ request, env }) {
+export async function onRequestPost({ request, env, waitUntil }) {
   let user = null, orderId = null, orderGuardClaimed = false, orderGuardAt = null;
 
   try {
@@ -80,9 +32,7 @@ export async function onRequestPost({ request, env }) {
 
     const name = typeof body.name === "string" ? body.name.trim().slice(0, 100) : "";
     const phone = typeof body.phone === "string" ? body.phone.replace(/\D/g, "").slice(0, 15) : "";
-    const email = typeof body.email === "string" ? body.email.trim().slice(0, 160) : "";
-    if (email && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) return json({ok:false,error:"BAD_EMAIL"},400);
-    const address = typeof body.address === "string" ? body.address.trim().slice(0, 300) : "";
+      const address = typeof body.address === "string" ? body.address.trim().slice(0, 300) : "";
     const notes = typeof body.notes === "string" ? body.notes.trim().slice(0, 500) : "";
     const governorate = typeof body.governorate === "string" ? body.governorate.trim().slice(0, 50) : "";
     if (!Array.isArray(body.lines) || body.lines.length > MAX_LINES) return json({ ok: false, error: "TOO_MANY_LINES", max: MAX_LINES }, 400);
@@ -95,6 +45,8 @@ export async function onRequestPost({ request, env }) {
     if (!governorate || !hasGov(governorate)) return json({ ok: false, error: "BAD_GOVERNORATE" }, 400);
     if (!lines.length) return json({ ok: false, error: "EMPTY_CART" }, 400);
 
+    const openOrders = await env.DB.prepare("SELECT COUNT(*) AS n FROM orders WHERE user_id=? AND status IN ('pending','confirmed','processing','shipped','out_for_delivery')").bind(user.id).first();
+    if ((openOrders?.n || 0) >= 3) return json({ok:false,error:"TOO_MANY_OPEN_ORDERS"},429);
     await purgeOldAttempts(env);
     const rateKey = "order:" + user.id;
     if (await countAttempts(env, rateKey) >= 10) return json({ ok: false, error: "RATE_LIMIT" }, 429);
@@ -217,9 +169,9 @@ export async function onRequestPost({ request, env }) {
     }
     statements.push(...items.map(it => reserveStrictStatement(env.DB,it.row,it.size||"",it.qty)));
     statements.push(env.DB.prepare(`INSERT INTO orders
-      (user_id,customer_name,phone,email,address,governorate,subtotal,shipping,total,coupon_id,coupon_code,discount_amount,status,notes,tracking_code,created_at)
-      VALUES (?,?,?,?,?,?,?,?,?,?,?, ?,'pending',?,?,?)`)
-      .bind(user.id,name,phone,email,address,governorate,subtotal,shipping,total,coupon?coupon.id:null,couponCode||null,discount,notes,trackingCode,now));
+      (user_id,customer_name,phone,address,governorate,subtotal,shipping,total,coupon_id,coupon_code,discount_amount,status,notes,tracking_code,created_at)
+      VALUES (?,?,?,?,?,?,?,?,?,?,?,'pending',?,?,?)`)
+      .bind(user.id,name,phone,address,governorate,subtotal,shipping,total,coupon?coupon.id:null,couponCode||null,discount,notes,trackingCode,now));
     const orderLookup = "(SELECT id FROM orders WHERE user_id=? AND created_at=? ORDER BY id DESC LIMIT 1)";
     statements.push(env.DB.prepare(`INSERT INTO order_status_history(order_id,old_status,new_status,note,created_at)
       SELECT ${orderLookup},NULL,'pending','تم استلام الطلب',?`).bind(user.id,now,now));
@@ -238,18 +190,6 @@ export async function onRequestPost({ request, env }) {
     orderGuardClaimed = false;
     try { await addAttempt(env, rateKey); } catch (rateErr) { console.error("Order rate counter update failed", rateErr); }
 
-    try { await sendNewOrderEmail(env, { orderId, name, phone, address, governorate, notes, subtotal, shipping, total, couponCode, discount, items }); }
-    catch (emailErr) { console.error("Admin order email notification failed:", emailErr); }
-    if (email && env.RESEND_API_KEY) {
-      try {
-        const response = await fetch("https://api.resend.com/emails", { method:"POST", headers:{Authorization:`Bearer ${env.RESEND_API_KEY}`,"Content-Type":"application/json"}, body:JSON.stringify({from:env.FROM_EMAIL||"onboarding@resend.dev",to:[email],subject:`تم استلام طلبك #${trackingCode}`,text:`مرحباً ${name}،
-تم استلام طلبك بنجاح.
-رقم مرجع التتبع: ${trackingCode}
-الإجمالي: ${total} ج.م
-يمكنك متابعة الطلب من صفحة تتبع الطلبات.`}) });
-        if (!response.ok) console.error("Customer order confirmation email failed",response.status,await response.text());
-      } catch (emailErr) { console.error("Customer order confirmation email failed",emailErr); }
-    }
 
     if (user?.id) { try { await env.DB.prepare("UPDATE abandoned_carts SET recovered_at=?,updated_at=? WHERE user_id=?").bind(Date.now(),Date.now(),user.id).run(); } catch (_) {} }
     return json({ ok: true, id: orderId, tracking_code: trackingCode, total, shipping, discount, coupon_code: couponCode || null }, 200);

@@ -12,12 +12,14 @@ export async function onRequestPost({ params, request, env, data }) {
     if (data.admin.id === id && body.is_admin === 0) return json({ ok: false, error: "CANNOT_DEMOTE_SELF" }, 400);
     const target = await env.DB.prepare("SELECT is_admin FROM users WHERE id=?").bind(id).first();
     if (!target) return json({ok:false,error:"NOT_FOUND"},404);
-    if (body.is_admin === 0 && target.is_admin) {
-      const admins = await env.DB.prepare("SELECT COUNT(*) AS n FROM users WHERE is_admin=1").first();
-      if (Number(admins?.n || 0) <= 1) return json({ok:false,error:"CANNOT_REMOVE_LAST_ADMIN"},409);
+    const changed = body.is_admin === 0
+      ? await env.DB.prepare("UPDATE users SET is_admin=0 WHERE id=? AND is_admin=1 AND (SELECT COUNT(*) FROM users WHERE is_admin=1)>1").bind(id).run()
+      : await env.DB.prepare("UPDATE users SET is_admin=1 WHERE id=?").bind(id).run();
+    if (!changed.meta?.changes) {
+      const current = await env.DB.prepare("SELECT is_admin FROM users WHERE id=?").bind(id).first();
+      if (!current) return json({ok:false,error:"NOT_FOUND"},404);
+      if (body.is_admin === 0 && current.is_admin) return json({ok:false,error:"CANNOT_REMOVE_LAST_ADMIN"},409);
     }
-    const changed = await env.DB.prepare("UPDATE users SET is_admin = ? WHERE id = ?").bind(body.is_admin, id).run();
-    if (!changed.meta?.changes) return json({ok:false,error:"NOT_FOUND"},404);
     await logAdmin(env,data,"user_admin_role_change","user",id,{is_admin:body.is_admin});
     return json({ ok: true });
   } catch (e) {

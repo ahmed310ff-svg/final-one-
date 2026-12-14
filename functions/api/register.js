@@ -1,5 +1,5 @@
 import { json, readBody, normalizeDigits, validPhoneId, validPass, randomHex, hashPassword,
-  createSession, countAttempts, addAttempt, purgeOldAttempts, PASSWORD_ITERATIONS } from "../../lib/auth.js";
+  createSession, countAttempts, addAttempt, purgeOldAttempts, PASSWORD_ITERATIONS, verifyTurnstile, serverError } from "../../lib/auth.js";
 
 export async function onRequestPost({ request, env }) {
   try {
@@ -8,10 +8,11 @@ export async function onRequestPost({ request, env }) {
 
     const ip = request.headers.get("CF-Connecting-IP") || "unknown";
     const ipKey = "reg:" + ip;
+    if (!(await verifyTurnstile(env, body.turnstile_token, ip))) return json({ok:false,error:"CHALLENGE_REQUIRED"},400);
     await purgeOldAttempts(env);
     if (await countAttempts(env, ipKey) >= 100) return json({ ok: false, error: "RATE_LIMIT" }, 429);
-    await addAttempt(env, ipKey);
 
+    await addAttempt(env, ipKey);
     const id = normalizeDigits(body.id);
     const password = body.password;
     if (!validPhoneId(id)) return json({ ok: false, error: "INVALID_ID" }, 400);
@@ -32,6 +33,6 @@ export async function onRequestPost({ request, env }) {
     const cookie = await createSession(env, id);
     return json({ ok: true, id }, 200, { "Set-Cookie": cookie });
   } catch (e) {
-    return json({ ok: false, error: "SERVER_ERROR" }, 500);
+    return serverError(e,"register");
   }
 }

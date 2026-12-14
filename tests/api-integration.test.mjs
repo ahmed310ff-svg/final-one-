@@ -46,7 +46,7 @@ function req(path,method='GET',body=null,cookie='',ip='198.51.100.10') {
 async function load(path){return import(pathToFileURL(join(ROOT,path)).href)}
 let userCookie='',adminCookie='',otherCookie='',userId='01012345678',otherId='01012345679',productId=0,addressId=0,orderId=0,couponId=0,origStock=0,overStockProductId=0,sizeProductId=0;
 let user={};
-await record('Fresh production schema boots without demo products',async()=>{const p=db.raw.prepare('SELECT COUNT(*) n FROM products').get();assert.equal(p.n,0);assert.ok(db.raw.prepare("SELECT 1 FROM pragma_table_info('users') WHERE name='password_iterations'").get());assert.ok(db.raw.prepare("SELECT 1 FROM pragma_table_info('orders') WHERE name='tracking_code'").get());assert.ok(db.raw.prepare("SELECT 1 FROM pragma_table_info('orders') WHERE name='email'").get());assert.ok(db.raw.prepare("SELECT 1 FROM sqlite_master WHERE type='index' AND name='idx_attempts_ts'").get());assert.ok(db.raw.prepare("SELECT 1 FROM sqlite_master WHERE type='index' AND name='idx_sessions_user_expires'").get());});
+await record('Fresh production schema boots without demo products',async()=>{const p=db.raw.prepare('SELECT COUNT(*) n FROM products').get();assert.equal(p.n,0);assert.ok(db.raw.prepare("SELECT 1 FROM pragma_table_info('users') WHERE name='password_iterations'").get());assert.ok(db.raw.prepare("SELECT 1 FROM pragma_table_info('orders') WHERE name='tracking_code'").get());assert.ok(db.raw.prepare("SELECT 1 FROM sqlite_master WHERE type='index' AND name='idx_attempts_ts'").get());assert.ok(db.raw.prepare("SELECT 1 FROM sqlite_master WHERE type='index' AND name='idx_sessions_user_expires'").get());});
 db.raw.exec(readFileSync(join(ROOT,'SEED_DEMO_PRODUCTS.sql'),'utf8'));
 
 await record('JSON body reader rejects oversized payloads while accepting valid JSON',async()=>{
@@ -76,13 +76,14 @@ await record('Legacy password hashes are upgraded transparently after successful
   const m=await load('functions/api/login.js');
   const r=await m.onRequestPost({request:req('/api/login','POST',{id,password:'LegacyPass#2026'},'','198.51.100.102'),env});
   assert.equal(r.status,200,await r.clone().text());
-  assert.equal(db.raw.prepare('SELECT password_iterations FROM users WHERE id=?').get(id).password_iterations,600000);
+  assert.equal(db.raw.prepare('SELECT password_iterations FROM users WHERE id=?').get(id).password_iterations,100000);
 });
 await record('Register normal customer',async()=>{const m=await load('functions/api/register.js');const r=await m.onRequestPost({request:req('/api/register','POST',{id:userId,password:'StrongPass#2026'}),env});assert.equal(r.status,200);const j=await r.json();assert.equal(j.ok,true);userCookie=r.headers.get('Set-Cookie');assert.ok(userCookie.includes('HttpOnly'));assert.ok(userCookie.includes('Secure'));assert.ok(userCookie.includes('SameSite=Lax'));});
-await record('New password hashes use 600,000 PBKDF2-HMAC-SHA256 iterations',async()=>{
-  assert.equal(db.raw.prepare('SELECT password_iterations FROM users WHERE id=?').get(userId).password_iterations,600000);
+await record('New password hashes use the Workers-supported 100,000 PBKDF2-HMAC-SHA256 iterations',async()=>{
+  assert.equal(db.raw.prepare('SELECT password_iterations FROM users WHERE id=?').get(userId).password_iterations,100000);
 });
 await record('Session authenticates /api/me',async()=>{const m=await load('functions/api/me.js');const r=await m.onRequestGet({request:req('/api/me','GET',null,userCookie),env});assert.equal(r.status,200);const j=await r.json();assert.equal(j.id,userId);});
+await record('Logout revokes the server-side session token',async()=>{const m=await load('functions/api/logout.js');const r=await m.onRequestPost({request:req('/api/logout','POST',{},userCookie),env});assert.equal(r.status,200);const getUser=(await load('lib/auth.js')).getUser;assert.equal(await getUser(env,req('/api/me','GET',null,userCookie)),null);const login=await (await load('functions/api/login.js')).onRequestPost({request:req('/api/login','POST',{id:userId,password:'StrongPass#2026'},'','198.51.100.107'),env});assert.equal(login.status,200);userCookie=login.headers.get('Set-Cookie');});
 await record('Public product list and product detail',async()=>{const m=await load('functions/api/products.js');const r=await m.onRequestGet({env});assert.equal(r.status,200);const j=await r.json();assert.ok(j.products.length>0);const p=db.raw.prepare("SELECT id,stock,size_stock FROM products WHERE active=1 AND size_stock='{}' AND stock>0 ORDER BY id LIMIT 1").get();assert.ok(p);productId=p.id;origStock=p.stock;const d=await (await load('functions/api/products/[id].js')).onRequestGet({env,params:{id:String(productId)}});assert.equal(d.status,200);assert.equal((await d.json()).ok,true);});
 await record('Profile owner read/update',async()=>{const m=await load('functions/api/profile.js');const u=await m.onRequestPut({request:req('/api/profile','PUT',{customer_name:'Test Customer',phone:userId},userCookie),env});assert.equal(u.status,200);const g=await m.onRequestGet({request:req('/api/profile','GET',null,userCookie),env});const j=await g.json();assert.equal(j.profile.customer_name,'Test Customer');});
 await record('Address create/list',async()=>{const m=await load('functions/api/addresses.js');const r=await m.onRequestPost({request:req('/api/addresses','POST',{label:'Home',customer_name:'Test Customer',phone:userId,governorate:'القاهرة',address:'10 Test Street, Cairo',is_default:true},userCookie),env});assert.equal(r.status,200);addressId=(await r.json()).id;const g=await m.onRequestGet({request:req('/api/addresses','GET',null,userCookie),env});assert.equal((await g.json()).addresses.length,1);});
@@ -91,17 +92,18 @@ await record('Wishlist add/list/delete is owner-scoped',async()=>{const m=await 
 await record('Admin middleware denies unauthenticated and normal customer access',async()=>{const m=await load('functions/api/admin/_middleware.js');let r=await m.onRequest({request:req('/api/admin/stats'),env,next:async()=>new Response('next'),data:{}});assert.equal(r.status,403);const reg=await load('functions/api/register.js');const x=await reg.onRequestPost({request:req('/api/register','POST',{id:'01012345683',password:'NormalPass#2026'}),env});assert.equal(x.status,200);r=await m.onRequest({request:req('/api/admin/stats','GET',null,x.headers.get('Set-Cookie')),env,next:async()=>new Response('next'),data:{}});assert.equal(r.status,403);});
 await record('Order tracking rate-limits by IP without allowing one visitor to lock another visitor out',async()=>{const m=await load('functions/api/track.js');let last;for(let i=0;i<11;i++)last=await m.onRequestPost({request:req('/api/track','POST',{order_id:'999999',phone:'01012345678'},'','198.51.100.122'),env});assert.equal(last.status,429);const otherIp=await m.onRequestPost({request:req('/api/track','POST',{order_id:'999999',phone:'01012345678'},'','198.51.100.123'),env});assert.equal(otherIp.status,404);});
 await record('Public tracking rejects malformed and wrong phone',async()=>{const m=await load('functions/api/track.js');let r=await m.onRequestPost({request:req('/api/track','POST',{order_id:'1',phone:'123'},''),env});assert.equal(r.status,400);r=await m.onRequestPost({request:req('/api/track','POST',{order_id:'1',phone:'01012345678'},''),env});assert.equal(r.status,404);});
+await record('Legacy numeric order IDs cannot be used as public tracking references',async()=>{const m=await load('functions/api/track.js');const r=await m.onRequestPost({request:req('/api/track','POST',{order_ref:'1',phone:'01012345678'},''),env});assert.equal(r.status,404);});
 await record('Admin account elevation and authenticated endpoint',async()=>{db.raw.prepare('UPDATE users SET is_admin=1 WHERE id=?').run(userId);const m=await load('functions/api/login.js');const r=await m.onRequestPost({request:req('/api/login','POST',{id:userId,password:'StrongPass#2026'}),env});assert.equal(r.status,200);adminCookie=r.headers.get('Set-Cookie');const getUser=(await load('lib/auth.js')).getUser;const a=await getUser(env,req('/api/me','GET',null,adminCookie));assert.equal(a.is_admin,1);});
-await record('Editing a product persists stock and size quantities from the product form API',async()=>{
+await record('Editing a product cannot overwrite stock or size quantities from stale product-form values',async()=>{
   const m=await load('functions/api/admin/products/[id].js');
   let r=await m.onRequestPost({params:{id:String(productId)},request:req('/api/admin/products/'+productId,'POST',{stock:origStock+5},adminCookie),env,data:{admin:{id:userId}}});
   assert.equal(r.status,200,await r.clone().text());
-  assert.equal(db.raw.prepare('SELECT stock FROM products WHERE id=?').get(productId).stock,origStock+5);
+  assert.equal(db.raw.prepare('SELECT stock FROM products WHERE id=?').get(productId).stock,origStock);
   r=await m.onRequestPost({params:{id:String(productId)},request:req('/api/admin/products/'+productId,'POST',{size_stock:{XS:2,S:3}},adminCookie),env,data:{admin:{id:userId}}});
   assert.equal(r.status,200,await r.clone().text());
-  assert.equal(db.raw.prepare('SELECT stock,size_stock FROM products WHERE id=?').get(productId).stock,5);
+  assert.equal(db.raw.prepare('SELECT stock,size_stock FROM products WHERE id=?').get(productId).stock,origStock);
   r=await m.onRequestPost({params:{id:String(productId)},request:req('/api/admin/products/'+productId,'POST',{size_stock:{},stock:origStock+5},adminCookie),env,data:{admin:{id:userId}}});
-  assert.equal(r.status,200); origStock += 5;
+  assert.equal(r.status,200);
 });
 await record('Disabled customer accounts are visibly flagged and can be restored by an admin',async()=>{
   const id='01012345688'; db.raw.prepare('INSERT INTO users(id,pass_hash,salt,password_iterations,created_at) VALUES(?,?,?,?,?)').run(id,'hash','00112233445566778899aabbccddeeff',100000,Date.now()); const m=await load('functions/api/admin/users/[id].js');
@@ -132,7 +134,7 @@ await record('Order quantity above 20 is rejected explicitly instead of silently
   const r=await m.onRequestPost({request:req('/api/order','POST',{name:'Test Customer',phone:userId,address:'10 Test Street, Cairo',governorate:'القاهرة',lines:[{id:productId,qty:21}]},userCookie),env});
   assert.equal(r.status,400); assert.equal((await r.json()).error,'MAX_QUANTITY');
 });
-await record('Order creation recalculates price, reserves stock and coupon; track and my-orders',async()=>{const m=await load('functions/api/order.js');const p=db.raw.prepare('SELECT price,discount FROM products WHERE id=?').get(productId);const expected=Math.round(p.price*(100-p.discount)/100);const r=await m.onRequestPost({request:req('/api/order','POST',{name:'Test Customer',phone:userId,address:'10 Test Street, Cairo',governorate:'القاهرة',lines:[{id:productId,qty:2}],coupon_code:'AUDIT10'},userCookie),env});assert.equal(r.status,200,await r.clone().text());const j=await r.json();orderId=j.id;assert.equal(j.total,expected*2-Math.floor(expected*2*.1)+40);assert.match(j.tracking_code,/^[A-F0-9]{20}$/);assert.equal(db.raw.prepare('SELECT email FROM orders WHERE id=?').get(orderId).email,'');assert.equal(db.raw.prepare('SELECT stock FROM products WHERE id=?').get(productId).stock,origStock-2);const t=await (await load('functions/api/track.js')).onRequestPost({request:req('/api/track','POST',{order_ref:j.tracking_code,phone:userId},''),env});assert.equal(t.status,200);assert.equal((await t.json()).order.items.length,1);const my=await (await load('functions/api/my-orders.js')).onRequestGet({request:req('/api/my-orders','GET',null,userCookie),env});assert.equal((await my.json()).orders.length,1);});
+await record('Order creation recalculates price, reserves stock and coupon; track and my-orders',async()=>{const m=await load('functions/api/order.js');const p=db.raw.prepare('SELECT price,discount FROM products WHERE id=?').get(productId);const expected=Math.round(p.price*(100-p.discount)/100);const r=await m.onRequestPost({request:req('/api/order','POST',{name:'Test Customer',phone:userId,address:'10 Test Street, Cairo',governorate:'القاهرة',lines:[{id:productId,qty:2}],coupon_code:'AUDIT10'},userCookie),env});assert.equal(r.status,200,await r.clone().text());const j=await r.json();orderId=j.id;assert.equal(j.total,expected*2-Math.floor(expected*2*.1)+40);assert.match(j.tracking_code,/^[A-F0-9]{20}$/);assert.equal(db.raw.prepare('SELECT stock FROM products WHERE id=?').get(productId).stock,origStock-2);const t=await (await load('functions/api/track.js')).onRequestPost({request:req('/api/track','POST',{order_ref:j.tracking_code,phone:userId},''),env});assert.equal(t.status,200);assert.equal((await t.json()).order.items.length,1);const my=await (await load('functions/api/my-orders.js')).onRequestGet({request:req('/api/my-orders','GET',null,userCookie),env});assert.equal((await my.json()).orders.length,1);});
 await record('A failed atomic order batch leaves stock, coupon counters and orders untouched',async()=>{
   const id='01012345689',salt='302132435465768798a9bacbdcedfe11'; const {hashPassword,createSession}=await load('lib/auth.js');
   const hash=await hashPassword('AtomicFailPass#2026',salt,100000); db.raw.prepare('INSERT INTO users(id,pass_hash,salt,password_iterations,created_at) VALUES(?,?,?,?,?)').run(id,hash,salt,100000,Date.now()); const cookie=await createSession(env,id);
@@ -157,13 +159,15 @@ await record('A shipped order can be marked returned and restocks once',async()=
   const id='01012345686',salt='112132435465768798a9bacbdcedfe11'; const {hashPassword,createSession}=await load('lib/auth.js');
   const hash=await hashPassword('ReturnPass#2026',salt,100000); db.raw.prepare('INSERT INTO users(id,pass_hash,salt,password_iterations,created_at) VALUES(?,?,?,?,?)').run(id,hash,salt,100000,Date.now()); const cookie=await createSession(env,id);
   const before=db.raw.prepare('SELECT stock FROM products WHERE id=?').get(productId).stock;
-  const created=await (await load('functions/api/order.js')).onRequestPost({request:req('/api/order','POST',{name:'Return Buyer',phone:id,email:'return@example.test',address:'Test address',governorate:'القاهرة',lines:[{id:productId,qty:1}]},cookie),env});
+  const created=await (await load('functions/api/order.js')).onRequestPost({request:req('/api/order','POST',{name:'Return Buyer',phone:id,address:'Test address',governorate:'القاهرة',lines:[{id:productId,qty:1}]},cookie),env});
   assert.equal(created.status,200,await created.clone().text()); const oid=(await created.json()).id; const m=await load('functions/api/admin/orders/[id].js');
-  let emailCount=0;const oldFetch=globalThis.fetch;globalThis.fetch=async()=>{emailCount++;return new Response('{}',{status:200,headers:{'Content-Type':'application/json'}})};
-  let r=await m.onRequestPost({params:{id:String(oid)},request:req('/api/admin/orders/'+oid,'POST',{status:'confirmed'},adminCookie),env:{...env,RESEND_API_KEY:'test-key'},data:{admin:{id:userId}}}); assert.equal(r.status,200);
-  r=await m.onRequestPost({params:{id:String(oid)},request:req('/api/admin/orders/'+oid,'POST',{status:'processing'},adminCookie),env:{...env,RESEND_API_KEY:'test-key'},data:{admin:{id:userId}}}); assert.equal(r.status,200);
-  r=await m.onRequestPost({params:{id:String(oid)},request:req('/api/admin/orders/'+oid,'POST',{status:'shipped'},adminCookie),env:{...env,RESEND_API_KEY:'test-key'},data:{admin:{id:userId}}}); assert.equal(r.status,200);
-  r=await m.onRequestPost({params:{id:String(oid)},request:req('/api/admin/orders/'+oid,'POST',{status:'returned'},adminCookie),env:{...env,RESEND_API_KEY:'test-key'},data:{admin:{id:userId}}}); assert.equal(r.status,200,await r.clone().text());globalThis.fetch=oldFetch;assert.equal(emailCount,4);
+
+  let r=await m.onRequestPost({params:{id:String(oid)},request:req('/api/admin/orders/'+oid,'POST',{status:'confirmed'},adminCookie),env,data:{admin:{id:userId}}}); assert.equal(r.status,200);
+  r=await m.onRequestPost({params:{id:String(oid)},request:req('/api/admin/orders/'+oid,'POST',{status:'processing'},adminCookie),env,data:{admin:{id:userId}}}); assert.equal(r.status,200);
+  r=await m.onRequestPost({params:{id:String(oid)},request:req('/api/admin/orders/'+oid,'POST',{status:'shipped'},adminCookie),env,data:{admin:{id:userId}}}); assert.equal(r.status,200);
+  r=await m.onRequestPost({params:{id:String(oid)},request:req('/api/admin/orders/'+oid,'POST',{status:'out_for_delivery'},adminCookie),env,data:{admin:{id:userId}}}); assert.equal(r.status,200);
+  r=await m.onRequestPost({params:{id:String(oid)},request:req('/api/admin/orders/'+oid,'POST',{status:'delivered'},adminCookie),env,data:{admin:{id:userId}}}); assert.equal(r.status,200);
+  r=await m.onRequestPost({params:{id:String(oid)},request:req('/api/admin/orders/'+oid,'POST',{status:'returned'},adminCookie),env,data:{admin:{id:userId}}}); assert.equal(r.status,200,await r.clone().text());
   assert.equal(db.raw.prepare('SELECT stock FROM products WHERE id=?').get(productId).stock,before);
   assert.equal(db.raw.prepare('SELECT status FROM orders WHERE id=?').get(oid).status,'returned');
   r=await m.onRequestPost({params:{id:String(oid)},request:req('/api/admin/orders/'+oid,'POST',{status:'returned'},adminCookie),env,data:{admin:{id:userId}}}); assert.equal(r.status,200); assert.equal(db.raw.prepare('SELECT stock FROM products WHERE id=?').get(productId).stock,before);
@@ -173,10 +177,9 @@ await record('Customer cancellation restores stock and records admin activity',a
   const hash=await hashPassword('CustomerCancel#2026',salt,100000); db.raw.prepare('INSERT INTO users(id,pass_hash,salt,password_iterations,created_at) VALUES(?,?,?,?,?)').run(id,hash,salt,100000,Date.now()); const cookie=await createSession(env,id);
   const before=db.raw.prepare('SELECT stock FROM products WHERE id=?').get(productId).stock;
   const created=await (await load('functions/api/order.js')).onRequestPost({request:req('/api/order','POST',{name:'Customer Cancel',phone:id,address:'Test address',governorate:'القاهرة',lines:[{id:productId,qty:1}]},cookie),env}); assert.equal(created.status,200,await created.clone().text()); const oid=(await created.json()).id;
-  const m=await load('functions/api/my-orders/[id].js'); let emailSent=false; const savedFetch=globalThis.fetch;
-  globalThis.fetch=async(url,options)=>{emailSent=String(url).includes('api.resend.com')&&options?.headers?.Authorization==='Bearer test-key';return new Response('{}',{status:200});};
-  let r; try { r=await m.onRequestPost({params:{id:String(oid)},request:req('/api/my-orders/'+oid,'POST',{},cookie),env:{...env,RESEND_API_KEY:'test-key',ADMIN_EMAIL:'admin@example.test',FROM_EMAIL:'store@example.test'}}); } finally { globalThis.fetch=savedFetch; }
-  assert.equal(r.status,200,await r.clone().text()); assert.equal(emailSent,true);
+  const m=await load('functions/api/my-orders/[id].js');
+  const r=await m.onRequestPost({params:{id:String(oid)},request:req('/api/my-orders/'+oid,'POST',{},cookie),env});
+  assert.equal(r.status,200,await r.clone().text());
   assert.equal(db.raw.prepare('SELECT stock FROM products WHERE id=?').get(productId).stock,before);
   assert.equal(db.raw.prepare("SELECT COUNT(*) n FROM admin_activity WHERE action='customer_order_cancelled' AND entity_id=?").get(String(oid)).n,1);
 });
@@ -281,7 +284,7 @@ await record('Valid review is accepted only after a delivered purchase',async()=
   const r=await m.onRequestPost({request:req('/api/order','POST',{name:'Other Customer',phone:otherId,address:'Test address',governorate:'القاهرة',lines:[{id:productId,qty:1}]},otherCookie),env});
   assert.equal(r.status,200,await r.clone().text()); const oid=(await r.json()).id;
   const st=await load('functions/api/admin/orders/[id].js');
-  for(const status of ['confirmed','processing','shipped','delivered']){
+  for(const status of ['confirmed','processing','shipped','out_for_delivery','delivered']){
     const x=await st.onRequestPost({params:{id:String(oid)},request:req('/api/admin/orders/'+oid,'POST',{status},adminCookie),env,data:{admin:{id:userId}}});
     assert.equal(x.status,200,`status ${status}`);
   }
@@ -370,6 +373,8 @@ await record('Partial delivery-setting updates preserve a valid min/max range',a
   const m=await load('functions/api/admin/settings.js');db.raw.prepare("INSERT OR REPLACE INTO store_settings(setting_key,setting_value,updated_at) VALUES('delivery_min_days','4',?)").run(Date.now());db.raw.prepare("INSERT OR REPLACE INTO store_settings(setting_key,setting_value,updated_at) VALUES('delivery_max_days','6',?)").run(Date.now());
   const bad=await m.onRequestPost({request:req('/api/admin/settings','POST',{delivery_max_days:3},adminCookie),env,data:{admin:{id:userId}}});assert.equal(bad.status,400);
   const good=await m.onRequestPost({request:req('/api/admin/settings','POST',{delivery_max_days:5},adminCookie),env,data:{admin:{id:userId}}});assert.equal(good.status,200);
+  const expanded=await m.onRequestPost({request:req('/api/admin/settings','POST',{delivery_min_days:7,delivery_max_days:8},adminCookie),env,data:{admin:{id:userId}}});assert.equal(expanded.status,200,await expanded.clone().text());
+  const range=db.raw.prepare("SELECT setting_key,setting_value FROM store_settings WHERE setting_key IN ('delivery_min_days','delivery_max_days')").all();assert.deepEqual(Object.fromEntries(range.map(x=>[x.setting_key,Number(x.setting_value)])),{delivery_min_days:7,delivery_max_days:8});
 });
 
 await record('Deleting a product cleans only unreferenced R2 images',async()=>{
