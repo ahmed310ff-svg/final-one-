@@ -15,13 +15,13 @@ export async function onRequestPost({ request, env }) {
 
     await purgeOldAttempts(env);
     const ip = request.headers.get("CF-Connecting-IP") || "unknown";
-    // حدود لكل (رقم + IP) ولكل IP، ولا يوجد قفل عالمي للحساب حتى لا يستطيع مهاجم تعطيله من عناوين متعددة.
+    // حد صارم لكل (رقم + IP)، وحد واسع للـ IP فقط لتقليل تأثير شبكات المحمول المشتركة؛ لا يوجد قفل عالمي للحساب.
     const idKey = "id:" + id + "|" + ip;
     const ipKey = "ip:" + ip;
     // Record each request before checking the threshold / running the expensive PBKDF2.
     await addAttempt(env, idKey);
     await addAttempt(env, ipKey);
-    if (await countAttempts(env, idKey) > MAX_FAILS || await countAttempts(env, ipKey) > MAX_FAILS * 4) {
+    if (await countAttempts(env, idKey) > MAX_FAILS || await countAttempts(env, ipKey) > 100) {
       return json({ ok: false, error: "RATE_LIMIT" }, 429);
     }
 

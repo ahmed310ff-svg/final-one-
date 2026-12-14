@@ -20,7 +20,7 @@ export async function onRequestGet({ request, env }) {
         rating: x.rating,
         comment: x.comment || "",
         created_at: x.created_at,
-        user: String(x.user_id || "").slice(0, 3) + "****" + String(x.user_id || "").slice(-2),
+        user: "عميل موثّق",
         verified: true
       }))
     });
@@ -68,7 +68,7 @@ export async function onRequestPost({ request, env }) {
     ).bind(user.id, groupKey).first();
     if (!bought) return json({ ok: false, error: "MUST_PURCHASE" }, 403);
 
-    // طبقة الإشراف: فلترة + حظر 7 أيام من أول مخالفة مؤكدة
+    // طبقة الإشراف: فلترة مع تصعيد تدريجي للعقوبة عند تكرار المخالفات
     const mod = await moderateComment(env, {
       userId: user.id,
       productId,
@@ -89,8 +89,10 @@ export async function onRequestPost({ request, env }) {
           ok: false,
           error: "COMMENT_REJECTED",
           banned: !!mod.banned,
-          remainingDays: mod.banned ? 7 : 0,
-          message: "تم رفض التعليق لمخالفته قواعد المحتوى. تم إيقاف إمكانية التعليق لمدة 7 أيام من تاريخ المخالفة."
+          remainingDays: mod.remainingDays || 0,
+          message: mod.banned
+            ? `تم رفض التعليق وتطبيق إيقاف مؤقت لمدة ${mod.remainingDays} يوم حسب سجل المخالفات.`
+            : "تم رفض التعليق لمخالفته قواعد المحتوى. تكرار المخالفات قد يؤدي إلى إيقاف التعليق مؤقتاً."
         }, 403);
       }
       if (mod.error === "COMMENT_TOO_SHORT") {
@@ -112,20 +114,18 @@ export async function onRequestPost({ request, env }) {
         `INSERT INTO reviews (product_id, user_id, rating, comment, created_at)
          VALUES (?, ?, ?, ?, ?)
          ON CONFLICT(product_id, user_id) DO UPDATE SET rating = excluded.rating, comment = excluded.comment, created_at = excluded.created_at`
-      ).bind(reviewId, user.id, rating, comment, Date.now())
+      ).bind(reviewId, user.id, rating, comment, Date.now()),
+      env.DB.prepare(`UPDATE products SET
+        rating_avg=COALESCE((SELECT AVG(r.rating) FROM reviews r JOIN products p ON p.id=r.product_id WHERE p.group_key=?),0),
+        reviews_count=(SELECT COUNT(*) FROM reviews r JOIN products p ON p.id=r.product_id WHERE p.group_key=?)
+        WHERE group_key=?`).bind(groupKey,groupKey,groupKey)
     ]);
 
     await addAttempt(env, rateKey);
 
-    // إعادة حساب المتوسط
     const agg = await env.DB.prepare(
       "SELECT AVG(rating) AS avg_r, COUNT(*) AS cnt FROM reviews WHERE product_id IN (SELECT id FROM products WHERE group_key = ?)"
     ).bind(groupKey).first();
-
-    // نخزّن المتوسط على كل ألوان المجموعة ليظهر موحّدًا في المتجر
-    await env.DB.prepare(
-      "UPDATE products SET rating_avg = ?, reviews_count = ? WHERE group_key = ?"
-    ).bind(Number(agg.avg_r) || 0, Number(agg.cnt) || 0, groupKey).run();
 
     return json({
       ok: true,

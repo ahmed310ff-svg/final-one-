@@ -323,3 +323,12 @@ document.addEventListener("DOMContentLoaded", () => {
     try { const me=await MN.me(); signedIn=!!(me&&me.ok); if(signedIn && MN.cart.get().length) sync(); } catch (_) {}
   });
 })();
+
+// حد الشحن المجاني يأتي من إعدادات المتجر على كل الصفحات، وليس من نص ثابت.
+fetch("/api/shipping", { cache: "no-store" }).then(r => r.json()).then(cfg => {
+  if (!cfg || !cfg.ok || !Number.isFinite(Number(cfg.free_over))) return;
+  const amount = Number(cfg.free_over).toLocaleString("ar-EG");
+  document.querySelectorAll(".topbar").forEach(el => {
+    el.textContent = el.textContent.replace(/من\s*[\d٠-٩۰-۹,٬]+\s*ج\.?م/, `من ${amount} ج.م`);
+  });
+}).catch(() => {});

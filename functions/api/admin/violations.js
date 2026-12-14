@@ -1,5 +1,6 @@
 import { logAdmin } from "../../../lib/admin-audit.js";
-import { json, readBody } from "../../../lib/auth.js";
+import { json, readBody, randomHex } from "../../../lib/auth.js";
+import { reviewAggregateStatements } from "../../../lib/reviews.js";
 
 export async function onRequestGet({ env }) {
   try {
@@ -59,16 +60,23 @@ export async function onRequestPost({ request, env, data }) {
     if (action === "delete_user") {
       const tgt = await env.DB.prepare("SELECT is_admin FROM users WHERE id = ?").bind(row.user_id).first();
       if (tgt && tgt.is_admin) return json({ ok: false, error: "CANNOT_DELETE_ADMIN" }, 409);
-      // تعطيل الحساب بدل حذفه حتى تظل الطلبات التاريخية مرتبطة به بأمان.
+      if (!tgt) return json({ok:false,error:"NOT_FOUND"},404);
+      const {results: groups} = await env.DB.prepare("SELECT DISTINCT p.group_key FROM reviews r JOIN products p ON p.id=r.product_id WHERE r.user_id=?").bind(row.user_id).all();
+      const tombstone = "deleted_" + randomHex(12);
       await env.DB.batch([
         env.DB.prepare("DELETE FROM sessions WHERE user_id = ?").bind(row.user_id),
         env.DB.prepare("DELETE FROM reviews WHERE user_id = ?").bind(row.user_id),
         env.DB.prepare("DELETE FROM wishlist WHERE user_id = ?").bind(row.user_id),
         env.DB.prepare("DELETE FROM customer_addresses WHERE user_id = ?").bind(row.user_id),
         env.DB.prepare("DELETE FROM abandoned_carts WHERE user_id = ?").bind(row.user_id),
-        env.DB.prepare("UPDATE users SET disabled = 1, customer_name = '', phone = '' WHERE id = ?").bind(row.user_id),
-        env.DB.prepare("UPDATE violations SET status = 'closed', admin_note = ? WHERE id = ?")
-          .bind("تم حذف الحساب", id)
+        env.DB.prepare("DELETE FROM coupon_user_usage WHERE user_id = ?").bind(row.user_id),
+        env.DB.prepare("DELETE FROM order_submit_guard WHERE user_id=?").bind(row.user_id),
+        env.DB.prepare("DELETE FROM attempts WHERE key=? OR key=? OR key=? OR key LIKE ?").bind("order:"+row.user_id,"cpn:"+row.user_id,"review:"+row.user_id,"id:"+row.user_id+"|%"),
+        env.DB.prepare("UPDATE orders SET user_id=? WHERE user_id=?").bind(tombstone,row.user_id),
+        env.DB.prepare("UPDATE violations SET user_id=? WHERE user_id=?").bind(tombstone,row.user_id),
+        env.DB.prepare("UPDATE users SET id=?,disabled=1,customer_name='',phone='' WHERE id=?").bind(tombstone,row.user_id),
+        env.DB.prepare("UPDATE violations SET status = 'closed', admin_note = ? WHERE id = ?").bind("تم حذف الحساب", id),
+        ...reviewAggregateStatements(env,(groups||[]).map(x=>x.group_key))
       ]);
       await logAdmin(env,data,"user_delete_from_violation","user",row.user_id);
       return json({ ok: true });

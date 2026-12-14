@@ -54,7 +54,7 @@
     `).join("");
     document.getElementById("subtotal").textContent = MN.money(sub);
     const governorate = document.getElementById("governorate").value;
-    const freeShipping = sub >= freeShippingOver;
+    const freeShipping = Math.max(0, sub - discount) >= freeShippingOver;
     updateEta(governorate);
     shippingFee = freeShipping ? 0 : (shippingRates[governorate] ?? 0);
     document.getElementById("shippingCost").textContent =
@@ -75,7 +75,7 @@
   (async()=>{try{const me=await MN.me();if(!me?.ok){MN.toast('سجّل الدخول أولاً لإتمام الطلب',true);location.href='/login.html?return='+encodeURIComponent('/checkout.html');return;}const [pr,ar]=await Promise.all([fetch('/api/profile').then(r=>r.json()),fetch('/api/addresses').then(r=>r.json())]);if(pr.ok){const n=(pr.profile.customer_name||'').trim().split(/\s+/);document.getElementById('firstName').value=n.shift()||'';document.getElementById('lastName').value=n.join(' ');document.getElementById('phone').value=pr.profile.phone||'';}savedAddresses=ar.addresses||[];if(savedAddresses.length){const wrap=document.getElementById('savedAddressWrap'),sel=document.getElementById('savedAddress');wrap.style.display='';sel.innerHTML='<option value="">إدخال عنوان جديد</option>'+savedAddresses.map(a=>`<option value="${a.id}">${MN.esc(a.label)} — ${MN.esc(a.governorate)}</option>`).join('');sel.onchange=()=>{const a=savedAddresses.find(x=>String(x.id)===sel.value);if(!a)return;const n=(a.customer_name||'').trim().split(/\s+/);document.getElementById('firstName').value=n.shift()||'';document.getElementById('lastName').value=n.join(' ');document.getElementById('phone').value=a.phone;document.getElementById('governorate').value=a.governorate;document.getElementById('address').value=a.address;document.getElementById('city').value='';renderSummary();};const preferred=savedAddresses.find(a=>a.is_default);if(preferred){sel.value=String(preferred.id);sel.onchange();}}}catch(e){console.warn('Prefill skipped',e);}})();
 
   // clear error on input
-  ["firstName","lastName","phone","city","address","governorate"].forEach(id => {
+  ["firstName","lastName","phone","email","city","address","governorate"].forEach(id => {
     const el = document.getElementById(id);
     if (!el) return;
     const clear = () => {
@@ -144,8 +144,9 @@
     const address = document.getElementById("address").value.trim();
     const city = document.getElementById("city").value.trim();
     const governorate = document.getElementById("governorate").value.trim();
-
+    const email = document.getElementById("email")?.value.trim() || "";
     let firstBad = null;
+    if (email && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) { setError("email", "أدخل بريداً إلكترونياً صحيحاً"); firstBad = "email"; }
 
     if (!firstName) { setError("firstName"); firstBad = firstBad || "firstName"; }
     if (!lastName) { setError("lastName"); firstBad = firstBad || "lastName"; }
@@ -169,7 +170,7 @@
       return null;
     }
 
-    return { firstName, lastName, phone, address, city, governorate };
+    return { firstName, lastName, phone, email, address, city, governorate };
   }
 
   document.getElementById("placeOrder").onclick = async () => {
@@ -194,6 +195,7 @@
       const payload = {
         name: data.firstName + " " + data.lastName,
         phone: data.phone,
+        email: data.email,
         address: data.city ? `${data.address}، ${data.city}` : data.address,
         governorate: data.governorate,
         notes: notes || undefined,
@@ -215,16 +217,19 @@
       if (d.ok) {
         MN.cart.clear();
         updateCartBadge();
-        location.href = "/order-success.html?order=" + encodeURIComponent(d.id || d.order_id || "") + "&total=" + encodeURIComponent(d.total || 0);
+        location.href = "/order-success.html?order=" + encodeURIComponent(d.tracking_code || d.id || d.order_id || "");
         return;
       }
 
       const errMap = {
         BAD_NAME: "الاسم غير صالح — أدخل اسماً من حرفين على الأقل",
         BAD_PHONE: "رقم الموبايل غير صحيح",
+        BAD_EMAIL: "البريد الإلكتروني غير صحيح",
         BAD_ADDRESS: "العنوان قصير أو غير مكتمل",
         BAD_GOVERNORATE: "اختر محافظة صحيحة من القائمة",
         EMPTY_CART: "السلة فارغة",
+        MAX_QUANTITY: `الحد الأقصى ${d.max || 20} قطعة من المنتج الواحد في الطلب`,
+        TOO_MANY_LINES: `الطلب يحتوي على أصناف كثيرة؛ الحد الأقصى ${d.max || 20} صنفاً`,
         OUT_OF_STOCK: "بعض المنتجات غير متاحة بالمخزون" + (d.product ? (" — " + d.product) : ""),
         BAD_SIZE: "المقاس غير متاح لهذا المنتج",
         UNAUTHORIZED: "يجب تسجيل الدخول أولاً",

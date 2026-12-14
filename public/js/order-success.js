@@ -1,6 +1,21 @@
 const q = new URLSearchParams(location.search);
-const order = q.get('order') || '';
-const total = Number(q.get('total') || 0);
-document.getElementById('orderNumber').textContent = order ? '#' + order : '—';
-document.getElementById('orderTotal').textContent = total ? 'إجمالي الطلب: ' + MN.money(total) : '';
-document.getElementById('trackLink').href = '/track.html' + (order ? '?order=' + encodeURIComponent(order) : '');
+const orderParam = q.get('order') || '';
+const numberEl = document.getElementById('orderNumber');
+const totalEl = document.getElementById('orderTotal');
+const trackLink = document.getElementById('trackLink');
+numberEl.textContent = '—';
+totalEl.textContent = '';
+trackLink.href = '/orders.html';
+(async () => {
+  try {
+    const me = await MN.me();
+    if (!me?.ok || !orderParam) return;
+    const response = await fetch('/api/my-orders', { cache: 'no-store' });
+    const data = await response.json();
+    const found = (data.orders || []).find(o => String(o.id) === String(orderParam) || String(o.tracking_code || '') === String(orderParam));
+    if (!found) return;
+    numberEl.textContent = found.tracking_code || ('#' + found.id);
+    totalEl.textContent = 'إجمالي الطلب: ' + MN.money(found.total);
+    trackLink.href = '/track.html?order=' + encodeURIComponent(found.tracking_code || found.id);
+  } catch (_) {}
+})();

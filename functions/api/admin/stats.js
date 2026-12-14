@@ -3,7 +3,7 @@ import { json } from "../../../lib/auth.js";
 export async function onRequestGet({ env }) {
   try {
     const totals = await env.DB.prepare(
-      "SELECT COUNT(*) AS orders_count, COALESCE(SUM(total),0) AS revenue FROM orders WHERE status != 'cancelled'"
+      "SELECT SUM(CASE WHEN status != 'cancelled' THEN 1 ELSE 0 END) AS orders_count, COALESCE(SUM(CASE WHEN status = 'delivered' THEN total ELSE 0 END),0) AS revenue FROM orders"
     ).first();
 
     const { results: byStatus } = await env.DB.prepare(
@@ -13,7 +13,7 @@ export async function onRequestGet({ env }) {
     const { results: topProducts } = await env.DB.prepare(
       `SELECT oi.product_id, oi.name, oi.color, SUM(oi.qty) AS qty, SUM(oi.qty * oi.price) AS revenue
        FROM order_items oi JOIN orders o ON o.id = oi.order_id
-       WHERE o.status != 'cancelled'
+       WHERE o.status = 'delivered'
        GROUP BY oi.product_id, oi.name, oi.color
        ORDER BY qty DESC LIMIT 8`
     ).all();
@@ -27,14 +27,14 @@ export async function onRequestGet({ env }) {
 
     const since = Date.now() - 30 * 24 * 60 * 60 * 1000;
     const last30 = await env.DB.prepare(
-      "SELECT COUNT(*) AS n, COALESCE(SUM(total),0) AS revenue FROM orders WHERE created_at > ? AND status != 'cancelled'"
+      "SELECT COUNT(*) AS n, COALESCE(SUM(CASE WHEN status = 'delivered' THEN total ELSE 0 END),0) AS revenue FROM orders WHERE created_at > ? AND status != 'cancelled'"
     ).bind(since).first();
 
     // daily revenue last 14 days
     const since14 = Date.now() - 14 * 24 * 60 * 60 * 1000;
     const { results: daily } = await env.DB.prepare(
       `SELECT date(created_at/1000, 'unixepoch') AS day,
-              COUNT(*) AS orders, COALESCE(SUM(total),0) AS revenue
+              COUNT(*) AS orders, COALESCE(SUM(CASE WHEN status = 'delivered' THEN total ELSE 0 END),0) AS revenue
        FROM orders
        WHERE created_at > ? AND status != 'cancelled'
        GROUP BY day ORDER BY day ASC`

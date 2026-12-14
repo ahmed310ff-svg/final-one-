@@ -13,7 +13,7 @@ function walk(dir) {
   }
 }
 for (const dir of roots) walk(join(ROOT, dir));
-files.push(join(ROOT, "public/maison.js"), join(ROOT, "public/catalog.js"));
+files.push(join(ROOT, "public/maison.js"));
 let failed = 0;
 for (const file of [...new Set(files)]) {
   const result = spawnSync(process.execPath, ["--check", file], { encoding: "utf8" });

@@ -13,7 +13,7 @@
   }
 
   const cats = [...new Set(products.map(p => p.c).filter(Boolean))];
-  catChips.innerHTML = cats.map(c => `<div class="filter-chip" data-cat="${MN.esc(c)}">${MN.esc(c)}</div>`).join("");
+  catChips.innerHTML = cats.map(c => `<div class="filter-chip" data-cat="${MN.esc(c)}">${MN.esc(({clothes:"ملابس",electronics:"إلكترونيات",acc:"إكسسوارات",home:"المنزل"})[String(c).toLowerCase()]||c)}</div>`).join("");
 
   function draw() {
     const q = MN.normalizeSearch(searchInput.value);

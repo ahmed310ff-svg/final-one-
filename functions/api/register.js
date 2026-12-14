@@ -9,7 +9,7 @@ export async function onRequestPost({ request, env }) {
     const ip = request.headers.get("CF-Connecting-IP") || "unknown";
     const ipKey = "reg:" + ip;
     await purgeOldAttempts(env);
-    if (await countAttempts(env, ipKey) >= 10) return json({ ok: false, error: "RATE_LIMIT" }, 429);
+    if (await countAttempts(env, ipKey) >= 100) return json({ ok: false, error: "RATE_LIMIT" }, 429);
     await addAttempt(env, ipKey);
 
     const id = normalizeDigits(body.id);

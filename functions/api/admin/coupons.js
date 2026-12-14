@@ -2,6 +2,14 @@ import { logAdmin } from "../../../lib/admin-audit.js";
 import { json, readBody } from "../../../lib/auth.js";
 
 const TYPES = ["percent", "fixed"];
+const parseCouponDate = (value, endOfDay = false) => {
+  if (!value) return null;
+  const raw = String(value).trim();
+  const normalized = endOfDay && /^\d{4}-\d{2}-\d{2}$/.test(raw) ? raw + "T23:59:59.999Z" : raw;
+  const parsed = Date.parse(normalized);
+  return Number.isFinite(parsed) ? parsed : NaN;
+};
+
 const cleanCode = v => String(v || "").trim().toUpperCase().replace(/\s+/g, "");
 
 export async function onRequestGet({ env }) {
@@ -26,8 +34,8 @@ export async function onRequestPost({ request, env, data }) {
     const max = b.max_discount === "" || b.max_discount == null ? null : Math.max(0, Math.floor(Number(b.max_discount)));
     const limit = b.usage_limit === "" || b.usage_limit == null ? null : Math.max(1, Math.floor(Number(b.usage_limit)));
     const perUser = Math.max(1, Math.floor(Number(b.per_user_limit) || 1));
-    const starts = b.starts_at ? Date.parse(b.starts_at) : null;
-    const ends = b.ends_at ? Date.parse(b.ends_at) : null;
+    const starts = parseCouponDate(b.starts_at, false);
+    const ends = parseCouponDate(b.ends_at, true);
     if (!/^[A-Z0-9_-]{3,32}$/.test(code)) return json({ok:false,error:"INVALID_CODE"},400);
     if (!Number.isFinite(value) || value < 1 || (type === "percent" && value > 90)) return json({ok:false,error:"INVALID_VALUE"},400);
     if (type === "fixed" && value > 1000000) return json({ok:false,error:"INVALID_VALUE"},400);

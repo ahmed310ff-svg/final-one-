@@ -8,8 +8,9 @@ import {
   GOVERNORATES,
   FREE_SHIPPING_OVER,
   hasGov,
+  randomHex,
 } from "../../lib/auth.js";
-import { availableFor, reserveStatement, releaseStatement } from "../../lib/products.js";
+import { availableFor, reserveStrictStatement } from "../../lib/products.js";
 
 const MAX_QTY = 20, MAX_LINES = 20;
 
@@ -63,33 +64,7 @@ async function sendNewOrderEmail(env, payload) {
 }
 
 export async function onRequestPost({ request, env }) {
-  let reservedCouponId = null, reservedUserCouponId = null;
-  let user = null, reserved = [], orderId = null;
-
-  // تراجع آمن: يرجّع المخزون والكوبون ويحذف الطلب لو فشل أي شيء قبل اكتماله
-  async function releaseReserved() {
-    if (!reserved.length) return;
-    try {
-      await env.DB.batch(reserved.map(r => releaseStatement(env.DB, r.row, r.size, r.qty)));
-    } catch (err) { console.error("Stock rollback failed:", err); }
-    reserved = [];
-  }
-  async function releaseCoupons() {
-    if (reservedCouponId) { try { await env.DB.prepare("UPDATE coupons SET uses_count=CASE WHEN uses_count>0 THEN uses_count-1 ELSE 0 END, updated_at=? WHERE id=?").bind(Date.now(),reservedCouponId).run(); } catch (_) {} reservedCouponId = null; }
-    if (reservedUserCouponId && user) { try { await env.DB.prepare("UPDATE coupon_user_usage SET uses_count=CASE WHEN uses_count>0 THEN uses_count-1 ELSE 0 END, updated_at=? WHERE coupon_id=? AND user_id=?").bind(Date.now(),reservedUserCouponId,user.id).run(); } catch (_) {} reservedUserCouponId = null; }
-  }
-  async function deleteOrder() {
-    if (!orderId) return;
-    try {
-      await env.DB.batch([
-        env.DB.prepare("DELETE FROM coupon_redemptions WHERE order_id=?").bind(orderId),
-        env.DB.prepare("DELETE FROM order_items WHERE order_id=?").bind(orderId),
-        env.DB.prepare("DELETE FROM order_status_history WHERE order_id=?").bind(orderId),
-        env.DB.prepare("DELETE FROM orders WHERE id=?").bind(orderId),
-      ]);
-    } catch (err) { console.error("Order rollback failed:", err); }
-    orderId = null;
-  }
+  let user = null, orderId = null, orderGuardClaimed = false, orderGuardAt = null;
 
   try {
     if (!env || !env.DB) {
@@ -105,10 +80,13 @@ export async function onRequestPost({ request, env }) {
 
     const name = typeof body.name === "string" ? body.name.trim().slice(0, 100) : "";
     const phone = typeof body.phone === "string" ? body.phone.replace(/\D/g, "").slice(0, 15) : "";
+    const email = typeof body.email === "string" ? body.email.trim().slice(0, 160) : "";
+    if (email && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) return json({ok:false,error:"BAD_EMAIL"},400);
     const address = typeof body.address === "string" ? body.address.trim().slice(0, 300) : "";
     const notes = typeof body.notes === "string" ? body.notes.trim().slice(0, 500) : "";
     const governorate = typeof body.governorate === "string" ? body.governorate.trim().slice(0, 50) : "";
-    const lines = Array.isArray(body.lines) ? body.lines.slice(0, MAX_LINES) : [];
+    if (!Array.isArray(body.lines) || body.lines.length > MAX_LINES) return json({ ok: false, error: "TOO_MANY_LINES", max: MAX_LINES }, 400);
+    const lines = body.lines;
     const couponCode = typeof body.coupon_code === "string" ? body.coupon_code.trim().toUpperCase().replace(/\s+/g, "") : "";
 
     if (name.length < 2) return json({ ok: false, error: "BAD_NAME" }, 400);
@@ -128,15 +106,23 @@ export async function onRequestPost({ request, env }) {
 
     // تجميع حسب المنتج|المقاس (كل لون هو منتج مستقل، فاللون يأتي من صف المنتج نفسه)
     const mergedLines = new Map();
+    const productQtyTotals = new Map();
     for (const l of lines) {
       const pid = parseInt(l && l.id, 10);
-      const qty = Math.min(MAX_QTY, Math.max(1, parseInt(l && l.qty, 10) || 0));
+      const rawQty = Number(l && l.qty);
+      if (!Number.isInteger(rawQty) || rawQty < 1 || rawQty > MAX_QTY) return json({ ok: false, error: "MAX_QUANTITY", max: MAX_QTY }, 400);
+      const qty = rawQty;
       const size = typeof (l && l.size) === "string" ? l.size.trim().slice(0, 20) : "";
       if (!pid || qty < 1) continue;
+      const productTotal = (productQtyTotals.get(pid) || 0) + qty;
+      if (productTotal > MAX_QTY) return json({ ok: false, error: "MAX_QUANTITY", max: MAX_QTY }, 400);
+      productQtyTotals.set(pid, productTotal);
       const key = `${pid}|${size}`;
       const prev = mergedLines.get(key);
-      if (prev) prev.qty = Math.min(MAX_QTY, prev.qty + qty);
-      else mergedLines.set(key, { pid, qty, size });
+      if (prev) {
+        if (prev.qty + qty > MAX_QTY) return json({ ok: false, error: "MAX_QUANTITY", max: MAX_QTY }, 400);
+        prev.qty += qty;
+      } else mergedLines.set(key, { pid, qty, size });
     }
 
     const items = [];
@@ -187,7 +173,6 @@ export async function onRequestPost({ request, env }) {
       if(cfg.shipping_rates){const parsed=JSON.parse(cfg.shipping_rates);if(parsed&&typeof parsed==="object"&&!Array.isArray(parsed))rates={...GOVERNORATES,...parsed};}
     } catch (_) {}
     let shipping = Object.prototype.hasOwnProperty.call(rates, governorate) ? (Number(rates[governorate]) || 0) : (GOVERNORATES[governorate] || 0);
-    if (subtotal >= freeOver) shipping = 0;
     let coupon = null, discount = 0;
     if (couponCode) {
       if (!/^[A-Z0-9_-]{3,32}$/.test(couponCode)) return json({ok:false,error:"COUPON_INVALID"},400);
@@ -203,77 +188,91 @@ export async function onRequestPost({ request, env }) {
       discount = coupon.discount_type === "percent" ? Math.floor(subtotal * coupon.discount_value / 100) : coupon.discount_value;
       if (coupon.max_discount != null) discount = Math.min(discount,coupon.max_discount);
       discount = Math.max(0,Math.min(subtotal,discount));
-      const reserve = await env.DB.prepare("UPDATE coupons SET uses_count=uses_count+1, updated_at=? WHERE id=? AND active=1 AND (usage_limit IS NULL OR uses_count < usage_limit)").bind(Date.now(),coupon.id).run();
-      if (!reserve.meta || reserve.meta.changes !== 1) return json({ok:false,error:"COUPON_LIMIT"},409);
-      reservedCouponId = coupon.id;
-      const userReserve = await env.DB.prepare("INSERT INTO coupon_user_usage (coupon_id,user_id,uses_count,updated_at) VALUES (?,?,1,?) ON CONFLICT(coupon_id,user_id) DO UPDATE SET uses_count=uses_count+1, updated_at=excluded.updated_at WHERE uses_count < ? RETURNING uses_count").bind(coupon.id,user.id,Date.now(),coupon.per_user_limit).first();
-      if (!userReserve) {
-        await env.DB.prepare("UPDATE coupons SET uses_count=CASE WHEN uses_count>0 THEN uses_count-1 ELSE 0 END, updated_at=? WHERE id=?").bind(Date.now(),coupon.id).run();
-        reservedCouponId = null;
-        return json({ok:false,error:"COUPON_USER_LIMIT"},409);
-      }
-      reservedUserCouponId = coupon.id;
     }
+    // حد الشحن المجاني يطبق على صافي قيمة المنتجات بعد الخصم.
+    if (subtotal - discount >= freeOver) shipping = 0;
     const total = subtotal - discount + shipping;
     const now = Date.now();
 
-    // خصم المخزون: عملية ذرّية داخل SQL لكل بند (لا تنجح إلا لو الكمية ما زالت متاحة)
-    const stockRes = await env.DB.batch(items.map(it => reserveStatement(env.DB, it.row, it.size || "", it.qty)));
-    let stockFailed = false;
-    stockRes.forEach((r, i) => {
-      if (r && r.meta && r.meta.changes === 1) reserved.push({ row: items[i].row, size: items[i].size || "", qty: items[i].qty });
-      else stockFailed = true;
-    });
-    if (stockFailed) {
-      await releaseReserved();
-      await releaseCoupons();
-      return json({ ok: false, error: "OUT_OF_STOCK" }, 409);
+    // قفل ذري لكل حساب يمنع طلبين متزامنين قبل ظهور أي صف في orders.
+    const claim = await env.DB.prepare(`
+      INSERT INTO order_submit_guard(user_id,created_at) VALUES(?,?)
+      ON CONFLICT(user_id) DO UPDATE SET created_at=excluded.created_at
+      WHERE order_submit_guard.created_at <= ?
+      RETURNING user_id
+    `).bind(user.id, now, now - 60000).first();
+    if (!claim) {
+      return json({ ok: false, error: "DUPLICATE_ORDER" }, 429);
     }
+    orderGuardClaimed = true; orderGuardAt = now;
 
-    // إنشاء الطلب (وأي فشل بعد خصم المخزون يرجّع المخزون ويحذف الطلب الناقص)
-    const ins = await env.DB.prepare(
-      "INSERT INTO orders (user_id, customer_name, phone, address, governorate, subtotal, shipping, total, coupon_id, coupon_code, discount_amount, status, notes, created_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 'pending', ?, ?)"
-    ).bind(user.id, name, phone, address, governorate, subtotal, shipping, total, coupon ? coupon.id : null, couponCode || null, discount, notes, now).run();
-
-    orderId = ins && ins.meta ? ins.meta.last_row_id : null;
-    if (!orderId) throw new Error("Failed to obtain inserted order id");
-
-    // سجل بداية رحلة الطلب حتى تظهر خطوة "تم استلام الطلب" في شاشة العميل.
-    await env.DB.prepare(
-      "INSERT INTO order_status_history(order_id,old_status,new_status,note,created_at) VALUES(?,NULL,'pending','تم استلام الطلب',?)"
-    ).bind(orderId, now).run();
-
+    // كل التغييرات المالية والمخزنية وإنشاء الطلب داخل D1 batch واحدة.
+    // مشغلات قاعدة البيانات تمنع تجاوز المخزون/حدود الكوبون، وأي فشل يلغي المعاملة بالكامل.
+    const trackingCode = randomHex(10).toUpperCase();
+    const statements = [];
     if (coupon) {
-      await env.DB.prepare("INSERT INTO coupon_redemptions (coupon_id,user_id,order_id,discount_amount,created_at) VALUES (?,?,?,?,?)").bind(coupon.id,user.id,orderId,discount,now).run();
+      statements.push(env.DB.prepare("UPDATE coupons SET uses_count=uses_count+1,updated_at=? WHERE id=? AND active=1").bind(now,coupon.id));
+      statements.push(env.DB.prepare(`INSERT INTO coupon_user_usage(coupon_id,user_id,uses_count,updated_at) VALUES(?,?,1,?)
+        ON CONFLICT(coupon_id,user_id) DO UPDATE SET uses_count=uses_count+1,updated_at=excluded.updated_at`).bind(coupon.id,user.id,now));
     }
-
-    await env.DB.batch(items.map((it) =>
-      env.DB.prepare(
-        "INSERT INTO order_items (order_id, product_id, name, price, qty, size, color) VALUES (?, ?, ?, ?, ?, ?, ?)"
-      ).bind(orderId, it.id, it.name, it.price, it.qty, it.size, it.color)
-    ));
+    statements.push(...items.map(it => reserveStrictStatement(env.DB,it.row,it.size||"",it.qty)));
+    statements.push(env.DB.prepare(`INSERT INTO orders
+      (user_id,customer_name,phone,email,address,governorate,subtotal,shipping,total,coupon_id,coupon_code,discount_amount,status,notes,tracking_code,created_at)
+      VALUES (?,?,?,?,?,?,?,?,?,?,?, ?,'pending',?,?,?)`)
+      .bind(user.id,name,phone,email,address,governorate,subtotal,shipping,total,coupon?coupon.id:null,couponCode||null,discount,notes,trackingCode,now));
+    const orderLookup = "(SELECT id FROM orders WHERE user_id=? AND created_at=? ORDER BY id DESC LIMIT 1)";
+    statements.push(env.DB.prepare(`INSERT INTO order_status_history(order_id,old_status,new_status,note,created_at)
+      SELECT ${orderLookup},NULL,'pending','تم استلام الطلب',?`).bind(user.id,now,now));
+    if (coupon) statements.push(env.DB.prepare(`INSERT INTO coupon_redemptions(coupon_id,user_id,order_id,discount_amount,created_at)
+      SELECT ?,?,${orderLookup},?,?`).bind(coupon.id,user.id,user.id,now,discount,now));
+    for (const it of items) {
+      statements.push(env.DB.prepare(`INSERT INTO order_items(order_id,product_id,name,price,qty,size,color)
+        SELECT ${orderLookup},?,?,?,?,?,?`).bind(user.id,now,it.id,it.name,it.price,it.qty,it.size,it.color));
+    }
+    const batchResults = await env.DB.batch(statements);
+    const orderInsertResult = batchResults[coupon ? 2 + items.length : items.length];
+    orderId = orderInsertResult?.meta?.last_row_id || null;
+    if (!orderId) throw new Error("Atomic order batch did not return an order id");
 
     // اكتمل الطلب: لا رجوع للكوبون/المخزون بعد الآن
-    reservedCouponId = null;
-    reservedUserCouponId = null;
-    reserved = [];
-    await addAttempt(env, rateKey);
+    orderGuardClaimed = false;
+    try { await addAttempt(env, rateKey); } catch (rateErr) { console.error("Order rate counter update failed", rateErr); }
 
-    try {
-      await sendNewOrderEmail(env, {
-        orderId, name, phone, address, governorate, notes, subtotal, shipping, total, couponCode, discount, items,
-      });
-    } catch (emailErr) {
-      console.error("Order email notification failed:", emailErr);
+    try { await sendNewOrderEmail(env, { orderId, name, phone, address, governorate, notes, subtotal, shipping, total, couponCode, discount, items }); }
+    catch (emailErr) { console.error("Admin order email notification failed:", emailErr); }
+    if (email && env.RESEND_API_KEY) {
+      try {
+        const response = await fetch("https://api.resend.com/emails", { method:"POST", headers:{Authorization:`Bearer ${env.RESEND_API_KEY}`,"Content-Type":"application/json"}, body:JSON.stringify({from:env.FROM_EMAIL||"onboarding@resend.dev",to:[email],subject:`تم استلام طلبك #${trackingCode}`,text:`مرحباً ${name}،
+تم استلام طلبك بنجاح.
+رقم مرجع التتبع: ${trackingCode}
+الإجمالي: ${total} ج.م
+يمكنك متابعة الطلب من صفحة تتبع الطلبات.`}) });
+        if (!response.ok) console.error("Customer order confirmation email failed",response.status,await response.text());
+      } catch (emailErr) { console.error("Customer order confirmation email failed",emailErr); }
     }
 
     if (user?.id) { try { await env.DB.prepare("UPDATE abandoned_carts SET recovered_at=?,updated_at=? WHERE user_id=?").bind(Date.now(),Date.now(),user.id).run(); } catch (_) {} }
-    return json({ ok: true, id: orderId, total, shipping, discount, coupon_code: couponCode || null }, 200);
+    return json({ ok: true, id: orderId, tracking_code: trackingCode, total, shipping, discount, coupon_code: couponCode || null }, 200);
   } catch (e) {
     console.error("Order POST error:", e && e.message ? e.message : e);
-    await deleteOrder();
-    await releaseReserved();
-    await releaseCoupons();
+    const message = String(e?.message || "");
+    if (/INSUFFICIENT_STOCK|PRODUCT_UNAVAILABLE/i.test(message)) {
+      if (orderGuardClaimed && user?.id) { try { await env.DB.prepare("DELETE FROM order_submit_guard WHERE user_id=? AND created_at=?").bind(user.id,orderGuardAt).run(); } catch (_) {} }
+      return json({ ok:false, error:"OUT_OF_STOCK" },409);
+    }
+    if (/COUPON_LIMIT_REACHED/i.test(message)) {
+      if (orderGuardClaimed && user?.id) { try { await env.DB.prepare("DELETE FROM order_submit_guard WHERE user_id=? AND created_at=?").bind(user.id,orderGuardAt).run(); } catch (_) {} }
+      return json({ ok:false, error:"COUPON_LIMIT" },409);
+    }
+    if (/COUPON_INACTIVE/i.test(message)) {
+      if (orderGuardClaimed && user?.id) { try { await env.DB.prepare("DELETE FROM order_submit_guard WHERE user_id=? AND created_at=?").bind(user.id,orderGuardAt).run(); } catch (_) {} }
+      return json({ok:false,error:"COUPON_EXPIRED"},409);
+    }
+    if (/COUPON_USER_LIMIT_REACHED/i.test(message)) {
+      if (orderGuardClaimed && user?.id) { try { await env.DB.prepare("DELETE FROM order_submit_guard WHERE user_id=? AND created_at=?").bind(user.id,orderGuardAt).run(); } catch (_) {} }
+      return json({ ok:false, error:"COUPON_USER_LIMIT" },409);
+    }
+    if (orderGuardClaimed && user?.id) { try { await env.DB.prepare("DELETE FROM order_submit_guard WHERE user_id=? AND created_at=?").bind(user.id, orderGuardAt).run(); } catch (_) {} }
     return json({ ok: false, error: "SERVER_ERROR" }, 500);
   }
 }
