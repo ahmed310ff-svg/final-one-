@@ -27,7 +27,7 @@ export async function onRequestPost({ request, env }) {
 
     const user = await env.DB.prepare("SELECT id, pass_hash, salt, password_iterations, disabled FROM users WHERE id = ?").bind(id).first();
     const storedIterations = Number(user?.password_iterations);
-    const verifyIterations = Number.isInteger(storedIterations) && storedIterations >= 100000 && storedIterations <= 1000000
+    const verifyIterations = Number.isInteger(storedIterations) && storedIterations >= 100000 && storedIterations <= 100000
       ? storedIterations : 100000;
     const hash = await hashPassword(password, user ? user.salt : DUMMY_SALT, verifyIterations);
     if (!user || user.disabled || !safeEqual(hash, user.pass_hash)) {
