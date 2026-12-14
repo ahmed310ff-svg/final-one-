@@ -1,6 +1,7 @@
 import { json } from "../../../lib/auth.js";
 
 const MAX_SIZE = 2 * 1024 * 1024; // 2MB
+const MAX_REQUEST_SIZE = MAX_SIZE + 128 * 1024; // allow multipart boundaries and fields
 const ALLOWED = new Set(["image/jpeg", "image/png", "image/webp", "image/gif"]);
 
 function detectImageType(b) {
@@ -10,6 +11,34 @@ function detectImageType(b) {
   if (b.length >= 6 && (ascii(0, 6) === "GIF87a" || ascii(0, 6) === "GIF89a")) return "image/gif";
   if (b.length >= 12 && ascii(0, 4) === "RIFF" && ascii(8, 4) === "WEBP") return "image/webp";
   return null;
+}
+
+async function boundedMultipartRequest(request) {
+  const declared = request.headers.get("Content-Length");
+  if (declared !== null && (!/^\d+$/.test(declared) || Number(declared) > MAX_REQUEST_SIZE)) return null;
+  if (!request.body) return null;
+  const reader = request.body.getReader();
+  const chunks = [];
+  let total = 0;
+  try {
+    while (true) {
+      const { done, value } = await reader.read();
+      if (done) break;
+      total += value.byteLength;
+      if (total > MAX_REQUEST_SIZE) {
+        try { await reader.cancel(); } catch (_) {}
+        return null;
+      }
+      chunks.push(value);
+    }
+    const bytes = new Uint8Array(total);
+    let offset = 0;
+    for (const chunk of chunks) { bytes.set(chunk, offset); offset += chunk.byteLength; }
+    return new Request(request.url, { method: "POST", headers: request.headers, body: bytes });
+  } catch (_) {
+    try { await reader.cancel(); } catch (_) {}
+    return null;
+  }
 }
 
 export async function onRequestPost({ request, env }) {
@@ -23,7 +52,9 @@ export async function onRequestPost({ request, env }) {
       return json({ ok: false, error: "BAD_REQUEST" }, 400);
     }
 
-    const form = await request.formData();
+    const boundedRequest = await boundedMultipartRequest(request);
+    if (!boundedRequest) return json({ ok: false, error: "TOO_LARGE" }, 413);
+    const form = await boundedRequest.formData();
     const file = form.get("file");
     if (!file || typeof file === "string") {
       return json({ ok: false, error: "NO_FILE" }, 400);

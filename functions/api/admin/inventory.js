@@ -21,30 +21,52 @@ export async function onRequestPost({ request, env, data }) {
     const p = await env.DB.prepare("SELECT id,stock,size_stock FROM products WHERE id=?").bind(id).first();
     if (!p) return json({ ok: false, error: "NOT_FOUND" }, 404);
 
-    let stock = Number(p.stock) || 0;
     const map = parseSizeStock(p.size_stock);
     const hasSizes = Object.keys(map).length > 0;
-
     if (size) {
       if (!hasSizes) return json({ ok: false, error: "PRODUCT_HAS_NO_SIZES" }, 400);
       if (!SIZE_RE.test(size) || size === "__proto__") return json({ ok: false, error: "BAD_SIZE_NAME" }, 400);
-      const cur = hasOwn(map, size) ? (Number(map[size]) || 0) : 0;
-      const next = cur + delta;
-      if (next < 0) return json({ ok: false, error: "INSUFFICIENT_STOCK" }, 409);
-      map[size] = next;
-      stock = sumStock(map);
-    } else {
-      if (hasSizes) return json({ ok: false, error: "SIZE_REQUIRED" }, 400);
-      if (stock + delta < 0) return json({ ok: false, error: "INSUFFICIENT_STOCK" }, 409);
-      stock += delta;
+    } else if (hasSizes) {
+      return json({ ok: false, error: "SIZE_REQUIRED" }, 400);
     }
+
+    // Apply the change arithmetically in SQL. The earlier read is for validation only;
+    // it must not be used to overwrite a newer stock value during concurrent requests.
     const now = Date.now();
     const adminId = data?.admin?.id || "admin";
-    await env.DB.batch([
-      env.DB.prepare("UPDATE products SET stock=?,size_stock=? WHERE id=?").bind(stock, JSON.stringify(map), id),
-      env.DB.prepare("INSERT INTO inventory_logs(product_id,delta,size,note,admin_id,created_at) VALUES(?,?,?,?,?,?)").bind(id, delta, size, note, adminId, now),
-      env.DB.prepare("INSERT INTO admin_activity(admin_id,action,entity_type,entity_id,details,created_at) VALUES(?,?,?,?,?,?)").bind(adminId, "inventory_adjust", "product", String(id), JSON.stringify({ delta, size, note }), now)
+    let update;
+    if (size) {
+      const path = `$."${size}"`;
+      update = env.DB.prepare(`
+        UPDATE products
+        SET stock = stock + ?,
+            size_stock = json_set(size_stock, ?, CAST(COALESCE(json_extract(size_stock, ?), 0) AS INTEGER) + ?)
+        WHERE id = ? AND stock + ? >= 0
+          AND CASE WHEN json_valid(size_stock) THEN json_type(size_stock) ELSE NULL END = 'object'
+          AND CASE WHEN json_valid(size_stock)
+                   THEN CAST(COALESCE(json_extract(size_stock, ?), 0) AS INTEGER) + ?
+                   ELSE -1 END >= 0
+      `).bind(delta, path, path, delta, id, delta, path, delta);
+    } else {
+      // Keep the no-size classification stable if an administrator edits the product at the same time.
+      update = env.DB.prepare(
+        "UPDATE products SET stock = stock + ? WHERE id = ? AND stock + ? >= 0 AND size_stock = ?"
+      ).bind(delta, id, delta, p.size_stock);
+    }
+
+    // D1 batch is transactional. changes() gates both audit records so a rejected
+    // concurrent/insufficient-stock update cannot produce a false inventory log.
+    const results = await env.DB.batch([
+      update,
+      env.DB.prepare(`INSERT INTO inventory_logs(product_id,delta,size,note,admin_id,created_at)
+        SELECT ?,?,?,?,?,? WHERE changes() = 1`).bind(id, delta, size, note, adminId, now),
+      env.DB.prepare(`INSERT INTO admin_activity(admin_id,action,entity_type,entity_id,details,created_at)
+        SELECT ?,?,?,?,?,? WHERE changes() = 1`).bind(adminId, "inventory_adjust", "product", String(id), JSON.stringify({ delta, size, note }), now)
     ]);
-    return json({ ok: true, stock, size_stock: map });
+    if (!results?.[0]?.meta || results[0].meta.changes !== 1) {
+      return json({ ok: false, error: "INSUFFICIENT_STOCK_OR_CONFLICT" }, 409);
+    }
+    const latest = await env.DB.prepare("SELECT stock,size_stock FROM products WHERE id=?").bind(id).first();
+    return json({ ok: true, stock: Number(latest?.stock) || 0, size_stock: parseSizeStock(latest?.size_stock) });
   } catch (e) { console.error(e); return json({ ok: false, error: "SERVER_ERROR" }, 500); }
 }

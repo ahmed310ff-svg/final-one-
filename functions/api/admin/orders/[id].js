@@ -56,27 +56,41 @@ export async function onRequestPost({ params, request, env, data }) {
           const sibling = await env.DB.prepare("SELECT id,group_key,color_name,size_stock FROM products WHERE group_key=? AND color_name=?").bind(product.group_key, line.color).first();
           if (sibling) product = sibling;
         }
-        restock.push(releaseStatement(env.DB, product, line.size || "", Math.max(1, Number(line.qty) || 1)));
+        restock.push(releaseStatement(env.DB, product, line.size || "", Math.max(1, Number(line.qty) || 1), id));
       }
     }
     const now = Date.now();
-    const upd = await env.DB.prepare("UPDATE orders SET status=? WHERE id=? AND status=?").bind(body.status, id, order.status).run();
-    if (!upd?.meta || upd.meta.changes !== 1) return json({ ok: false, error: "ORDER_CONFLICT" }, 409);
-    // الحالة تغيّرت بنجاح (مرة واحدة فقط) → الآن نرجّع المخزون
-    if (restock.length) await env.DB.batch(restock);
-    // إلغاء الطلب يُرجع استخدام الكوبون أيضاً (حتى لا يضيع كوبون محدود الاستخدام)
+    const note = String(body.note || "").slice(0,300);
+
     if (body.status === "cancelled") {
+      // حالة الطلب + رد المخزون + تحرير الكوبون + سجل الحالة ضمن batch واحدة ذرّية.
+      // stock_restored_at=0 هو حارس مؤقت داخل المعاملة؛ القيمة الافتراضية 1 تحمي الطلبات التاريخية.
       const oc = await env.DB.prepare("SELECT coupon_id, user_id FROM orders WHERE id=?").bind(id).first();
-      if (oc && oc.coupon_id) {
-        const t = Date.now();
-        await env.DB.batch([
-          env.DB.prepare("DELETE FROM coupon_redemptions WHERE order_id=?").bind(id),
-          env.DB.prepare("UPDATE coupons SET uses_count=CASE WHEN uses_count>0 THEN uses_count-1 ELSE 0 END, updated_at=? WHERE id=?").bind(t, oc.coupon_id),
-          env.DB.prepare("UPDATE coupon_user_usage SET uses_count=CASE WHEN uses_count>0 THEN uses_count-1 ELSE 0 END, updated_at=? WHERE coupon_id=? AND user_id=?").bind(t, oc.coupon_id, oc.user_id),
-        ]);
+      const guard = "EXISTS (SELECT 1 FROM orders WHERE id=? AND status='cancelled' AND stock_restored_at=0)";
+      const statements = [
+        env.DB.prepare("UPDATE orders SET status='cancelled', stock_restored_at=0 WHERE id=? AND status=?").bind(id, order.status),
+        ...restock
+      ];
+      if (oc?.coupon_id) {
+        statements.push(
+          env.DB.prepare(`DELETE FROM coupon_redemptions WHERE order_id=? AND ${guard}`).bind(id, id),
+          env.DB.prepare(`UPDATE coupons SET uses_count=CASE WHEN uses_count>0 THEN uses_count-1 ELSE 0 END, updated_at=? WHERE id=? AND ${guard}`).bind(now, oc.coupon_id, id),
+          env.DB.prepare(`UPDATE coupon_user_usage SET uses_count=CASE WHEN uses_count>0 THEN uses_count-1 ELSE 0 END, updated_at=? WHERE coupon_id=? AND user_id=? AND ${guard}`).bind(now, oc.coupon_id, oc.user_id, id)
+        );
       }
+      statements.push(
+        env.DB.prepare(`INSERT INTO order_status_history(order_id,old_status,new_status,note,created_at)
+          SELECT ?,?,'cancelled',?,? WHERE ${guard}`).bind(id, order.status, note, now, id),
+        env.DB.prepare("UPDATE orders SET stock_restored_at=1 WHERE id=? AND status='cancelled' AND stock_restored_at=0").bind(id)
+      );
+      const results = await env.DB.batch(statements);
+      if (!results?.[0]?.meta || results[0].meta.changes !== 1) return json({ ok: false, error: "ORDER_CONFLICT" }, 409);
+    } else {
+      const upd = await env.DB.prepare("UPDATE orders SET status=? WHERE id=? AND status=?").bind(body.status, id, order.status).run();
+      if (!upd?.meta || upd.meta.changes !== 1) return json({ ok: false, error: "ORDER_CONFLICT" }, 409);
+      await env.DB.prepare("INSERT INTO order_status_history(order_id,old_status,new_status,note,created_at) VALUES(?,?,?,?,?)").bind(id, order.status, body.status, note, now).run();
     }
-    await env.DB.prepare("INSERT INTO order_status_history(order_id,old_status,new_status,note,created_at) VALUES(?,?,?,?,?)").bind(id, order.status, body.status, String(body.note || "").slice(0,300), now).run();
+
     await logAdmin(env,data,"order_status_change","order",id,{from:order.status,to:body.status,note:body.note||""});
     return json({ ok: true });
   } catch (e) { console.error("Order status update failed", e); return json({ ok: false, error: "STATUS_UPDATE_FAILED" }, 500); }

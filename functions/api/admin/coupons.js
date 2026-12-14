@@ -33,7 +33,7 @@ export async function onRequestPost({ request, env, data }) {
     if (type === "fixed" && value > 1000000) return json({ok:false,error:"INVALID_VALUE"},400);
     if (max !== null && (!Number.isFinite(max) || max < 1)) return json({ok:false,error:"INVALID_MAX"},400);
     if (limit !== null && (!Number.isFinite(limit) || limit < 1)) return json({ok:false,error:"INVALID_LIMIT"},400);
-    if (starts && !Number.isFinite(starts) || ends && !Number.isFinite(ends) || (starts && ends && ends <= starts)) return json({ok:false,error:"INVALID_DATES"},400);
+    if ((starts !== null && !Number.isFinite(starts)) || (ends !== null && !Number.isFinite(ends)) || (starts !== null && ends !== null && ends <= starts)) return json({ok:false,error:"INVALID_DATES"},400);
     const now = Date.now();
     const result = await env.DB.prepare(`INSERT INTO coupons
       (code, discount_type, discount_value, min_order, max_discount, usage_limit, per_user_limit, starts_at, ends_at, active, created_at, updated_at)

@@ -1,5 +1,5 @@
 import { json, readBody, normalizeDigits, validPhoneId, validPass, randomHex, hashPassword,
-  createSession, countAttempts, addAttempt, purgeOldAttempts } from "../../lib/auth.js";
+  createSession, countAttempts, addAttempt, purgeOldAttempts, PASSWORD_ITERATIONS } from "../../lib/auth.js";
 
 export async function onRequestPost({ request, env }) {
   try {
@@ -23,8 +23,8 @@ export async function onRequestPost({ request, env }) {
     const salt = randomHex(16);
     const hash = await hashPassword(password, salt);
     try {
-      await env.DB.prepare("INSERT INTO users (id, pass_hash, salt, created_at) VALUES (?, ?, ?, ?)")
-        .bind(id, hash, salt, Date.now()).run();
+      await env.DB.prepare("INSERT INTO users (id, pass_hash, salt, password_iterations, created_at) VALUES (?, ?, ?, ?, ?)")
+        .bind(id, hash, salt, PASSWORD_ITERATIONS, Date.now()).run();
     } catch (e) {
       return json({ ok: false, error: "ID_TAKEN" }, 409);
     }
