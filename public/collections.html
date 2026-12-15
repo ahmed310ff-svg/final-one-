@@ -3,38 +3,36 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<meta name="theme-color" content="#0a0a0a">
-  <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'><rect width='64' height='64' fill='%230a0a0a'/><text x='32' y='45' font-family='Georgia,serif' font-size='40' fill='%23c9a86c' text-anchor='middle'>M</text></svg>">
-  <meta name="description" content="تصفح مجموعات MAISON NOIR — ملابس وإكسسوارات وقطع منزلية مختارة بعناية، مع توصيل لكل محافظات مصر والدفع عند الاستلام.">
+<meta name="theme-color" content="#171410">
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'><rect width='64' height='64' fill='%23171410'/><text x='32' y='45' font-family='Georgia,serif' font-size='40' fill='%23c9a86c' text-anchor='middle'>M</text></svg>">
 <title>المجموعات | MAISON NOIR</title>
+<meta name="description" content="تصفح مجموعات MAISON NOIR — ملابس وإكسسوارات وقطع منزلية مختارة بعناية، مع توصيل لكل محافظات مصر والدفع عند الاستلام.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
-  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,400;0,500;0,600;0,700;1,400;1,500&family=Inter:wght@300;400;500;600&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="/maison.css">`n  <link rel="stylesheet" href="/luxury.css">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,500;0,600;0,700;1,400;1,500&family=Tajawal:wght@300;400;500;700;800&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="/maison.css">
+<link rel="stylesheet" href="/store.css">
 </head>
 <body>
 <div data-site-topbar></div>
-
-
-
 <div data-site-header="main-full"></div>
 
 <div class="collections-hero">
   <div class="container">
     <span class="eyebrow">COLLECTIONS</span>
-    <h1>المجموعات</h1>
-    <p style="color:var(--muted);margin-top:8px;font-weight:300">قطع منتقاة بعناية لأسلوب حياة راقٍ</p>
+    <h1 class="display-md" style="margin-top:10px">المجموعات</h1>
+    <p class="muted" style="margin-top:8px;font-weight:300">قطع منتقاة بعناية لأسلوب حياة راقٍ</p>
   </div>
 </div>
 
-<section class="section" style="padding-top:20px">
+<section class="section" style="padding-top:26px">
   <div class="container">
     <div class="filters">
       <button type="button" class="filter-chip active" data-cat="" aria-pressed="true">الكل</button>
       <div id="catChips"></div>
       <div class="search-box">
-        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" style="margin-inline-end:8px;opacity:.5"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3-3"/></svg>
-        <input type="search" id="searchInput" placeholder="ابحث عن قطعة..." autocomplete="off">
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3-3"/></svg>
+        <input type="search" id="searchInput" placeholder="ابحث عن قطعة..." autocomplete="off" aria-label="بحث في المنتجات">
       </div>
       <label class="sort-box">الترتيب
         <select id="sortSelect" aria-label="ترتيب المنتجات">
@@ -42,25 +40,22 @@
           <option value="newest">الأحدث</option>
           <option value="price-asc">السعر: من الأقل</option>
           <option value="price-desc">السعر: من الأعلى</option>
-          <option value="rating">الأعلى تقييماً</option>
+          <option value="rating">الأعلى تقييمًا</option>
         </select>
       </label>
     </div>
-    <div class="product-grid" id="grid">
-      <div class="product-card"><div class="thumb skeleton"></div></div>
-      <div class="product-card"><div class="thumb skeleton"></div></div>
-      <div class="product-card"><div class="thumb skeleton"></div></div>
-      <div class="product-card"><div class="thumb skeleton"></div></div>
+    <div class="product-grid" id="grid" aria-live="polite">
+      <div class="product-card"><div class="thumb skeleton" style="border:0;border-radius:0"></div><div class="meta"><div class="skeleton" style="height:14px;width:60%"></div></div></div>
+      <div class="product-card"><div class="thumb skeleton" style="border:0;border-radius:0"></div><div class="meta"><div class="skeleton" style="height:14px;width:60%"></div></div></div>
+      <div class="product-card"><div class="thumb skeleton" style="border:0;border-radius:0"></div><div class="meta"><div class="skeleton" style="height:14px;width:60%"></div></div></div>
+      <div class="product-card"><div class="thumb skeleton" style="border:0;border-radius:0"></div><div class="meta"><div class="skeleton" style="height:14px;width:60%"></div></div></div>
     </div>
   </div>
 </section>
 
 <div data-site-footer="full"></div>
-
 <div data-site-cart></div>
-
 <script src="/maison.js"></script>
 <script src="/js/collections.js"></script>
 </body>
 </html>
-

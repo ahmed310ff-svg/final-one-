@@ -3,73 +3,18 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<meta name="theme-color" content="#0a0a0a">
-  <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'><rect width='64' height='64' fill='%230a0a0a'/><text x='32' y='45' font-family='Georgia,serif' font-size='40' fill='%23c9a86c' text-anchor='middle'>M</text></svg>">
-  <meta name="description" content="إتمام طلبك من MAISON NOIR — راجع بيانات التوصيل وملخص الطلب، والدفع عند الاستلام.">
+<meta name="theme-color" content="#171410">
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'><rect width='64' height='64' fill='%23171410'/><text x='32' y='45' font-family='Georgia,serif' font-size='40' fill='%23c9a86c' text-anchor='middle'>M</text></svg>">
+<meta name="description" content="إتمام طلبك من MAISON NOIR — راجع بيانات التوصيل وملخص الطلب، والدفع عند الاستلام.">
 <title>إتمام الطلب | MAISON NOIR</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
-  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,400;0,500;0,600;0,700;1,400;1,500&family=Inter:wght@300;400;500;600&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="/maison.css">`n  <link rel="stylesheet" href="/luxury.css">
-<style>
-  /* Field error states — Amazon-style */
-  .form-group.has-error input,
-  .form-group.has-error select,
-  .form-group.has-error textarea {
-    border-color: #c45c5c !important;
-    background: #1a1212 !important;
-    box-shadow: 0 0 0 1px #c45c5c;
-  }
-  .form-group.has-error label {
-    color: #e07070 !important;
-  }
-  .field-error {
-    display: none;
-    font-size: 12px;
-    color: #e07070;
-    margin-top: 7px;
-    line-height: 1.4;
-  }
-  .form-group.has-error .field-error {
-    display: block;
-  }
-  .form-group select {
-    width: 100%;
-    background: #1c1c1c;
-    border: 1px solid rgba(255,255,255,0.2);
-    padding: 14px 16px;
-    color: #f5f2eb;
-    font-size: 14px;
-    appearance: none;
-    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='8' viewBox='0 0 12 8'%3E%3Cpath fill='%23c8c4bb' d='M1 1l5 5 5-5'/%3E%3C/svg%3E");
-    background-repeat: no-repeat;
-    background-position: left 16px center;
-    cursor: pointer;
-  }
-  .form-group select:focus {
-    border-color: var(--gold);
-    background-color: #222;
-  }
-  .form-group select option {
-    background: #1c1c1c;
-    color: #f5f2eb;
-  }
-  .checkout-form h1 {
-    font-family: var(--font-serif);
-    font-size: 36px;
-    font-weight: 500;
-    margin-bottom: 8px;
-  }
-  .checkout-sub {
-    color: var(--ink-soft);
-    font-size: 13px;
-    margin-bottom: 32px;
-  }
-</style>
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,500;0,600;0,700;1,400;1,500&family=Tajawal:wght@300;400;500;700;800&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="/maison.css">
+<link rel="stylesheet" href="/store.css">
 </head>
 <body>
 <div data-site-topbar></div>
-
 <div data-site-header="account-cart"></div>
 
 <main class="container">
@@ -78,7 +23,11 @@
       <h1>إتمام الطلب</h1>
       <p class="checkout-sub">أدخل بيانات التوصيل بدقة لضمان وصول طلبك في الموعد</p>
 
-      <div id="savedAddressWrap" class="form-group" style="display:none"><label for="savedAddress">استخدم عنواناً محفوظاً</label><select id="savedAddress"><option value="">إدخال عنوان جديد</option></select></div>
+      <div id="savedAddressWrap" class="form-group" style="display:none">
+        <label for="savedAddress">استخدم عنوانًا محفوظًا</label>
+        <select id="savedAddress"><option value="">إدخال عنوان جديد</option></select>
+      </div>
+
       <div class="form-row">
         <div class="form-group" id="fg-firstName">
           <label for="firstName">الاسم الأول</label>
@@ -98,46 +47,15 @@
         <div class="field-error" id="err-phone">أدخل رقم موبايل مصري صحيح (11 رقم)</div>
       </div>
 
-
       <div class="form-group" id="fg-governorate">
         <label for="governorate">المحافظة</label>
-        <select id="governorate">
-          <option value="">اختر المحافظة</option>
-          <option value="القاهرة">القاهرة</option>
-          <option value="الجيزة">الجيزة</option>
-          <option value="الإسكندرية">الإسكندرية</option>
-          <option value="القليوبية">القليوبية</option>
-          <option value="الشرقية">الشرقية</option>
-          <option value="الدقهلية">الدقهلية</option>
-          <option value="البحيرة">البحيرة</option>
-          <option value="المنوفية">المنوفية</option>
-          <option value="الغربية">الغربية</option>
-          <option value="كفر الشيخ">كفر الشيخ</option>
-          <option value="دمياط">دمياط</option>
-          <option value="بورسعيد">بورسعيد</option>
-          <option value="الإسماعيلية">الإسماعيلية</option>
-          <option value="السويس">السويس</option>
-          <option value="شمال سيناء">شمال سيناء</option>
-          <option value="جنوب سيناء">جنوب سيناء</option>
-          <option value="الفيوم">الفيوم</option>
-          <option value="بني سويف">بني سويف</option>
-          <option value="المنيا">المنيا</option>
-          <option value="أسيوط">أسيوط</option>
-          <option value="سوهاج">سوهاج</option>
-          <option value="قنا">قنا</option>
-          <option value="الأقصر">الأقصر</option>
-          <option value="أسوان">أسوان</option>
-          <option value="البحر الأحمر">البحر الأحمر</option>
-          <option value="الوادي الجديد">الوادي الجديد</option>
-          <option value="مطروح">مطروح</option>
-        </select>
+        <select id="governorate"><option value="">اختر المحافظة</option></select>
         <div class="field-error" id="err-governorate">اختر المحافظة من القائمة</div>
       </div>
 
-      <div class="form-group" id="fg-city">
+      <div class="form-group">
         <label for="city">المدينة / المنطقة (اختياري)</label>
         <input type="text" id="city" autocomplete="address-level2" placeholder="مثال: مدينة نصر، المعادي، الشيخ زايد">
-        <div class="field-error" id="err-city"></div>
       </div>
 
       <div class="form-group" id="fg-address">
@@ -148,36 +66,36 @@
 
       <div class="form-group">
         <label for="notes">ملاحظات (اختياري)</label>
-        <textarea id="notes" rows="2" style="resize:vertical" placeholder="تعليمات للتوصيل إن وُجدت"></textarea>
+        <textarea id="notes" rows="2" placeholder="تعليمات للتوصيل إن وُجدت"></textarea>
       </div>
 
-      <div class="form-group" style="margin-top:28px">
-        <label>الشحن</label>
+      <div class="form-group">
+        <label>الشحن والتوصيل</label>
         <p id="deliveryEstimate" class="delivery-estimate">موعد التوصيل التقديري يظهر بعد اختيار المحافظة.</p>
-        <p id="shippingHint" style="font-size:12px;color:var(--muted)">تُحسب تكلفة الشحن تلقائياً حسب المحافظة، والشحن مجاني للطلبات من 1000 ج.م.</p>
+        <p id="shippingHint" class="hint">تُحسب تكلفة الشحن تلقائيًا حسب المحافظة، والشحن مجاني للطلبات فوق الحد المعلن.</p>
       </div>
 
       <div class="form-group">
         <label for="coupon">كود الخصم</label>
-        <div style="display:flex;gap:10px">
-          <input type="text" id="coupon" placeholder="أدخل الكود إن وُجد" style="flex:1">
-          <button type="button" class="btn btn-outline btn-sm" id="applyCoupon">تطبيق</button>
+        <div class="coupon-row">
+          <input type="text" id="coupon" placeholder="أدخل الكود إن وُجد">
+          <button type="button" class="btn btn-outline" id="applyCoupon">تطبيق</button>
         </div>
-        <div id="couponMsg" style="font-size:12px;margin-top:8px;color:var(--muted)"></div>
+        <div id="couponMsg" class="hint" aria-live="polite"></div>
       </div>
 
-      <div class="form-group" style="margin-top:28px">
+      <div class="form-group">
         <label>طريقة الدفع</label>
         <div class="payment-options">
           <button type="button" class="pay-opt active" data-pay="cod">الدفع عند الاستلام</button>
         </div>
       </div>
 
-      <button type="button" class="btn btn-primary btn-full" id="placeOrder" style="margin-top:32px">تأكيد الطلب</button>
-      <p style="font-size:11px;color:var(--muted);margin-top:14px;text-align:center">بالمتابعة فإنك توافق على الشروط والأحكام</p>
+      <button type="button" class="btn btn-gold btn-full" id="placeOrder" style="margin-top:8px">تأكيد الطلب</button>
+      <p class="muted-note" style="text-align:center;margin-top:12px;font-size:11.5px">بالمتابعة فإنك توافق على الشروط والأحكام</p>
     </div>
 
-    <aside class="order-summary">
+    <aside class="order-summary" aria-label="ملخص الطلب">
       <h3>ملخص الطلب</h3>
       <div class="free-shipping" id="checkoutFreeShipping" role="status" aria-live="polite" hidden>
         <p data-free-shipping-text></p>
@@ -187,16 +105,16 @@
       <div class="summary-totals">
         <div class="summary-row"><span>المجموع الفرعي</span><span id="subtotal">0 ج.م</span></div>
         <div class="summary-row"><span>الشحن</span><span id="shippingCost">اختر المحافظة</span></div>
-        <div class="summary-row" id="discountRow" style="display:none"><span>الخصم</span><span id="discountVal" style="color:var(--success)">0</span></div>
+        <div class="summary-row" id="discountRow" style="display:none"><span>الخصم</span><span id="discountVal" style="color:var(--ok)">0</span></div>
         <div class="summary-row total"><span>الإجمالي</span><strong id="grandTotal">0 ج.م</strong></div>
       </div>
     </aside>
   </div>
 </main>
 
+<div data-site-footer="minimal"></div>
 <div data-site-cart></div>
 <script src="/maison.js"></script>
 <script src="/js/checkout.js"></script>
 </body>
 </html>
-

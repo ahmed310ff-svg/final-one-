@@ -3,205 +3,64 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<meta name="theme-color" content="#0a0a0a">
-  <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'><rect width='64' height='64' fill='%230a0a0a'/><text x='32' y='45' font-family='Georgia,serif' font-size='40' fill='%23c9a86c' text-anchor='middle'>M</text></svg>">
-  <meta name="description" content="تسجيل الدخول أو إنشاء حساب جديد في MAISON NOIR.">
+<meta name="theme-color" content="#171410">
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'><rect width='64' height='64' fill='%23171410'/><text x='32' y='45' font-family='Georgia,serif' font-size='40' fill='%23c9a86c' text-anchor='middle'>M</text></svg>">
+<meta name="description" content="تسجيل الدخول أو إنشاء حساب جديد في MAISON NOIR.">
 <title>تسجيل الدخول | MAISON NOIR</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
-  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,400;0,500;0,600;0,700;1,400;1,500&family=Inter:wght@300;400;500;600&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="/maison.css">`n  <link rel="stylesheet" href="/luxury.css">
-<style>
-  /* High-contrast login overrides — labels & inputs must stay readable */
-  .auth-page { background: #0a0a0a; }
-  .auth-card {
-    background: #141414;
-    border: 1px solid rgba(255,255,255,0.14);
-  }
-  .auth-card h1 { color: #f5f2eb; }
-  .auth-card .sub { color: #c4c0b6; }
-  .auth-tabs { border-bottom-color: rgba(255,255,255,0.14); }
-  .auth-tabs button { color: #a09c94; }
-  .auth-tabs button.active {
-    color: #f5f2eb;
-    border-bottom-color: #c9a86c;
-  }
-  .form-group label {
-    color: #ddd9d0 !important;
-    font-weight: 500;
-    letter-spacing: 0.06em;
-  }
-  .form-group input {
-    background: #1c1c1c !important;
-    border: 1px solid rgba(255,255,255,0.22) !important;
-    color: #f5f2eb !important;
-    caret-color: #c9a86c;
-  }
-  .form-group input::placeholder {
-    color: #7e7a72 !important;
-    opacity: 1;
-  }
-  .form-group input:focus {
-    border-color: #c9a86c !important;
-    background: #222 !important;
-  }
-  .hint {
-    font-size: 12px;
-    color: #a09c94;
-    margin-top: 8px;
-    line-height: 1.55;
-  }
-  .btn-primary {
-    background: #f5f2eb !important;
-    color: #111 !important;
-    border-color: #f5f2eb !important;
-    font-weight: 600;
-  }
-  .btn-primary:hover {
-    background: #e8e4db !important;
-    color: #111 !important;
-  }
-  .btn-primary:disabled {
-    opacity: 0.55;
-    cursor: not-allowed;
-  }
-  /* زر الاقتراح البارز داخل نموذج التسجيل */
-  .suggest-cta {
-    width: 100%;
-    display: flex; align-items: center; justify-content: center; gap: 10px;
-    padding: 15px 18px;
-    border: 1px solid rgba(201,168,108,.55);
-    border-radius: 10px;
-    background: rgba(201,168,108,.08);
-    color: #d4b87a;
-    font-size: 15px; font-weight: 600; letter-spacing: normal;
-    cursor: pointer;
-    transition: background .25s, border-color .25s, transform .25s;
-  }
-  .suggest-cta:hover:not(:disabled) { background: rgba(201,168,108,.16); border-color: #c9a86c; transform: translateY(-1px); }
-  .suggest-cta:disabled { opacity: .55; cursor: wait; }
-  .suggest-cta-hint { text-align: center; }
-  /* نافذة الاقتراح المنبثقة فوق صفحة التسجيل */
-  .suggest-modal {
-    position: fixed; inset: 0; z-index: 260;
-    display: grid; place-items: center;
-    padding: 18px;
-    background: rgba(0,0,0,.72);
-    backdrop-filter: blur(6px); -webkit-backdrop-filter: blur(6px);
-  }
-  .suggest-box {
-    position: relative;
-    width: min(520px, 100%);
-    max-height: calc(100dvh - 36px);
-    overflow-y: auto;
-    background: #141414;
-    border: 1px solid rgba(201,168,108,.4);
-    border-radius: 16px;
-    padding: 34px 30px 28px;
-    box-shadow: 0 30px 90px rgba(0,0,0,.65);
-    animation: suggestPop .28s cubic-bezier(.22,1,.36,1);
-  }
-  .suggest-box::before {
-    content: ""; position: absolute; top: 0; inset-inline: 0; height: 3px;
-    border-radius: 16px 16px 0 0;
-    background: linear-gradient(90deg, transparent, #c9a86c, transparent);
-  }
-  @keyframes suggestPop { from { opacity: 0; transform: translateY(14px) scale(.97); } to { opacity: 1; transform: none; } }
-  @media (prefers-reduced-motion: reduce) { .suggest-box { animation: none; } .suggest-cta { transition: none; } }
-  .suggest-box h2 { color: #f5f2eb; font-size: 25px; font-weight: 600; text-align: center; margin-bottom: 8px; letter-spacing: normal; }
-  .suggest-box .suggest-desc { color: #c4c0b6; font-size: 13.5px; line-height: 1.7; text-align: center; margin-bottom: 20px; }
-  .suggest-row { display: flex; align-items: center; gap: 10px; margin-top: 12px; }
-  .suggest-row label { color: #ddd9d0; font-size: 13px; min-width: 104px; font-weight: 600; }
-  .suggest-row code {
-    flex: 1; direction: ltr; text-align: left;
-    background: #0b0b0b; border: 1px solid rgba(255,255,255,.22); border-radius: 10px;
-    padding: 13px 14px; color: #f5f2eb; font-size: 17px; letter-spacing: .04em;
-    overflow-x: auto; white-space: nowrap;
-  }
-  .suggest-note {
-    background: rgba(201,168,108,.08); border: 1px solid rgba(201,168,108,.3); border-radius: 10px;
-    color: #d8c9a3; font-size: 12.5px; line-height: 1.7; padding: 11px 14px; margin-top: 18px; text-align: center;
-  }
-  .suggest-actions { display: flex; gap: 10px; flex-wrap: wrap; margin-top: 22px; }
-  .suggest-actions .btn { letter-spacing: normal; text-transform: none; font-size: 13.5px; padding: 14px 18px; border-radius: 10px; }
-  .suggest-actions .btn-accept { flex: 1 1 200px; }
-  .suggest-actions .btn-cancel { background: transparent; border-color: transparent; color: #a09c94; }
-  .suggest-actions .btn-cancel:hover { color: #f5f2eb; background: rgba(255,255,255,.05); }
-  .suggest-actions .btn:disabled { opacity: .55; cursor: wait; }
-  .suggest-msg { margin-top: 14px; text-align: center; font-size: 13px; line-height: 1.7; }
-  .suggest-msg.err { color: #e57373; }
-  @media (max-width: 520px) {
-    .suggest-box { padding: 28px 20px 22px; }
-    .suggest-row { flex-direction: column; align-items: stretch; gap: 6px; }
-    .suggest-row label { min-width: 0; }
-    .suggest-actions .btn-cancel { flex: 1 1 100%; }
-  }
-  [hidden] { display: none !important; }
-</style>
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,500;0,600;0,700;1,400;1,500&family=Tajawal:wght@300;400;500;700;800&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="/maison.css">
+<link rel="stylesheet" href="/store.css">
 </head>
 <body>
-<header class="site-header">
-  <a href="/" class="brand">MAISON <span>NOIR</span></a>
-  <div class="header-tools"><a href="/" class="tool-label">العودة للمتجر</a></div>
-</header>
+<div data-site-topbar></div>
+<div data-site-header="account-none"></div>
 
-<div class="auth-page">
+<main class="auth-page">
   <div class="auth-card">
-    <h1>مرحباً بك</h1>
-    <p class="sub">سجّل دخولك أو أنشئ حساباً جديداً</p>
-    <div class="auth-tabs">
-      <button type="button" class="active" data-tab="login">دخول</button>
-      <button type="button" data-tab="register">حساب جديد</button>
+    <h1>مرحبًا بك</h1>
+    <p class="sub">سجّل دخولك أو أنشئ حسابًا جديدًا</p>
+    <div class="auth-tabs" role="tablist">
+      <button type="button" class="active" data-tab="login" role="tab">دخول</button>
+      <button type="button" data-tab="register" role="tab">حساب جديد</button>
     </div>
 
-    <div id="turnstileBox" class="hidden" style="margin-top:16px"></div>
+    <div id="turnstileBox" hidden style="margin-bottom:16px"></div>
 
-    <form id="loginForm" autocomplete="on">
+    <form id="loginForm" autocomplete="on" novalidate>
       <div class="form-group">
         <label for="loginId">المعرّف (ID)</label>
-        <input type="text" id="loginId" name="id" required
-          inputmode="numeric" autocomplete="username"
-          placeholder="9 أرقام"
-          maxlength="11">
-        <p class="hint">معرّف رقمي من 9 أرقام (رقم الموبايل يُستخدم للتوصيل في الطلب فقط)</p>
+        <input type="text" id="loginId" name="id" required inputmode="numeric" autocomplete="username" placeholder="9 أرقام" maxlength="11">
+        <p class="hint">معرّف رقمي من 9 أرقام — رقم الموبايل يُستخدم للتوصيل في الطلب فقط</p>
       </div>
       <div class="form-group">
         <label for="loginPass">كلمة المرور</label>
-        <input type="password" id="loginPass" name="password" required
-          autocomplete="current-password" minlength="1" maxlength="100"
-          placeholder="••••••••">
+        <input type="password" id="loginPass" name="password" required autocomplete="current-password" maxlength="100" placeholder="••••••••">
       </div>
-      <button type="submit" class="btn btn-primary btn-full" style="margin-top:24px" id="loginBtn">دخول</button>
+      <button type="submit" class="btn btn-gold btn-full" id="loginBtn" style="margin-top:8px">دخول</button>
     </form>
 
-    <form id="registerForm" class="hidden" autocomplete="on">
+    <form id="registerForm" hidden autocomplete="on" novalidate>
       <div class="form-group">
         <label for="regId">المعرّف (ID)</label>
-        <input type="text" id="regId" name="id" required
-          inputmode="numeric" autocomplete="username"
-          placeholder="9 أرقام"
-          maxlength="11">
+        <input type="text" id="regId" name="id" required inputmode="numeric" autocomplete="username" placeholder="9 أرقام" maxlength="11">
         <p class="hint">معرّف رقمي من 9 أرقام — رقم الموبايل هتحطه في الطلب للتوصيل بس، والتأكيد بالمكالمة بعد الأوردر</p>
         <button type="button" id="suggestPwBtn" class="suggest-cta">✨ اقترح لي ID وكلمة مرور قوية</button>
-        <p class="hint suggest-cta-hint">مش عايز تفكر؟ هنقترح لك بيانات دخول جاهزة — احفظها أو ادخل بيها على طول</p>
+        <p class="hint" style="text-align:center">مش عايز تفكر؟ هنقترح لك بيانات دخول جاهزة — احفظها أو ادخل بيها على طول</p>
       </div>
       <div class="form-group">
         <label for="regPass">كلمة المرور</label>
-        <input type="password" id="regPass" name="password" required
-          autocomplete="new-password" minlength="12" maxlength="100"
-          placeholder="12 حرفاً على الأقل">
+        <input type="password" id="regPass" name="password" required autocomplete="new-password" minlength="12" maxlength="100" placeholder="12 حرفًا على الأقل">
       </div>
       <div class="form-group">
         <label for="regPass2">تأكيد كلمة المرور</label>
-        <input type="password" id="regPass2" required
-          autocomplete="new-password" minlength="12" maxlength="100"
-          placeholder="أعد كتابة كلمة المرور">
+        <input type="password" id="regPass2" required autocomplete="new-password" minlength="12" maxlength="100" placeholder="أعد كتابة كلمة المرور">
       </div>
-      <button type="submit" class="btn btn-primary btn-full" style="margin-top:24px" id="regBtn">إنشاء حساب</button>
-
+      <button type="submit" class="btn btn-gold btn-full" id="regBtn">إنشاء حساب</button>
     </form>
   </div>
-</div>
+</main>
 
 <div id="suggestModal" class="suggest-modal" hidden>
   <div class="suggest-box" role="dialog" aria-modal="true" aria-labelledby="suggestTitle">
@@ -209,18 +68,18 @@
     <p class="suggest-desc">دي بيانات دخول مقترحة لك. احفظها في مكان آمن، أو أكّدها وادخل المتجر على طول.</p>
     <div class="suggest-row"><label>المعرّف (ID)</label><code id="sugId" dir="ltr"></code></div>
     <div class="suggest-row"><label>كلمة المرور</label><code id="sugPw" dir="ltr"></code></div>
-    <p class="suggest-note">احفظ الـ ID وكلمة المرور دول في مكان آمن — هتحتاجهم في كل مرة تسجل دخول.</p>
+    <p class="suggest-note">احفظ الـ ID وكلمة المرور دول في مكان آمن — هتحتاجهم في كل مرة تسجّل دخول.</p>
     <div class="suggest-actions">
-      <button type="button" class="btn btn-primary btn-accept" id="acceptSuggestBtn">تأكيد ودخول المتجر</button>
+      <button type="button" class="btn btn-gold btn-accept" id="acceptSuggestBtn">تأكيد ودخول المتجر</button>
       <button type="button" class="btn btn-outline btn-copy" id="copySuggestBtn">نسخ البيانات</button>
-      <button type="button" class="btn btn-cancel" id="cancelSuggestBtn">إلغاء</button>
+      <button type="button" class="btn btn-ghost btn-cancel" id="cancelSuggestBtn">إلغاء</button>
     </div>
     <p class="suggest-msg hint" id="suggestMsg" hidden></p>
   </div>
 </div>
 
+<div data-site-footer="minimal"></div>
 <script src="/maison.js"></script>
 <script src="/js/login.js"></script>
 </body>
 </html>
-

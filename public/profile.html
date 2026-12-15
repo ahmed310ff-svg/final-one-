@@ -1,5 +1,112 @@
-<!DOCTYPE html><html lang="ar" dir="rtl"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>حسابي | MAISON NOIR</title><link rel="preconnect" href="https://fonts.googleapis.com">
-  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,400;0,500;0,600;0,700;1,400;1,500&family=Inter:wght@300;400;500;600&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="/maison.css">`n  <link rel="stylesheet" href="/luxury.css"></head><body>
-<div data-site-topbar></div><div data-site-header="account-none"></div><main class="container section"><div class="section-head"><div><span class="eyebrow">MY ACCOUNT</span><h1 class="display-lg">حسابي</h1></div><div class="profile-head-actions"><a href="/orders.html" class="btn btn-outline btn-sm">طلباتي</a><button type="button" class="btn btn-outline btn-sm logout-btn" data-logout>تسجيل الخروج</button></div></div><div class="profile-layout"><section class="profile-panel"><h2>البيانات الشخصية</h2><form id="profileForm"><label>الاسم بالكامل</label><input id="customerName" required minlength="2" maxlength="100"><label>رقم الهاتف للتواصل</label><input id="profilePhone" type="tel" inputmode="numeric" maxlength="11" required placeholder="01xxxxxxxxx"><label>معرّف الحساب</label><input id="accountId" disabled><button class="btn btn-primary" type="submit">حفظ البيانات</button><p id="profileMsg" aria-live="polite"></p></form></section><section class="profile-panel"><h2>عناويني المحفوظة</h2><div id="addressList"><p class="muted-note">جاري التحميل...</p></div><h3>إضافة عنوان جديد</h3><form id="addressForm"><label>اسم العنوان</label><input id="addressLabel" value="المنزل" maxlength="30"><label>اسم المستلم</label><input id="addressName" required><label>رقم الهاتف</label><input id="addressPhone" required inputmode="numeric" maxlength="11"><label>المحافظة</label><select id="addressGov" required><option value="">اختر المحافظة</option></select><label>العنوان بالتفصيل</label><textarea id="addressText" rows="3" required minlength="5"></textarea><button class="btn btn-primary" type="submit">حفظ العنوان</button><p id="addressMsg" aria-live="polite"></p></form></section></div></main><script src="/maison.js"></script><script src="/js/profile.js"></script></body></html>
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#171410">
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'><rect width='64' height='64' fill='%23171410'/><text x='32' y='45' font-family='Georgia,serif' font-size='40' fill='%23c9a86c' text-anchor='middle'>M</text></svg>">
+<title>حسابي | MAISON NOIR</title>
+<meta name="description" content="بيانات حسابك وعناوينك المحفوظة في MAISON NOIR.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,500;0,600;0,700;1,400;1,500&family=Tajawal:wght@300;400;500;700;800&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="/maison.css">
+<link rel="stylesheet" href="/store.css">
+</head>
+<body>
+<div data-site-topbar></div>
+<div data-site-header="account-none"></div>
+
+<main class="container section" style="padding-top:44px">
+  <div class="section-head">
+    <div>
+      <span class="eyebrow">MY ACCOUNT</span>
+      <h2>حسابي</h2>
+    </div>
+    <div class="profile-head-actions">
+      <a href="/orders.html" class="btn btn-outline btn-sm">طلباتي</a>
+      <button type="button" class="btn btn-outline btn-sm" data-logout>تسجيل الخروج</button>
+    </div>
+  </div>
+
+  <div class="profile-layout">
+    <section class="profile-panel" aria-label="البيانات الشخصية">
+      <h2>البيانات الشخصية</h2>
+      <form id="profileForm" novalidate>
+        <div class="form-group">
+          <label for="customerName">الاسم بالكامل</label>
+          <input id="customerName" required minlength="2" maxlength="100" autocomplete="name">
+        </div>
+        <div class="form-group">
+          <label for="profilePhone">رقم الهاتف للتواصل</label>
+          <input id="profilePhone" type="tel" inputmode="numeric" maxlength="11" required placeholder="01xxxxxxxxx" autocomplete="tel">
+        </div>
+        <div class="form-group">
+          <label for="accountId">معرّف الحساب</label>
+          <input id="accountId" disabled dir="ltr" style="text-align:left">
+        </div>
+        <button class="btn btn-gold" type="submit" id="profileSaveBtn">حفظ البيانات</button>
+        <p id="profileMsg" aria-live="polite" style="margin-top:10px"></p>
+      </form>
+
+      <h3>تغيير كلمة المرور</h3>
+      <p class="muted-note" style="margin-top:-6px">بعد تغيير كلمة المرور ستُنهى كل الجلسات الأخرى وتُصدر جلسة جديدة لهذا الجهاز.</p>
+      <form id="passwordForm" novalidate>
+        <div class="form-group">
+          <label for="currentPass">كلمة المرور الحالية</label>
+          <input id="currentPass" type="password" required autocomplete="current-password" maxlength="100">
+        </div>
+        <div class="form-group">
+          <label for="newPass">كلمة المرور الجديدة</label>
+          <input id="newPass" type="password" required autocomplete="new-password" minlength="12" maxlength="100" placeholder="12 حرفًا على الأقل">
+        </div>
+        <div class="form-group">
+          <label for="newPass2">تأكيد كلمة المرور الجديدة</label>
+          <input id="newPass2" type="password" required autocomplete="new-password" minlength="12" maxlength="100">
+        </div>
+        <button class="btn btn-outline" type="submit" id="passwordSaveBtn">حفظ كلمة المرور</button>
+        <p id="passwordMsg" aria-live="polite" style="margin-top:10px"></p>
+      </form>
+    </section>
+
+    <section class="profile-panel" aria-label="العناوين المحفوظة">
+      <h2>عناويني المحفوظة</h2>
+      <div id="addressList"><p class="muted-note">جاري التحميل...</p></div>
+      <h3>إضافة عنوان جديد</h3>
+      <form id="addressForm" novalidate>
+        <div class="form-group">
+          <label for="addressLabel">اسم العنوان</label>
+          <input id="addressLabel" value="المنزل" maxlength="30">
+        </div>
+        <div class="form-group">
+          <label for="addressName">اسم المستلم</label>
+          <input id="addressName" required maxlength="100">
+        </div>
+        <div class="form-group">
+          <label for="addressPhone">رقم الهاتف</label>
+          <input id="addressPhone" type="tel" required inputmode="numeric" maxlength="11" placeholder="01xxxxxxxxx">
+        </div>
+        <div class="form-group">
+          <label for="addressGov">المحافظة</label>
+          <select id="addressGov" required><option value="">اختر المحافظة</option></select>
+        </div>
+        <div class="form-group">
+          <label for="addressText">العنوان بالتفصيل</label>
+          <textarea id="addressText" rows="3" required minlength="5" maxlength="300"></textarea>
+        </div>
+        <label class="check" style="display:flex;align-items:center;gap:9px;font-weight:700;font-size:14px;margin-bottom:16px">
+          <input type="checkbox" id="addressDefault" style="width:18px;height:18px"> اجعل هذا العنوان الافتراضي
+        </label>
+        <button class="btn btn-gold" type="submit">حفظ العنوان</button>
+        <p id="addressMsg" aria-live="polite" style="margin-top:10px"></p>
+      </form>
+    </section>
+  </div>
+</main>
+
+<div data-site-footer="minimal"></div>
+<div data-site-cart></div>
+<script src="/maison.js"></script>
+<script src="/js/profile.js"></script>
+</body>
+</html>
