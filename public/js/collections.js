@@ -2,6 +2,7 @@
   const grid = document.getElementById("grid");
   const catChips = document.getElementById("catChips");
   const searchInput = document.getElementById("searchInput");
+  const sortSelect = document.getElementById("sortSelect");
 
   let products = [];
   let activeCat = "";
@@ -15,8 +16,21 @@
     if (activeCat) params.set("cat", activeCat);
     const q = searchInput.value.trim();
     if (q) params.set("q", q);
+    if (sortSelect && sortSelect.value && sortSelect.value !== "featured") params.set("sort", sortSelect.value);
     const query = params.toString();
     history.replaceState(null, "", location.pathname + (query ? "?" + query : ""));
+  }
+
+  function sortList(list) {
+    const mode = sortSelect ? sortSelect.value : "featured";
+    const priceOf = p => MN.price(p);
+    switch (mode) {
+      case "price-asc": return [...list].sort((a, b) => priceOf(a) - priceOf(b));
+      case "price-desc": return [...list].sort((a, b) => priceOf(b) - priceOf(a));
+      case "rating": return [...list].sort((a, b) => Number(b.rating || 0) - Number(a.rating || 0));
+      case "newest": return [...list].sort((a, b) => Number(b.id || 0) - Number(a.id || 0));
+      default: return list;
+    }
   }
 
   function draw() {
@@ -30,6 +44,7 @@
         MN.normalizeSearch(p.c).includes(q)
       );
     }
+    list = sortList(list);
     grid.innerHTML = list.length
       ? list.map(p => MN.productCard(p)).join("")
       : '<div class="empty-state"><h3>لا توجد نتائج</h3><p>جرّب كلمة بحث أخرى أو غيّر التصنيف</p></div>';
@@ -52,6 +67,7 @@
     const params = new URLSearchParams(location.search);
     activeCat = params.get("cat") || "";
     if (params.has("q")) searchInput.value = params.get("q") || "";
+    if (sortSelect && params.has("sort")) sortSelect.value = params.get("sort") || "featured";
 
     document.querySelectorAll(".filter-chip").forEach(chip => {
       const isActive = chip.dataset.cat === activeCat;
@@ -79,6 +95,8 @@
     clearTimeout(debounceTimer);
     debounceTimer = setTimeout(draw, 180);
   });
+
+  if (sortSelect) sortSelect.addEventListener("change", draw);
 
   document.addEventListener("click", e => {
     if (e.target.closest("[data-retry]")) loadProducts();

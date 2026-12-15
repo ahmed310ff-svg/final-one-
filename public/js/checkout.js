@@ -78,6 +78,20 @@
       document.getElementById("discountVal").textContent = "− " + MN.money(discount);
     } else discRow.style.display = "none";
     document.getElementById("grandTotal").textContent = MN.money(Math.max(0, sub + shippingFee - discount));
+
+    const shipBox = document.getElementById("checkoutFreeShipping");
+    if (shipBox) {
+      const net = Math.max(0, sub - discount);
+      const remaining = Math.max(0, freeShippingOver - net);
+      const pct = freeShippingOver > 0 ? Math.min(100, Math.round((net / freeShippingOver) * 100)) : 100;
+      shipBox.hidden = false;
+      const txt = shipBox.querySelector("[data-free-shipping-text]");
+      const fill = shipBox.querySelector("[data-free-shipping-fill]");
+      if (txt) txt.innerHTML = remaining > 0
+        ? `أضف <strong>${MN.money(remaining)}</strong> لتحصل على شحن مجاني`
+        : "مبروك! حصلت على شحن مجاني لهذا الطلب";
+      if (fill) fill.style.width = pct + "%";
+    }
   }
   renderSummary();
   fetch('/api/shipping').then(r=>r.json()).then(cfg=>{if(cfg?.ok){freeShippingOver=Number(cfg.free_over)||1000;deliveryMinDays=Number(cfg.delivery_min_days)||2;deliveryMaxDays=Math.max(deliveryMinDays,Number(cfg.delivery_max_days)||5);shippingRates=cfg.governorates||shippingRates;renderSummary()}}).catch(()=>{});

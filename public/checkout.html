@@ -1,18 +1,18 @@
-<!DOCTYPE html>
+﻿<!DOCTYPE html>
 <html lang="ar" dir="rtl">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="theme-color" content="#0a0a0a">
   <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'><rect width='64' height='64' fill='%230a0a0a'/><text x='32' y='45' font-family='Georgia,serif' font-size='40' fill='%23c9a86c' text-anchor='middle'>M</text></svg>">
-  <meta name="description" content="إتمام طلبك من MAISON NOIR — راجع بيانات التوصيل وملخص الطلب، والدفع عند الاستلام.">
-<title>إتمام الطلب | MAISON NOIR</title>
+  <meta name="description" content="Ø¥ØªÙ…Ø§Ù… Ø·Ù„Ø¨Ùƒ Ù…Ù† MAISON NOIR â€” Ø±Ø§Ø¬Ø¹ Ø¨ÙŠØ§Ù†Ø§Øª Ø§Ù„ØªÙˆØµÙŠÙ„ ÙˆÙ…Ù„Ø®Øµ Ø§Ù„Ø·Ù„Ø¨ØŒ ÙˆØ§Ù„Ø¯ÙØ¹ Ø¹Ù†Ø¯ Ø§Ù„Ø§Ø³ØªÙ„Ø§Ù….">
+<title>Ø¥ØªÙ…Ø§Ù… Ø§Ù„Ø·Ù„Ø¨ | MAISON NOIR</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,400;0,500;0,600;0,700;1,400;1,500&family=Inter:wght@300;400;500;600&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="/maison.css">
+  <link rel="stylesheet" href="/maison.css">`n  <link rel="stylesheet" href="/luxury.css">
 <style>
-  /* Field error states — Amazon-style */
+  /* Field error states â€” Amazon-style */
   .form-group.has-error input,
   .form-group.has-error select,
   .form-group.has-error textarea {
@@ -75,116 +75,120 @@
 <main class="container">
   <div class="checkout-page" id="checkoutRoot">
     <div class="checkout-form">
-      <h1>إتمام الطلب</h1>
-      <p class="checkout-sub">أدخل بيانات التوصيل بدقة لضمان وصول طلبك في الموعد</p>
+      <h1>Ø¥ØªÙ…Ø§Ù… Ø§Ù„Ø·Ù„Ø¨</h1>
+      <p class="checkout-sub">Ø£Ø¯Ø®Ù„ Ø¨ÙŠØ§Ù†Ø§Øª Ø§Ù„ØªÙˆØµÙŠÙ„ Ø¨Ø¯Ù‚Ø© Ù„Ø¶Ù…Ø§Ù† ÙˆØµÙˆÙ„ Ø·Ù„Ø¨Ùƒ ÙÙŠ Ø§Ù„Ù…ÙˆØ¹Ø¯</p>
 
-      <div id="savedAddressWrap" class="form-group" style="display:none"><label for="savedAddress">استخدم عنواناً محفوظاً</label><select id="savedAddress"><option value="">إدخال عنوان جديد</option></select></div>
+      <div id="savedAddressWrap" class="form-group" style="display:none"><label for="savedAddress">Ø§Ø³ØªØ®Ø¯Ù… Ø¹Ù†ÙˆØ§Ù†Ø§Ù‹ Ù…Ø­ÙÙˆØ¸Ø§Ù‹</label><select id="savedAddress"><option value="">Ø¥Ø¯Ø®Ø§Ù„ Ø¹Ù†ÙˆØ§Ù† Ø¬Ø¯ÙŠØ¯</option></select></div>
       <div class="form-row">
         <div class="form-group" id="fg-firstName">
-          <label for="firstName">الاسم الأول</label>
+          <label for="firstName">Ø§Ù„Ø§Ø³Ù… Ø§Ù„Ø£ÙˆÙ„</label>
           <input type="text" id="firstName" autocomplete="given-name">
-          <div class="field-error" id="err-firstName">أدخل الاسم الأول</div>
+          <div class="field-error" id="err-firstName">Ø£Ø¯Ø®Ù„ Ø§Ù„Ø§Ø³Ù… Ø§Ù„Ø£ÙˆÙ„</div>
         </div>
         <div class="form-group" id="fg-lastName">
-          <label for="lastName">الاسم الأخير</label>
+          <label for="lastName">Ø§Ù„Ø§Ø³Ù… Ø§Ù„Ø£Ø®ÙŠØ±</label>
           <input type="text" id="lastName" autocomplete="family-name">
-          <div class="field-error" id="err-lastName">أدخل الاسم الأخير</div>
+          <div class="field-error" id="err-lastName">Ø£Ø¯Ø®Ù„ Ø§Ù„Ø§Ø³Ù… Ø§Ù„Ø£Ø®ÙŠØ±</div>
         </div>
       </div>
 
       <div class="form-group" id="fg-phone">
-        <label for="phone">رقم الهاتف</label>
+        <label for="phone">Ø±Ù‚Ù… Ø§Ù„Ù‡Ø§ØªÙ</label>
         <input type="tel" id="phone" autocomplete="tel" placeholder="01xxxxxxxxx" inputmode="numeric" maxlength="11">
-        <div class="field-error" id="err-phone">أدخل رقم موبايل مصري صحيح (11 رقم)</div>
+        <div class="field-error" id="err-phone">Ø£Ø¯Ø®Ù„ Ø±Ù‚Ù… Ù…ÙˆØ¨Ø§ÙŠÙ„ Ù…ØµØ±ÙŠ ØµØ­ÙŠØ­ (11 Ø±Ù‚Ù…)</div>
       </div>
 
 
       <div class="form-group" id="fg-governorate">
-        <label for="governorate">المحافظة</label>
+        <label for="governorate">Ø§Ù„Ù…Ø­Ø§ÙØ¸Ø©</label>
         <select id="governorate">
-          <option value="">اختر المحافظة</option>
-          <option value="القاهرة">القاهرة</option>
-          <option value="الجيزة">الجيزة</option>
-          <option value="الإسكندرية">الإسكندرية</option>
-          <option value="القليوبية">القليوبية</option>
-          <option value="الشرقية">الشرقية</option>
-          <option value="الدقهلية">الدقهلية</option>
-          <option value="البحيرة">البحيرة</option>
-          <option value="المنوفية">المنوفية</option>
-          <option value="الغربية">الغربية</option>
-          <option value="كفر الشيخ">كفر الشيخ</option>
-          <option value="دمياط">دمياط</option>
-          <option value="بورسعيد">بورسعيد</option>
-          <option value="الإسماعيلية">الإسماعيلية</option>
-          <option value="السويس">السويس</option>
-          <option value="شمال سيناء">شمال سيناء</option>
-          <option value="جنوب سيناء">جنوب سيناء</option>
-          <option value="الفيوم">الفيوم</option>
-          <option value="بني سويف">بني سويف</option>
-          <option value="المنيا">المنيا</option>
-          <option value="أسيوط">أسيوط</option>
-          <option value="سوهاج">سوهاج</option>
-          <option value="قنا">قنا</option>
-          <option value="الأقصر">الأقصر</option>
-          <option value="أسوان">أسوان</option>
-          <option value="البحر الأحمر">البحر الأحمر</option>
-          <option value="الوادي الجديد">الوادي الجديد</option>
-          <option value="مطروح">مطروح</option>
+          <option value="">Ø§Ø®ØªØ± Ø§Ù„Ù…Ø­Ø§ÙØ¸Ø©</option>
+          <option value="Ø§Ù„Ù‚Ø§Ù‡Ø±Ø©">Ø§Ù„Ù‚Ø§Ù‡Ø±Ø©</option>
+          <option value="Ø§Ù„Ø¬ÙŠØ²Ø©">Ø§Ù„Ø¬ÙŠØ²Ø©</option>
+          <option value="Ø§Ù„Ø¥Ø³ÙƒÙ†Ø¯Ø±ÙŠØ©">Ø§Ù„Ø¥Ø³ÙƒÙ†Ø¯Ø±ÙŠØ©</option>
+          <option value="Ø§Ù„Ù‚Ù„ÙŠÙˆØ¨ÙŠØ©">Ø§Ù„Ù‚Ù„ÙŠÙˆØ¨ÙŠØ©</option>
+          <option value="Ø§Ù„Ø´Ø±Ù‚ÙŠØ©">Ø§Ù„Ø´Ø±Ù‚ÙŠØ©</option>
+          <option value="Ø§Ù„Ø¯Ù‚Ù‡Ù„ÙŠØ©">Ø§Ù„Ø¯Ù‚Ù‡Ù„ÙŠØ©</option>
+          <option value="Ø§Ù„Ø¨Ø­ÙŠØ±Ø©">Ø§Ù„Ø¨Ø­ÙŠØ±Ø©</option>
+          <option value="Ø§Ù„Ù…Ù†ÙˆÙÙŠØ©">Ø§Ù„Ù…Ù†ÙˆÙÙŠØ©</option>
+          <option value="Ø§Ù„ØºØ±Ø¨ÙŠØ©">Ø§Ù„ØºØ±Ø¨ÙŠØ©</option>
+          <option value="ÙƒÙØ± Ø§Ù„Ø´ÙŠØ®">ÙƒÙØ± Ø§Ù„Ø´ÙŠØ®</option>
+          <option value="Ø¯Ù…ÙŠØ§Ø·">Ø¯Ù…ÙŠØ§Ø·</option>
+          <option value="Ø¨ÙˆØ±Ø³Ø¹ÙŠØ¯">Ø¨ÙˆØ±Ø³Ø¹ÙŠØ¯</option>
+          <option value="Ø§Ù„Ø¥Ø³Ù…Ø§Ø¹ÙŠÙ„ÙŠØ©">Ø§Ù„Ø¥Ø³Ù…Ø§Ø¹ÙŠÙ„ÙŠØ©</option>
+          <option value="Ø§Ù„Ø³ÙˆÙŠØ³">Ø§Ù„Ø³ÙˆÙŠØ³</option>
+          <option value="Ø´Ù…Ø§Ù„ Ø³ÙŠÙ†Ø§Ø¡">Ø´Ù…Ø§Ù„ Ø³ÙŠÙ†Ø§Ø¡</option>
+          <option value="Ø¬Ù†ÙˆØ¨ Ø³ÙŠÙ†Ø§Ø¡">Ø¬Ù†ÙˆØ¨ Ø³ÙŠÙ†Ø§Ø¡</option>
+          <option value="Ø§Ù„ÙÙŠÙˆÙ…">Ø§Ù„ÙÙŠÙˆÙ…</option>
+          <option value="Ø¨Ù†ÙŠ Ø³ÙˆÙŠÙ">Ø¨Ù†ÙŠ Ø³ÙˆÙŠÙ</option>
+          <option value="Ø§Ù„Ù…Ù†ÙŠØ§">Ø§Ù„Ù…Ù†ÙŠØ§</option>
+          <option value="Ø£Ø³ÙŠÙˆØ·">Ø£Ø³ÙŠÙˆØ·</option>
+          <option value="Ø³ÙˆÙ‡Ø§Ø¬">Ø³ÙˆÙ‡Ø§Ø¬</option>
+          <option value="Ù‚Ù†Ø§">Ù‚Ù†Ø§</option>
+          <option value="Ø§Ù„Ø£Ù‚ØµØ±">Ø§Ù„Ø£Ù‚ØµØ±</option>
+          <option value="Ø£Ø³ÙˆØ§Ù†">Ø£Ø³ÙˆØ§Ù†</option>
+          <option value="Ø§Ù„Ø¨Ø­Ø± Ø§Ù„Ø£Ø­Ù…Ø±">Ø§Ù„Ø¨Ø­Ø± Ø§Ù„Ø£Ø­Ù…Ø±</option>
+          <option value="Ø§Ù„ÙˆØ§Ø¯ÙŠ Ø§Ù„Ø¬Ø¯ÙŠØ¯">Ø§Ù„ÙˆØ§Ø¯ÙŠ Ø§Ù„Ø¬Ø¯ÙŠØ¯</option>
+          <option value="Ù…Ø·Ø±ÙˆØ­">Ù…Ø·Ø±ÙˆØ­</option>
         </select>
-        <div class="field-error" id="err-governorate">اختر المحافظة من القائمة</div>
+        <div class="field-error" id="err-governorate">Ø§Ø®ØªØ± Ø§Ù„Ù…Ø­Ø§ÙØ¸Ø© Ù…Ù† Ø§Ù„Ù‚Ø§Ø¦Ù…Ø©</div>
       </div>
 
       <div class="form-group" id="fg-city">
-        <label for="city">المدينة / المنطقة (اختياري)</label>
-        <input type="text" id="city" autocomplete="address-level2" placeholder="مثال: مدينة نصر، المعادي، الشيخ زايد">
+        <label for="city">Ø§Ù„Ù…Ø¯ÙŠÙ†Ø© / Ø§Ù„Ù…Ù†Ø·Ù‚Ø© (Ø§Ø®ØªÙŠØ§Ø±ÙŠ)</label>
+        <input type="text" id="city" autocomplete="address-level2" placeholder="Ù…Ø«Ø§Ù„: Ù…Ø¯ÙŠÙ†Ø© Ù†ØµØ±ØŒ Ø§Ù„Ù…Ø¹Ø§Ø¯ÙŠØŒ Ø§Ù„Ø´ÙŠØ® Ø²Ø§ÙŠØ¯">
         <div class="field-error" id="err-city"></div>
       </div>
 
       <div class="form-group" id="fg-address">
-        <label for="address">العنوان بالتفصيل</label>
-        <input type="text" id="address" autocomplete="street-address" placeholder="الشارع، رقم المبنى، علامة مميزة">
-        <div class="field-error" id="err-address">أدخل العنوان بالتفصيل</div>
+        <label for="address">Ø§Ù„Ø¹Ù†ÙˆØ§Ù† Ø¨Ø§Ù„ØªÙØµÙŠÙ„</label>
+        <input type="text" id="address" autocomplete="street-address" placeholder="Ø§Ù„Ø´Ø§Ø±Ø¹ØŒ Ø±Ù‚Ù… Ø§Ù„Ù…Ø¨Ù†Ù‰ØŒ Ø¹Ù„Ø§Ù…Ø© Ù…Ù…ÙŠØ²Ø©">
+        <div class="field-error" id="err-address">Ø£Ø¯Ø®Ù„ Ø§Ù„Ø¹Ù†ÙˆØ§Ù† Ø¨Ø§Ù„ØªÙØµÙŠÙ„</div>
       </div>
 
       <div class="form-group">
-        <label for="notes">ملاحظات (اختياري)</label>
-        <textarea id="notes" rows="2" style="resize:vertical" placeholder="تعليمات للتوصيل إن وُجدت"></textarea>
+        <label for="notes">Ù…Ù„Ø§Ø­Ø¸Ø§Øª (Ø§Ø®ØªÙŠØ§Ø±ÙŠ)</label>
+        <textarea id="notes" rows="2" style="resize:vertical" placeholder="ØªØ¹Ù„ÙŠÙ…Ø§Øª Ù„Ù„ØªÙˆØµÙŠÙ„ Ø¥Ù† ÙˆÙØ¬Ø¯Øª"></textarea>
       </div>
 
       <div class="form-group" style="margin-top:28px">
-        <label>الشحن</label>
-        <p id="deliveryEstimate" class="delivery-estimate">موعد التوصيل التقديري يظهر بعد اختيار المحافظة.</p>
-        <p id="shippingHint" style="font-size:12px;color:var(--muted)">تُحسب تكلفة الشحن تلقائياً حسب المحافظة، والشحن مجاني للطلبات من 1000 ج.م.</p>
+        <label>Ø§Ù„Ø´Ø­Ù†</label>
+        <p id="deliveryEstimate" class="delivery-estimate">Ù…ÙˆØ¹Ø¯ Ø§Ù„ØªÙˆØµÙŠÙ„ Ø§Ù„ØªÙ‚Ø¯ÙŠØ±ÙŠ ÙŠØ¸Ù‡Ø± Ø¨Ø¹Ø¯ Ø§Ø®ØªÙŠØ§Ø± Ø§Ù„Ù…Ø­Ø§ÙØ¸Ø©.</p>
+        <p id="shippingHint" style="font-size:12px;color:var(--muted)">ØªÙØ­Ø³Ø¨ ØªÙƒÙ„ÙØ© Ø§Ù„Ø´Ø­Ù† ØªÙ„Ù‚Ø§Ø¦ÙŠØ§Ù‹ Ø­Ø³Ø¨ Ø§Ù„Ù…Ø­Ø§ÙØ¸Ø©ØŒ ÙˆØ§Ù„Ø´Ø­Ù† Ù…Ø¬Ø§Ù†ÙŠ Ù„Ù„Ø·Ù„Ø¨Ø§Øª Ù…Ù† 1000 Ø¬.Ù….</p>
       </div>
 
       <div class="form-group">
-        <label for="coupon">كود الخصم</label>
+        <label for="coupon">ÙƒÙˆØ¯ Ø§Ù„Ø®ØµÙ…</label>
         <div style="display:flex;gap:10px">
-          <input type="text" id="coupon" placeholder="أدخل الكود إن وُجد" style="flex:1">
-          <button type="button" class="btn btn-outline btn-sm" id="applyCoupon">تطبيق</button>
+          <input type="text" id="coupon" placeholder="Ø£Ø¯Ø®Ù„ Ø§Ù„ÙƒÙˆØ¯ Ø¥Ù† ÙˆÙØ¬Ø¯" style="flex:1">
+          <button type="button" class="btn btn-outline btn-sm" id="applyCoupon">ØªØ·Ø¨ÙŠÙ‚</button>
         </div>
         <div id="couponMsg" style="font-size:12px;margin-top:8px;color:var(--muted)"></div>
       </div>
 
       <div class="form-group" style="margin-top:28px">
-        <label>طريقة الدفع</label>
+        <label>Ø·Ø±ÙŠÙ‚Ø© Ø§Ù„Ø¯ÙØ¹</label>
         <div class="payment-options">
-          <button type="button" class="pay-opt active" data-pay="cod">الدفع عند الاستلام</button>
+          <button type="button" class="pay-opt active" data-pay="cod">Ø§Ù„Ø¯ÙØ¹ Ø¹Ù†Ø¯ Ø§Ù„Ø§Ø³ØªÙ„Ø§Ù…</button>
         </div>
       </div>
 
-      <button type="button" class="btn btn-primary btn-full" id="placeOrder" style="margin-top:32px">تأكيد الطلب</button>
-      <p style="font-size:11px;color:var(--muted);margin-top:14px;text-align:center">بالمتابعة فإنك توافق على الشروط والأحكام</p>
+      <button type="button" class="btn btn-primary btn-full" id="placeOrder" style="margin-top:32px">ØªØ£ÙƒÙŠØ¯ Ø§Ù„Ø·Ù„Ø¨</button>
+      <p style="font-size:11px;color:var(--muted);margin-top:14px;text-align:center">Ø¨Ø§Ù„Ù…ØªØ§Ø¨Ø¹Ø© ÙØ¥Ù†Ùƒ ØªÙˆØ§ÙÙ‚ Ø¹Ù„Ù‰ Ø§Ù„Ø´Ø±ÙˆØ· ÙˆØ§Ù„Ø£Ø­ÙƒØ§Ù…</p>
     </div>
 
     <aside class="order-summary">
-      <h3>ملخص الطلب</h3>
+      <h3>Ù…Ù„Ø®Øµ Ø§Ù„Ø·Ù„Ø¨</h3>
+      <div class="free-shipping" id="checkoutFreeShipping" role="status" aria-live="polite" hidden>
+        <p data-free-shipping-text></p>
+        <div class="free-shipping-track" aria-hidden="true"><div class="free-shipping-fill" data-free-shipping-fill></div></div>
+      </div>
       <div id="summaryItems"></div>
       <div class="summary-totals">
-        <div class="summary-row"><span>المجموع الفرعي</span><span id="subtotal">0 ج.م</span></div>
-        <div class="summary-row"><span>الشحن</span><span id="shippingCost">اختر المحافظة</span></div>
-        <div class="summary-row" id="discountRow" style="display:none"><span>الخصم</span><span id="discountVal" style="color:var(--success)">0</span></div>
-        <div class="summary-row total"><span>الإجمالي</span><strong id="grandTotal">0 ج.م</strong></div>
+        <div class="summary-row"><span>Ø§Ù„Ù…Ø¬Ù…ÙˆØ¹ Ø§Ù„ÙØ±Ø¹ÙŠ</span><span id="subtotal">0 Ø¬.Ù…</span></div>
+        <div class="summary-row"><span>Ø§Ù„Ø´Ø­Ù†</span><span id="shippingCost">Ø§Ø®ØªØ± Ø§Ù„Ù…Ø­Ø§ÙØ¸Ø©</span></div>
+        <div class="summary-row" id="discountRow" style="display:none"><span>Ø§Ù„Ø®ØµÙ…</span><span id="discountVal" style="color:var(--success)">0</span></div>
+        <div class="summary-row total"><span>Ø§Ù„Ø¥Ø¬Ù…Ø§Ù„ÙŠ</span><strong id="grandTotal">0 Ø¬.Ù…</strong></div>
       </div>
     </aside>
   </div>
@@ -195,3 +199,4 @@
 <script src="/js/checkout.js"></script>
 </body>
 </html>
+

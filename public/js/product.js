@@ -94,4 +94,48 @@
   render();
   const reviewSection=document.createElement('section'); reviewSection.id='reviews'; reviewSection.className='section container-narrow product-reviews'; document.querySelector('main.container').after(reviewSection); renderReviews();
   document.title=(group.ar||group.en||'منتج')+' | MAISON NOIR';
+
+  if (typeof MN.rememberProduct === "function") {
+    MN.rememberProduct({ id: group.id, ar: group.ar, en: group.en, c: group.c, p: group.p, d: group.d, rating: group.rating, reviews: group.reviews, stock: group.stock, img: group.img, images: group.images || [] });
+  }
+
+  function syncStickyBar() {
+    const bar = document.getElementById("pdpStickyBar");
+    if (!bar) return;
+    const priceNow = Math.round(Number(selected.p || 0) * (100 - Number(selected.d || 0)) / 100);
+    const nameEl = bar.querySelector("[data-sticky-name]");
+    const priceEl = bar.querySelector("[data-sticky-price]");
+    const btn = bar.querySelector("[data-sticky-add]");
+    if (nameEl) nameEl.textContent = group.ar || group.en || "منتج";
+    if (priceEl) priceEl.textContent = money(priceNow);
+    bar.classList.toggle("has-product", available(selected));
+    bar.setAttribute("aria-hidden", String(!available(selected)));
+    if (btn) btn.onclick = () => {
+      if (!available(selected)) { MN.toast("هذا اللون غير متاح حالياً", true); return; }
+      const sizesNow = sizeEntries(selected);
+      if (sizesNow.length && !selectedSize) { MN.toast("اختر المقاس أولاً", true); return; }
+      MN.cart.add({ id: selected.id, name: group.ar || group.en || "منتج", price: priceNow, img: gallery(selected)[0] || "", size: selectedSize, color: selected.name || "", qty: 1 });
+      updateCartBadge();
+      MN.toast("تمت الإضافة إلى السلة");
+      openCart();
+    };
+  }
+  syncStickyBar();
+  root.addEventListener("click", () => setTimeout(syncStickyBar, 0));
+
+  (async () => {
+    try {
+      const all = await MN.products();
+      const sameCat = all.filter(p => String(p.id) !== String(group.id) && p.c === group.c && Number(p.stock || 0) > 0);
+      const others = all.filter(p => String(p.id) !== String(group.id) && p.c !== group.c && Number(p.stock || 0) > 0);
+      const picks = [...sameCat, ...others].slice(0, 4);
+      const section = document.getElementById("completeLook");
+      const grid = document.getElementById("completeGrid");
+      if (section && grid && picks.length) {
+        grid.innerHTML = picks.map(p => MN.productCard(p)).join("");
+        section.hidden = false;
+        if (typeof MN.initLuxuryReveal === "function") MN.initLuxuryReveal(section);
+      }
+    } catch (_) {}
+  })();
 })();

@@ -1,16 +1,16 @@
-<!DOCTYPE html>
+﻿<!DOCTYPE html>
 <html lang="ar" dir="rtl">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="theme-color" content="#0a0a0a">
   <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'><rect width='64' height='64' fill='%230a0a0a'/><text x='32' y='45' font-family='Georgia,serif' font-size='40' fill='%23c9a86c' text-anchor='middle'>M</text></svg>">
-  <meta name="description" content="تصفح مجموعات MAISON NOIR — ملابس وإكسسوارات وقطع منزلية مختارة بعناية، مع توصيل لكل محافظات مصر والدفع عند الاستلام.">
-<title>المجموعات | MAISON NOIR</title>
+  <meta name="description" content="ØªØµÙØ­ Ù…Ø¬Ù…ÙˆØ¹Ø§Øª MAISON NOIR â€” Ù…Ù„Ø§Ø¨Ø³ ÙˆØ¥ÙƒØ³Ø³ÙˆØ§Ø±Ø§Øª ÙˆÙ‚Ø·Ø¹ Ù…Ù†Ø²Ù„ÙŠØ© Ù…Ø®ØªØ§Ø±Ø© Ø¨Ø¹Ù†Ø§ÙŠØ©ØŒ Ù…Ø¹ ØªÙˆØµÙŠÙ„ Ù„ÙƒÙ„ Ù…Ø­Ø§ÙØ¸Ø§Øª Ù…ØµØ± ÙˆØ§Ù„Ø¯ÙØ¹ Ø¹Ù†Ø¯ Ø§Ù„Ø§Ø³ØªÙ„Ø§Ù….">
+<title>Ø§Ù„Ù…Ø¬Ù…ÙˆØ¹Ø§Øª | MAISON NOIR</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,400;0,500;0,600;0,700;1,400;1,500&family=Inter:wght@300;400;500;600&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="/maison.css">
+  <link rel="stylesheet" href="/maison.css">`n  <link rel="stylesheet" href="/luxury.css">
 </head>
 <body>
 <div data-site-topbar></div>
@@ -22,20 +22,29 @@
 <div class="collections-hero">
   <div class="container">
     <span class="eyebrow">COLLECTIONS</span>
-    <h1>المجموعات</h1>
-    <p style="color:var(--muted);margin-top:8px;font-weight:300">قطع منتقاة بعناية لأسلوب حياة راقٍ</p>
+    <h1>Ø§Ù„Ù…Ø¬Ù…ÙˆØ¹Ø§Øª</h1>
+    <p style="color:var(--muted);margin-top:8px;font-weight:300">Ù‚Ø·Ø¹ Ù…Ù†ØªÙ‚Ø§Ø© Ø¨Ø¹Ù†Ø§ÙŠØ© Ù„Ø£Ø³Ù„ÙˆØ¨ Ø­ÙŠØ§Ø© Ø±Ø§Ù‚Ù</p>
   </div>
 </div>
 
 <section class="section" style="padding-top:20px">
   <div class="container">
     <div class="filters">
-      <button type="button" class="filter-chip active" data-cat="" aria-pressed="true">الكل</button>
+      <button type="button" class="filter-chip active" data-cat="" aria-pressed="true">Ø§Ù„ÙƒÙ„</button>
       <div id="catChips"></div>
       <div class="search-box">
         <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" style="margin-inline-end:8px;opacity:.5"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3-3"/></svg>
-        <input type="search" id="searchInput" placeholder="ابحث عن قطعة..." autocomplete="off">
+        <input type="search" id="searchInput" placeholder="Ø§Ø¨Ø­Ø« Ø¹Ù† Ù‚Ø·Ø¹Ø©..." autocomplete="off">
       </div>
+      <label class="sort-box">Ø§Ù„ØªØ±ØªÙŠØ¨
+        <select id="sortSelect" aria-label="ØªØ±ØªÙŠØ¨ Ø§Ù„Ù…Ù†ØªØ¬Ø§Øª">
+          <option value="featured">Ø§Ù„Ù…Ù…ÙŠØ²Ø©</option>
+          <option value="newest">Ø§Ù„Ø£Ø­Ø¯Ø«</option>
+          <option value="price-asc">Ø§Ù„Ø³Ø¹Ø±: Ù…Ù† Ø§Ù„Ø£Ù‚Ù„</option>
+          <option value="price-desc">Ø§Ù„Ø³Ø¹Ø±: Ù…Ù† Ø§Ù„Ø£Ø¹Ù„Ù‰</option>
+          <option value="rating">Ø§Ù„Ø£Ø¹Ù„Ù‰ ØªÙ‚ÙŠÙŠÙ…Ø§Ù‹</option>
+        </select>
+      </label>
     </div>
     <div class="product-grid" id="grid">
       <div class="product-card"><div class="thumb skeleton"></div></div>
@@ -54,3 +63,4 @@
 <script src="/js/collections.js"></script>
 </body>
 </html>
+

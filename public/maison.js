@@ -167,12 +167,20 @@ window.MN = {
     const price = this.price(p);
     const img = this.img(p);
     const old = Number(p.d) > 0 ? `<span class="old">${this.money(p.p)}</span>` : "";
+    const saveBadge = Number(p.d) > 0
+      ? `<span class="badge-save">وفّر ${Number(p.d)}%</span>`
+      : "";
+    const quick = Number(p.stock || 0) > 0
+      ? `<span class="quick"><button type="button" class="quick-add-btn" data-quick-add="${this.esc(p.id)}" aria-label="إضافة سريعة: ${this.esc(p.ar || p.en || "منتج")}">إضافة سريعة</button></span>`
+      : "";
     return `
-      <article class="product-card">
+      <article class="product-card reveal" data-product-id="${this.esc(p.id)}">
         <a href="/product.html?id=${encodeURIComponent(p.id)}" class="thumb">
           ${img
             ? `<img src="${this.esc(img)}" alt="${this.esc(p.ar || p.en || "")}" loading="lazy">`
             : `<div style="height:100%;display:grid;place-items:center;color:var(--muted);font-size:32px">✧</div>`}
+          ${saveBadge}
+          ${quick}
         </a>
         <div class="meta">
           ${p.c ? `<div class="cat">${this.esc(({clothes:"ملابس",electronics:"إلكترونيات",acc:"إكسسوارات",home:"المنزل"})[String(p.c).toLowerCase()]||p.c)}</div>` : ""}
@@ -181,7 +189,7 @@ window.MN = {
           ${Number(p.rating)>0?`<div class="card-rating"><span>★</span> ${Number(p.rating).toFixed(1)} <small>(${Number(p.reviews||0)})</small></div>`:""}
         </div>
       </article>`;
-  }
+  },
 };
 
 /* Cart badge + drawer helpers */
@@ -233,10 +241,22 @@ function renderCartDrawer() {
   const totalEl = document.querySelector("[data-cart-total]");
   if (!body) return;
   const items = MN.cart.get();
+  const subtotal = MN.cart.total();
+  const shippingMeta = window.__MN_FREE_SHIPPING__ || { free_over: 1000 };
+  const freeOver = Number(shippingMeta.free_over || 1000);
+  const remaining = Math.max(0, freeOver - subtotal);
+  const progress = freeOver > 0 ? Math.min(100, Math.round((subtotal / freeOver) * 100)) : 100;
+  const shippingHtml = items.length ? `
+    <div class="free-shipping" role="status" aria-live="polite">
+      <p>${remaining > 0
+        ? `أضف <strong>${MN.money(remaining)}</strong> لتحصل على شحن مجاني`
+        : "مبروك! حصلت على شحن مجاني لهذا الطلب"}</p>
+      <div class="free-shipping-track" aria-hidden="true"><div class="free-shipping-fill" style="width:${progress}%"></div></div>
+    </div>` : "";
   if (!items.length) {
     body.innerHTML = `<div class="cart-empty"><p>سلتك فارغة</p><a href="/collections.html" class="btn btn-outline btn-sm mt-4" style="margin-top:20px">تصفح المجموعة</a></div>`;
   } else {
-    body.innerHTML = items.map(it => `
+    body.innerHTML = shippingHtml + items.map(it => `
       <div class="cart-item">
         <img src="${MN.esc(it.img || "")}" alt="${MN.esc(it.name || "")}" loading="lazy">
         <div class="info">
@@ -395,9 +415,11 @@ document.addEventListener("click", async event => {
 document.addEventListener("DOMContentLoaded", () => {
   MN.shipping().then(cfg => {
     if (!cfg || !cfg.ok) return;
+    window.__MN_FREE_SHIPPING__ = cfg;
     document.querySelectorAll(".topbar").forEach(el => {
       el.textContent = "شحن مجاني للطلبات من " + Number(cfg.free_over || 1000).toLocaleString("ar-EG") + " ج.م فأكثر";
     });
+    if (document.querySelector(".drawer-backdrop.open")) renderCartDrawer();
   }).catch(() => {});
 });
 
@@ -420,6 +442,215 @@ document.addEventListener("click", e => {
   window.addEventListener('mn:cart', () => { if (!signedIn) return; clearTimeout(syncTimer); syncTimer=setTimeout(sync,650); });
   document.addEventListener('DOMContentLoaded', async () => {
     try { const me=await MN.me(); signedIn=!!(me&&me.ok); if(signedIn && MN.cart.get().length) sync(); } catch (_) {}
+
+/* ===== Quiet Luxury interactions (frontend only) ===== */
+(function luxuryInteractions() {
+  const REDUCED = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+
+  function initReveal(scope = document) {
+    const els = scope.querySelectorAll(".reveal:not(.is-visible)");
+    if (!els.length) return;
+    if (REDUCED || !("IntersectionObserver" in window)) {
+      els.forEach(el => el.classList.add("is-visible"));
+      return;
+    }
+    const io = new IntersectionObserver(entries => {
+      entries.forEach(entry => {
+        if (entry.isIntersecting) {
+          entry.target.classList.add("is-visible");
+          io.unobserve(entry.target);
+        }
+      });
+    }, { threshold: .12, rootMargin: "0px 0px -6% 0px" });
+    els.forEach(el => io.observe(el));
+  }
+
+  function initHeroParallax() {
+    const bg = document.querySelector(".hero-bg");
+    if (!bg || REDUCED) return;
+    let ticking = false;
+    const onScroll = () => {
+      if (ticking) return;
+      ticking = true;
+      requestAnimationFrame(() => {
+        const y = window.scrollY || 0;
+        if (y < window.innerHeight * 1.2) bg.style.transform = `scale(1.04) translateY(${Math.round(y * .12)}px)`;
+        ticking = false;
+      });
+    };
+    window.addEventListener("scroll", onScroll, { passive: true });
+    onScroll();
+  }
+
+  const RECENT_KEY = "mn_recently_viewed";
+  function readRecent() {
+    try { return JSON.parse(localStorage.getItem(RECENT_KEY) || "[]"); }
+    catch { return []; }
+  }
+  function writeRecent(items) {
+    try { localStorage.setItem(RECENT_KEY, JSON.stringify(items.slice(0, 8))); } catch (_) {}
+  }
+  function rememberProduct(product) {
+    if (!product || product.id == null) return;
+    const id = String(product.id);
+    const rest = readRecent().filter(x => String(x.id) !== id);
+    writeRecent([
+      { id: product.id, ar: product.ar || product.en || "", en: product.en || "", c: product.c || "", p: product.p, d: product.d, rating: product.rating, reviews: product.reviews, stock: product.stock, img: product.img || MN.img(product), images: product.images || [] },
+      ...rest
+    ]);
+  }
+  function renderRecentlyViewed() {
+    const section = document.querySelector("[data-recently-viewed]");
+    const rail = section ? section.querySelector("[data-recently-rail]") : null;
+    if (!section || !rail) return;
+    const items = readRecent().filter(x => x && x.id != null);
+    if (!items.length) { section.classList.remove("has-items"); rail.innerHTML = ""; return; }
+    section.classList.add("has-items");
+    rail.innerHTML = items.map(p => MN.productCard(p)).join("");
+    initReveal(section);
+  }
+
+/* ===== Quick Add modal (delegated, frontend only) ===== */
+(function quickAdd() {
+  let productsCache = null;
+  let productsPromise = null;
+  let quickReturnFocus = null;
+  let quickOverlay = null;
+
+  const colorEntries = c => Object.entries(c.sizes || {}).filter(([k]) => String(k).trim());
+  const colorAvailable = c => Number(c.stock || 0) > 0;
+
+  async function loadProductsForQuickAdd() {
+    if (productsCache) return productsCache;
+    if (!productsPromise) {
+      productsPromise = MN.products()
+        .then(list => { productsCache = list; return list; })
+        .catch(err => { productsPromise = null; throw err; });
+    }
+    return productsPromise;
+  }
+
+  function closeQuickAdd() {
+    if (!quickOverlay) return;
+    quickOverlay.remove();
+    quickOverlay = null;
+    document.removeEventListener("keydown", quickKeydown, true);
+    if (quickReturnFocus && typeof quickReturnFocus.focus === "function") quickReturnFocus.focus();
+    quickReturnFocus = null;
+  }
+  function quickKeydown(e) {
+    if (!quickOverlay) return;
+    if (e.key === "Escape") { closeQuickAdd(); return; }
+    if (e.key === "Tab") {
+      const focusables = [...quickOverlay.querySelectorAll('button:not([disabled]), a[href], input:not([disabled])')]
+        .filter(el => el.offsetParent !== null || el === document.activeElement);
+      if (!focusables.length) return;
+      const first = focusables[0], last = focusables[focusables.length - 1];
+      if (e.shiftKey && document.activeElement === first) { e.preventDefault(); last.focus(); }
+      else if (!e.shiftKey && document.activeElement === last) { e.preventDefault(); first.focus(); }
+    }
+  }
+
+  window.MN.rememberProduct = rememberProduct;
+  window.MN.renderRecentlyViewed = renderRecentlyViewed;
+  window.MN.initLuxuryReveal = initReveal;
+
+  document.addEventListener("DOMContentLoaded", () => {
+    initReveal();
+    initHeroParallax();
+    renderRecentlyViewed();
+    const header = document.querySelector(".site-header");
+    if (header && !REDUCED) {
+      const onScroll = () => header.classList.toggle("scrolled", window.scrollY > 8);
+      window.addEventListener("scroll", onScroll, { passive: true });
+      onScroll();
+    }
+    const mo = new MutationObserver(() => initReveal());
+    mo.observe(document.body, { childList: true, subtree: true });
   });
+
+  async function openQuickAdd(productId, trigger) {
+    quickReturnFocus = trigger && typeof trigger.focus === "function" ? trigger : document.activeElement;
+    let group = null;
+    try {
+      const list = await loadProductsForQuickAdd();
+      group = list.find(p => String(p.id) === String(productId)) || null;
+    } catch (_) { group = null; }
+    if (!group?.colors?.length) {
+      try { group = await MN.product(productId); } catch (_) { group = null; }
+    }
+    if (!group?.colors?.length) { MN.toast("تعذر تحميل المنتج للإضافة السريعة", true); return; }
+
+    const colors = group.colors;
+    let selected = colors.find(c => String(c.id) === String(productId)) || colors.find(colorAvailable) || colors[0];
+    let selectedSize = "";
+    const money = n => MN.money(Math.round(Number(n || 0)));
+    const gallery = c => (Array.isArray(c.images) && c.images.length ? c.images : [c.img]).filter(Boolean);
+
+    const overlay = document.createElement("div");
+    overlay.className = "quick-modal-backdrop";
+    overlay.innerHTML = `<section class="quick-modal" role="dialog" aria-modal="true" aria-labelledby="quickTitle"><div class="quick-modal-head"><div><span class="eyebrow">إضافة سريعة</span><h2 id="quickTitle"></h2></div><button type="button" class="quick-close" data-quick-close aria-label="إغلاق الإضافة السريعة">×</button></div><img class="main" alt=""><div class="quick-body"></div></section>`;
+    document.body.appendChild(overlay);
+    quickOverlay = overlay;
+    overlay.querySelector("[data-quick-close]").onclick = closeQuickAdd;
+    overlay.addEventListener("click", e => { if (e.target === overlay) closeQuickAdd(); });
+    document.addEventListener("keydown", quickKeydown, true);
+
+    function renderQuick() {
+      const sizes = colorEntries(selected);
+      if (!sizes.some(([s, q]) => s === selectedSize && Number(q) > 0)) {
+        selectedSize = (sizes.find(([, q]) => Number(q) > 0) || [])[0] || "";
+      }
+      const price = Math.round(Number(selected.p || 0) * (100 - Number(selected.d || 0)) / 100);
+      const imgs = gallery(selected);
+      overlay.querySelector("#quickTitle").textContent = group.ar || group.en || "منتج";
+      const mainImg = overlay.querySelector("img.main");
+      mainImg.src = imgs[0] || "";
+      mainImg.alt = group.ar || group.en || "";
+      mainImg.style.display = imgs[0] ? "" : "none";
+      overlay.querySelector(".quick-body").innerHTML = `
+        <div style="display:flex;justify-content:space-between;gap:12px;align-items:baseline">
+          <strong style="font-family:var(--font-serif);font-size:26px;color:var(--lux-gold2)">${money(price)}</strong>
+          ${Number(selected.d) > 0 ? `<span style="color:var(--muted);text-decoration:line-through">${money(selected.p)}</span>` : ""}
+        </div>
+        ${colors.length > 1 ? `<div class="option-group"><span class="option-label">اللون: <b>${MN.esc(selected.name || "")}</b></span><div class="quick-options">${colors.map(c => `<button type="button" class="size-btn ${c.id === selected.id ? "active" : ""} ${!colorAvailable(c) ? "disabled" : ""}" data-quick-color="${MN.esc(c.id)}" ${!colorAvailable(c) ? "disabled" : ""}>${MN.esc(c.name || "لون")}</button>`).join("")}</div></div>` : ""}
+        ${sizes.length ? `<div class="option-group"><span class="option-label">المقاس</span><div class="quick-options">${sizes.map(([sz, qty]) => `<button type="button" class="size-btn ${sz === selectedSize ? "active" : ""} ${Number(qty) <= 0 ? "disabled" : ""}" data-quick-size="${MN.esc(sz)}" ${Number(qty) <= 0 ? "disabled" : ""}>${MN.esc(sz)}</button>`).join("")}</div></div>` : `<p class="stock-hint">${colorAvailable(selected) ? "متاح للإضافة فوراً" : "نفدت هذه القطعة حالياً"}</p>`}
+        <button type="button" class="btn btn-primary btn-full" data-quick-confirm ${!colorAvailable(selected) ? "disabled" : ""}>${colorAvailable(selected) ? "أضف إلى السلة" : "غير متاح حالياً"}</button>
+        <a class="btn btn-outline btn-full" style="margin-top:10px" href="/product.html?id=${encodeURIComponent(selected.id)}">عرض التفاصيل الكاملة</a>`;
+      overlay.querySelectorAll("[data-quick-color]").forEach(btn => btn.onclick = () => {
+        selected = colors.find(c => String(c.id) === btn.dataset.quickColor) || selected;
+        selectedSize = "";
+        renderQuick();
+      });
+      overlay.querySelectorAll("[data-quick-size]").forEach(btn => btn.onclick = () => {
+        selectedSize = btn.dataset.quickSize;
+        overlay.querySelectorAll("[data-quick-size]").forEach(x => x.classList.toggle("active", x === btn));
+      });
+      const confirmBtn = overlay.querySelector("[data-quick-confirm]");
+      if (confirmBtn) confirmBtn.onclick = () => {
+        if (!colorAvailable(selected)) { MN.toast("هذا اللون غير متاح حالياً", true); return; }
+        if (sizes.length && !selectedSize) { MN.toast("اختر المقاس أولاً", true); return; }
+        MN.cart.add({ id: selected.id, name: group.ar || group.en || "منتج", price, img: imgs[0] || "", size: selectedSize, color: selected.name || "", qty: 1 });
+        updateCartBadge();
+        MN.toast("تمت الإضافة إلى السلة");
+        closeQuickAdd();
+        openCart();
+      };
+    }
+    renderQuick();
+    const first = overlay.querySelector("[data-quick-close]");
+    if (first) first.focus();
+  }
+
+  document.addEventListener("click", e => {
+    const btn = e.target.closest("[data-quick-add]");
+    if (!btn) return;
+    e.preventDefault();
+    openQuickAdd(btn.dataset.quickAdd, btn);
+  });
+})();
+
+})();
+})();
 })();
 
