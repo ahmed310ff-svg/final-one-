@@ -9,7 +9,7 @@ export async function onRequestGet({ request, env }) {
       `SELECT w.product_id AS id, p.name_ar AS ar, p.name_en AS en, p.price AS p, p.discount AS d,
               p.emoji AS e, p.bg_color AS bg, p.image_url AS img, p.color_name AS color, p.group_key AS gkey, p.stock, p.active
        FROM wishlist w JOIN products p ON p.id = w.product_id
-       WHERE w.user_id = ? ORDER BY w.created_at DESC`
+       WHERE w.user_id = ? AND p.active = 1 ORDER BY w.created_at DESC`
     ).bind(user.id).all();
 
     return json({ ok: true, items: results || [] });
@@ -29,7 +29,7 @@ export async function onRequestPost({ request, env }) {
     const productId = parseInt(body.product_id, 10);
     if (!productId) return json({ ok: false, error: "BAD_INPUT" }, 400);
 
-    const product = await env.DB.prepare("SELECT id FROM products WHERE id = ?").bind(productId).first();
+    const product = await env.DB.prepare("SELECT id FROM products WHERE id = ? AND active = 1").bind(productId).first();
     if (!product) return json({ ok: false, error: "NOT_FOUND" }, 404);
 
     await env.DB.prepare(

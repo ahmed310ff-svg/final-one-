@@ -78,7 +78,7 @@ export async function onRequestPost({ params, request, env, data }) {
         env.DB.prepare("UPDATE orders SET status=?, stock_restored_at=0 WHERE id=? AND status=?").bind(body.status, id, order.status),
         ...restock
       ];
-      if (body.status === "cancelled" && oc?.coupon_id) {
+      if (oc?.coupon_id) {
         statements.push(
           env.DB.prepare(`DELETE FROM coupon_redemptions WHERE order_id=? AND ${guard}`).bind(id, id, body.status),
           env.DB.prepare(`UPDATE coupons SET uses_count=CASE WHEN uses_count>0 THEN uses_count-1 ELSE 0 END, updated_at=? WHERE id=? AND ${guard}`).bind(now, oc.coupon_id, id, body.status),

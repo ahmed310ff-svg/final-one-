@@ -1,4 +1,4 @@
-import { json, readBody, normalizeDigits, validId, hashPassword, safeEqual,
+import { json, readBody, normalizeDigits, validId, verifyPassword, storedIterations, PASSWORD_ITERATIONS, randomHex, hashPassword,
   createSession, countAttempts, addAttempt, clearAttempts, purgeOldAttempts, verifyTurnstile, serverError } from "../../lib/auth.js";
 
 const MAX_FAILS = 5;
@@ -24,22 +24,27 @@ export async function onRequestPost({ request, env }) {
     }
 
     const user = await env.DB.prepare("SELECT id, pass_hash, salt, password_iterations, disabled,is_admin FROM users WHERE id = ?").bind(id).first();
-    const acctKey = user?.is_admin ? "admin-acct:"+id : null;
-    if (acctKey && await countAttempts(env,acctKey) >= 10) return json({ok:false,error:"RATE_LIMIT"},429);
-    await addAttempt(env,idKey); await addAttempt(env,ipKey); if(acctKey) await addAttempt(env,acctKey);
-    const storedIterations = Number(user?.password_iterations);
-    const verifyIterations = Number.isInteger(storedIterations) && storedIterations >= 100000 && storedIterations <= 100000
-      ? storedIterations : 100000;
-    const hash = await hashPassword(password, user ? user.salt : DUMMY_SALT, verifyIterations);
-    if (!user || user.disabled || !safeEqual(hash, user.pass_hash)) {
+    // لا قفل عالمي على الحساب (حتى الأدمن): الحد لكل (رقم + IP) فقط، منعًا لحبس مالك الحساب من عناوين مختلفة.
+    await addAttempt(env,idKey); await addAttempt(env,ipKey);
+    const okPass = user
+      ? await verifyPassword(password, user.salt, user.pass_hash, user.password_iterations)
+      : await verifyPassword(password, DUMMY_SALT, "0".repeat(64), PASSWORD_ITERATIONS);
+    if (!user || user.disabled || !okPass) {
       return json({ ok: false, error: "BAD_CREDENTIALS" }, 401);
     }
 
-
+    // ترقية شفافة للهاشات القديمة الأضعف بعد نجاح التحقق.
+    if (storedIterations(user.password_iterations) < PASSWORD_ITERATIONS) {
+      try {
+        const salt = randomHex(16);
+        const upgraded = await hashPassword(password, salt, PASSWORD_ITERATIONS);
+        await env.DB.prepare("UPDATE users SET pass_hash=?, salt=?, password_iterations=? WHERE id=?")
+          .bind(upgraded, salt, PASSWORD_ITERATIONS, user.id).run();
+      } catch (e) { console.error("password upgrade failed", e); }
+    }
 
     await clearAttempts(env, idKey);
     await clearAttempts(env, ipKey);
-    if(acctKey) await clearAttempts(env,acctKey);
     const cookie = await createSession(env, user.id);
     return json({ ok: true, id: user.id }, 200, { "Set-Cookie": cookie });
   } catch (e) {

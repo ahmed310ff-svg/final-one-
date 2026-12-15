@@ -31,7 +31,7 @@ export async function onRequestGet({ env, params }) {
         rating: x.rating,
         comment: x.comment || "",
         created_at: x.created_at,
-        user: String(x.user_id || "").slice(0, 3) + "****" + String(x.user_id || "").slice(-2),
+        user: "عميل موثّق",
         verified: true
       }))
     });

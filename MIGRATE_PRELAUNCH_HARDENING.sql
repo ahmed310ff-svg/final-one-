@@ -1,5 +1,8 @@
 CREATE TABLE IF NOT EXISTS order_submit_guard (user_id TEXT PRIMARY KEY, created_at INTEGER NOT NULL);
--- Run once on the existing D1 database before deploying this build.
+-- Run ONCE on the existing D1 database before deploying this build.
+-- WARNING: "ALTER TABLE orders ADD COLUMN tracking_code" is NOT idempotent.
+-- If the column already exists, skip that single statement (SQLite has no ADD COLUMN IF NOT EXISTS),
+-- or run only the IF NOT EXISTS statements below. Everything else here is idempotent.
 ALTER TABLE orders ADD COLUMN tracking_code TEXT;
 CREATE UNIQUE INDEX IF NOT EXISTS idx_orders_tracking_code ON orders(tracking_code) WHERE tracking_code IS NOT NULL;
 CREATE INDEX IF NOT EXISTS idx_attempts_ts ON attempts(ts);

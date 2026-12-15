@@ -60,6 +60,24 @@
     opacity: 0.55;
     cursor: not-allowed;
   }
+  .suggest-card {
+    margin-top: 18px;
+    padding: 16px;
+    border: 1px solid rgba(255,255,255,0.18);
+    border-radius: 12px;
+    background: #1a1a1a;
+  }
+  .suggest-card h3 { color: #f5f2eb; margin: 0 0 8px; font-size: 15px; }
+  .suggest-row { display: flex; align-items: center; gap: 8px; margin-top: 10px; }
+  .suggest-row label { color: #ddd9d0; font-size: 13px; min-width: 110px; }
+  .suggest-row code {
+    flex: 1; direction: ltr; text-align: left;
+    background: #111; border: 1px solid rgba(255,255,255,0.22); border-radius: 8px;
+    padding: 9px 10px; color: #f5f2eb; font-size: 14px; overflow-x: auto; white-space: nowrap;
+  }
+  .suggest-actions { display: flex; gap: 8px; flex-wrap: wrap; margin-top: 14px; }
+  .suggest-actions .btn { flex: 1; min-width: 110px; }
+  [hidden] { display: none !important; }
 </style>
 </head>
 <body>
@@ -77,14 +95,16 @@
       <button type="button" data-tab="register">حساب جديد</button>
     </div>
 
+    <div id="turnstileBox" class="hidden" style="margin-top:16px"></div>
+
     <form id="loginForm" autocomplete="on">
       <div class="form-group">
-        <label for="loginId">رقم الموبايل أو المعرّف</label>
+        <label for="loginId">المعرّف (ID)</label>
         <input type="text" id="loginId" name="id" required
           inputmode="numeric" autocomplete="username"
-          placeholder="01xxxxxxxxx أو 8 أرقام"
-          maxlength="11">
-        <p class="hint">موبايل مصري (11 رقم) يبدأ بـ 010 / 011 / 012 / 015 — أو معرّف من 8 أرقام</p>
+          placeholder="9 أرقام"
+          maxlength="9">
+        <p class="hint">معرّف رقمي من 9 أرقام (رقم الموبايل يُستخدم للتوصيل في الطلب فقط)</p>
       </div>
       <div class="form-group">
         <label for="loginPass">كلمة المرور</label>
@@ -97,12 +117,15 @@
 
     <form id="registerForm" class="hidden" autocomplete="on">
       <div class="form-group">
-        <label for="regId">رقم الموبايل أو المعرّف</label>
+        <label for="regId">المعرّف (ID)</label>
         <input type="text" id="regId" name="id" required
           inputmode="numeric" autocomplete="username"
-          placeholder="01xxxxxxxxx أو 8 أرقام"
-          maxlength="11">
-        <p class="hint">موبايل مصري (11 رقم) أو معرّف من 8 أرقام فقط</p>
+          placeholder="9 أرقام"
+          maxlength="9">
+        <p class="hint">معرّف رقمي من 9 أرقام — رقم الموبايل هتحطه في الطلب للتوصيل بس، والتأكيد بالمكالمة بعد الأوردر</p>
+        <p class="hint">
+          <button type="button" id="suggestPwBtn" class="text-link">اقترح ID وكلمة مرور قوية</button>
+        </p>
       </div>
       <div class="form-group">
         <label for="regPass">كلمة المرور</label>
@@ -117,6 +140,20 @@
           placeholder="أعد كتابة كلمة المرور">
       </div>
       <button type="submit" class="btn btn-primary btn-full" style="margin-top:24px" id="regBtn">إنشاء حساب</button>
+
+      <div id="suggestCard" class="suggest-card" hidden>
+        <h3>اقتراح جاهز لحسابك</h3>
+        <p class="hint">انسخهم واحفظهم في مكان آمن — أو اضغط تمام فيتحفظوا ويدخلوك المتجر فورًا.</p>
+        <div class="suggest-row"><label>المعرّف (ID)</label><code id="sugId" dir="ltr"></code></div>
+        <div class="suggest-row"><label>كلمة المرور</label><code id="sugPw" dir="ltr"></code></div>
+        <div class="suggest-actions">
+          <button type="button" class="btn btn-outline btn-sm" id="copySuggestBtn">نسخ</button>
+          <button type="button" class="btn btn-outline btn-sm" id="refillSuggestBtn">حطهم في النموذج</button>
+          <button type="button" class="btn btn-primary btn-sm" id="acceptSuggestBtn">تمام</button>
+          <button type="button" class="btn btn-outline btn-sm" id="cancelSuggestBtn">رجوع</button>
+        </div>
+        <p class="hint" id="suggestMsg" style="display:none"></p>
+      </div>
     </form>
   </div>
 </div>

@@ -9,7 +9,7 @@ export async function onRequestGet({ request, env }) {
     const limit = 20, offset = (page - 1) * limit;
     const where = [], binds = [];
     if (status && STATUSES.includes(status)) { where.push("status = ?"); binds.push(status); }
-    if (q) { where.push("(CAST(id AS TEXT) LIKE ? OR customer_name LIKE ? OR phone LIKE ?)"); binds.push(`%${q}%`,`%${q}%`,`%${q}%`); }
+    if (q) { const like=`%${q.replace(/[\\%_]/g, c => "\\" + c)}%`; where.push("(CAST(id AS TEXT) LIKE ? ESCAPE '\\' OR customer_name LIKE ? ESCAPE '\\' OR phone LIKE ? ESCAPE '\\')"); binds.push(like,like,like); }
     const clause = where.length ? " WHERE " + where.join(" AND ") : "";
     const total = await env.DB.prepare("SELECT COUNT(*) AS n FROM orders"+clause).bind(...binds).first();
     const { results } = await env.DB.prepare("SELECT id,user_id,customer_name,phone,address,subtotal,shipping,total,status,created_at FROM orders"+clause+" ORDER BY id DESC LIMIT ? OFFSET ?").bind(...binds,limit,offset).all();

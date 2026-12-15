@@ -5,7 +5,7 @@ const SECURITY_HEADERS = {
   "X-Frame-Options": "DENY",
   "Referrer-Policy": "strict-origin-when-cross-origin",
   "Permissions-Policy": "camera=(), microphone=(), geolocation=()",
-  "Content-Security-Policy": "default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com data:; img-src 'self' data: blob: https:; connect-src 'self'; frame-ancestors 'none'; base-uri 'self'; form-action 'self'; object-src 'none'"
+  "Content-Security-Policy": "default-src 'self'; script-src 'self' https://challenges.cloudflare.com; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com data:; img-src 'self' data: blob: https:; connect-src 'self' https://challenges.cloudflare.com; frame-src https://challenges.cloudflare.com; frame-ancestors 'none'; base-uri 'self'; form-action 'self'; object-src 'none'"
 };
 
 function harden(response, url) {
@@ -30,6 +30,15 @@ export async function onRequest({ request, env, next }) {
   if (["POST","PUT","PATCH","DELETE"].includes(request.method.toUpperCase())) {
     const origin=request.headers.get("Origin");
     if(origin) { try { if(new URL(origin).origin!==url.origin) return harden(new Response("Forbidden",{status:403}),url); } catch { return harden(new Response("Forbidden",{status:403}),url); } }
+    else {
+      // طلب تعديل بدون Origin وبدون Sec-Fetch-Site: لو فيه كوكي جلسة نرفضه (محاولة CSRF عبر عميل غير متصفح).
+      // الكرون الخارجي لا يحمل كوكي، فيمرّ طبيعيًا ويتحقق منه بمسار الـ Bearer بدلًا من ذلك.
+      const hasSessionCookie = /(?:^|;\s*)__Host-session=/.test(request.headers.get("Cookie") || "");
+      const fetchSite = (request.headers.get("Sec-Fetch-Site") || "").toLowerCase();
+      if (hasSessionCookie && fetchSite !== "same-origin" && fetchSite !== "same-site" && fetchSite !== "none") {
+        return harden(new Response("Forbidden",{status:403}),url);
+      }
+    }
   }
   const norm = path.replace(/\/{2,}/g, "/").replace(/\/+$/, "").toLowerCase().replace(/\.html$/, "") || "/";
   const isAdminPage = norm === "/admin";

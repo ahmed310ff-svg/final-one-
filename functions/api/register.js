@@ -14,9 +14,9 @@ export async function onRequestPost({ request, env }) {
 
     await addAttempt(env, ipKey);
     const id = normalizeDigits(body.id);
-    const password = body.password;
+    const password = body.password && body.password.length >= 12 ? body.password : null;
     if (!validPhoneId(id)) return json({ ok: false, error: "INVALID_ID" }, 400);
-    if (!validPass(password)) return json({ ok: false, error: "WEAK_PASSWORD" }, 400);
+    if (!password || !validPass(password)) return json({ ok: false, error: "WEAK_PASSWORD" }, 400);
 
     const exists = await env.DB.prepare("SELECT 1 FROM users WHERE id = ?").bind(id).first();
     if (exists) return json({ ok: false, error: "ID_TAKEN" }, 409);

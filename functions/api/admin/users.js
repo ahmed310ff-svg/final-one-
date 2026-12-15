@@ -3,8 +3,9 @@ export async function onRequestGet({ request, env }) {
   try {
     const url = new URL(request.url), q = String(url.searchParams.get("q")||"").trim().slice(0,80);
     const page = Math.max(1,parseInt(url.searchParams.get("page"),10)||1), limit=25, offset=(page-1)*limit;
-    const where=q ? " WHERE u.id NOT LIKE 'deleted_%' AND (u.customer_name LIKE ? OR u.phone LIKE ? OR u.id LIKE ?)" : " WHERE u.id NOT LIKE 'deleted_%'";
-    const binds=q ? [`%${q}%`,`%${q}%`,`%${q}%`] : [];
+    const like=q ? `%${q.replace(/[\\%_]/g, c => "\\" + c)}%` : "";
+    const where=q ? " WHERE u.id NOT LIKE 'deleted_%' AND (u.customer_name LIKE ? ESCAPE '\\' OR u.phone LIKE ? ESCAPE '\\' OR u.id LIKE ? ESCAPE '\\')" : " WHERE u.id NOT LIKE 'deleted_%'";
+    const binds=q ? [like,like,like] : [];
     const total=await env.DB.prepare("SELECT COUNT(*) AS n FROM users u"+where).bind(...binds).first();
     const {results}=await env.DB.prepare(`SELECT u.id,u.customer_name,u.phone,u.is_admin,u.disabled,u.created_at,
       (SELECT COUNT(*) FROM orders o WHERE o.user_id=u.id) AS orders_count,
