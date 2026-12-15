@@ -11,6 +11,7 @@ import {
   randomHex,
 } from "../../lib/auth.js";
 import { availableFor, reserveStrictStatement } from "../../lib/products.js";
+import { notifyAdminNewOrder } from "../../lib/store-contact.js";
 
 const MAX_QTY = 20, MAX_LINES = 20;
 
@@ -192,6 +193,16 @@ export async function onRequestPost({ request, env, waitUntil }) {
 
 
     if (user?.id) { try { await env.DB.prepare("UPDATE abandoned_carts SET recovered_at=?,updated_at=? WHERE user_id=?").bind(Date.now(),Date.now(),user.id).run(); } catch (_) {} }
+
+    // إشعار الإدارة ببريد الطلب الجديد — لا يؤثر على نجاح الطلب أبدًا (انظر lib/store-contact.js).
+    const notifyPayload = {
+      id: orderId, tracking_code: trackingCode, customer_name: name, phone, address, governorate,
+      subtotal, shipping, discount_amount: discount, coupon_code: couponCode || null, total, notes,
+      items: items.map((it) => ({ name: it.name, color: it.color, size: it.size, qty: it.qty, price: it.price })),
+    };
+    if (waitUntil) waitUntil(notifyAdminNewOrder(env, notifyPayload));
+    else await notifyAdminNewOrder(env, notifyPayload);
+
     return json({ ok: true, id: orderId, tracking_code: trackingCode, total, shipping, discount, coupon_code: couponCode || null }, 200);
   } catch (e) {
     console.error("Order POST error:", e && e.message ? e.message : e);

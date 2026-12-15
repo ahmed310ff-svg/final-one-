@@ -8,7 +8,10 @@
     const details = document.getElementById('contactDetails');
     const parts = [];
     if (d.whatsapp_number) {
-      a.href = 'https://wa.me/' + String(d.whatsapp_number).replace(/\D/g, '');
+      let wa = String(d.whatsapp_number).replace(/\D/g, '');
+      if (wa.startsWith('00')) wa = wa.slice(2);
+      else if (wa.startsWith('0')) wa = '20' + wa.slice(1);
+      a.href = 'https://wa.me/' + wa;
       a.style.display = '';
     } else {
       a.style.display = 'none';
