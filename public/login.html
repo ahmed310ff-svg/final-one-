@@ -1,18 +1,18 @@
-﻿<!DOCTYPE html>
+<!DOCTYPE html>
 <html lang="ar" dir="rtl">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="theme-color" content="#0a0a0a">
   <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'><rect width='64' height='64' fill='%230a0a0a'/><text x='32' y='45' font-family='Georgia,serif' font-size='40' fill='%23c9a86c' text-anchor='middle'>M</text></svg>">
-  <meta name="description" content="ØªØ³Ø¬ÙŠÙ„ Ø§Ù„Ø¯Ø®ÙˆÙ„ Ø£Ùˆ Ø¥Ù†Ø´Ø§Ø¡ Ø­Ø³Ø§Ø¨ Ø¬Ø¯ÙŠØ¯ ÙÙŠ MAISON NOIR.">
-<title>ØªØ³Ø¬ÙŠÙ„ Ø§Ù„Ø¯Ø®ÙˆÙ„ | MAISON NOIR</title>
+  <meta name="description" content="تسجيل الدخول أو إنشاء حساب جديد في MAISON NOIR.">
+<title>تسجيل الدخول | MAISON NOIR</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,400;0,500;0,600;0,700;1,400;1,500&family=Inter:wght@300;400;500;600&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="/maison.css">`n  <link rel="stylesheet" href="/luxury.css">
 <style>
-  /* High-contrast login overrides â€” labels & inputs must stay readable */
+  /* High-contrast login overrides — labels & inputs must stay readable */
   .auth-page { background: #0a0a0a; }
   .auth-card {
     background: #141414;
@@ -65,7 +65,7 @@
     opacity: 0.55;
     cursor: not-allowed;
   }
-  /* Ø²Ø± Ø§Ù„Ø§Ù‚ØªØ±Ø§Ø­ Ø§Ù„Ø¨Ø§Ø±Ø² Ø¯Ø§Ø®Ù„ Ù†Ù…ÙˆØ°Ø¬ Ø§Ù„ØªØ³Ø¬ÙŠÙ„ */
+  /* زر الاقتراح البارز داخل نموذج التسجيل */
   .suggest-cta {
     width: 100%;
     display: flex; align-items: center; justify-content: center; gap: 10px;
@@ -81,7 +81,7 @@
   .suggest-cta:hover:not(:disabled) { background: rgba(201,168,108,.16); border-color: #c9a86c; transform: translateY(-1px); }
   .suggest-cta:disabled { opacity: .55; cursor: wait; }
   .suggest-cta-hint { text-align: center; }
-  /* Ù†Ø§ÙØ°Ø© Ø§Ù„Ø§Ù‚ØªØ±Ø§Ø­ Ø§Ù„Ù…Ù†Ø¨Ø«Ù‚Ø© ÙÙˆÙ‚ ØµÙØ­Ø© Ø§Ù„ØªØ³Ø¬ÙŠÙ„ */
+  /* نافذة الاقتراح المنبثقة فوق صفحة التسجيل */
   .suggest-modal {
     position: fixed; inset: 0; z-index: 260;
     display: grid; place-items: center;
@@ -142,62 +142,62 @@
 <body>
 <header class="site-header">
   <a href="/" class="brand">MAISON <span>NOIR</span></a>
-  <div class="header-tools"><a href="/" class="tool-label">Ø§Ù„Ø¹ÙˆØ¯Ø© Ù„Ù„Ù…ØªØ¬Ø±</a></div>
+  <div class="header-tools"><a href="/" class="tool-label">العودة للمتجر</a></div>
 </header>
 
 <div class="auth-page">
   <div class="auth-card">
-    <h1>Ù…Ø±Ø­Ø¨Ø§Ù‹ Ø¨Ùƒ</h1>
-    <p class="sub">Ø³Ø¬Ù‘Ù„ Ø¯Ø®ÙˆÙ„Ùƒ Ø£Ùˆ Ø£Ù†Ø´Ø¦ Ø­Ø³Ø§Ø¨Ø§Ù‹ Ø¬Ø¯ÙŠØ¯Ø§Ù‹</p>
+    <h1>مرحباً بك</h1>
+    <p class="sub">سجّل دخولك أو أنشئ حساباً جديداً</p>
     <div class="auth-tabs">
-      <button type="button" class="active" data-tab="login">Ø¯Ø®ÙˆÙ„</button>
-      <button type="button" data-tab="register">Ø­Ø³Ø§Ø¨ Ø¬Ø¯ÙŠØ¯</button>
+      <button type="button" class="active" data-tab="login">دخول</button>
+      <button type="button" data-tab="register">حساب جديد</button>
     </div>
 
     <div id="turnstileBox" class="hidden" style="margin-top:16px"></div>
 
     <form id="loginForm" autocomplete="on">
       <div class="form-group">
-        <label for="loginId">Ø§Ù„Ù…Ø¹Ø±Ù‘Ù (ID)</label>
+        <label for="loginId">المعرّف (ID)</label>
         <input type="text" id="loginId" name="id" required
           inputmode="numeric" autocomplete="username"
-          placeholder="9 Ø£Ø±Ù‚Ø§Ù…"
+          placeholder="9 أرقام"
           maxlength="11">
-        <p class="hint">Ù…Ø¹Ø±Ù‘Ù Ø±Ù‚Ù…ÙŠ Ù…Ù† 9 Ø£Ø±Ù‚Ø§Ù… (Ø±Ù‚Ù… Ø§Ù„Ù…ÙˆØ¨Ø§ÙŠÙ„ ÙŠÙØ³ØªØ®Ø¯Ù… Ù„Ù„ØªÙˆØµÙŠÙ„ ÙÙŠ Ø§Ù„Ø·Ù„Ø¨ ÙÙ‚Ø·)</p>
+        <p class="hint">معرّف رقمي من 9 أرقام (رقم الموبايل يُستخدم للتوصيل في الطلب فقط)</p>
       </div>
       <div class="form-group">
-        <label for="loginPass">ÙƒÙ„Ù…Ø© Ø§Ù„Ù…Ø±ÙˆØ±</label>
+        <label for="loginPass">كلمة المرور</label>
         <input type="password" id="loginPass" name="password" required
           autocomplete="current-password" minlength="1" maxlength="100"
-          placeholder="â€¢â€¢â€¢â€¢â€¢â€¢â€¢â€¢">
+          placeholder="••••••••">
       </div>
-      <button type="submit" class="btn btn-primary btn-full" style="margin-top:24px" id="loginBtn">Ø¯Ø®ÙˆÙ„</button>
+      <button type="submit" class="btn btn-primary btn-full" style="margin-top:24px" id="loginBtn">دخول</button>
     </form>
 
     <form id="registerForm" class="hidden" autocomplete="on">
       <div class="form-group">
-        <label for="regId">Ø§Ù„Ù…Ø¹Ø±Ù‘Ù (ID)</label>
+        <label for="regId">المعرّف (ID)</label>
         <input type="text" id="regId" name="id" required
           inputmode="numeric" autocomplete="username"
-          placeholder="9 Ø£Ø±Ù‚Ø§Ù…"
+          placeholder="9 أرقام"
           maxlength="11">
-        <p class="hint">Ù…Ø¹Ø±Ù‘Ù Ø±Ù‚Ù…ÙŠ Ù…Ù† 9 Ø£Ø±Ù‚Ø§Ù… â€” Ø±Ù‚Ù… Ø§Ù„Ù…ÙˆØ¨Ø§ÙŠÙ„ Ù‡ØªØ­Ø·Ù‡ ÙÙŠ Ø§Ù„Ø·Ù„Ø¨ Ù„Ù„ØªÙˆØµÙŠÙ„ Ø¨Ø³ØŒ ÙˆØ§Ù„ØªØ£ÙƒÙŠØ¯ Ø¨Ø§Ù„Ù…ÙƒØ§Ù„Ù…Ø© Ø¨Ø¹Ø¯ Ø§Ù„Ø£ÙˆØ±Ø¯Ø±</p>
-        <button type="button" id="suggestPwBtn" class="suggest-cta">âœ¨ Ø§Ù‚ØªØ±Ø­ Ù„ÙŠ ID ÙˆÙƒÙ„Ù…Ø© Ù…Ø±ÙˆØ± Ù‚ÙˆÙŠØ©</button>
-        <p class="hint suggest-cta-hint">Ù…Ø´ Ø¹Ø§ÙŠØ² ØªÙÙƒØ±ØŸ Ù‡Ù†Ù‚ØªØ±Ø­ Ù„Ùƒ Ø¨ÙŠØ§Ù†Ø§Øª Ø¯Ø®ÙˆÙ„ Ø¬Ø§Ù‡Ø²Ø© â€” Ø§Ø­ÙØ¸Ù‡Ø§ Ø£Ùˆ Ø§Ø¯Ø®Ù„ Ø¨ÙŠÙ‡Ø§ Ø¹Ù„Ù‰ Ø·ÙˆÙ„</p>
+        <p class="hint">معرّف رقمي من 9 أرقام — رقم الموبايل هتحطه في الطلب للتوصيل بس، والتأكيد بالمكالمة بعد الأوردر</p>
+        <button type="button" id="suggestPwBtn" class="suggest-cta">✨ اقترح لي ID وكلمة مرور قوية</button>
+        <p class="hint suggest-cta-hint">مش عايز تفكر؟ هنقترح لك بيانات دخول جاهزة — احفظها أو ادخل بيها على طول</p>
       </div>
       <div class="form-group">
-        <label for="regPass">ÙƒÙ„Ù…Ø© Ø§Ù„Ù…Ø±ÙˆØ±</label>
+        <label for="regPass">كلمة المرور</label>
         <input type="password" id="regPass" name="password" required
           autocomplete="new-password" minlength="12" maxlength="100"
-          placeholder="12 Ø­Ø±ÙØ§Ù‹ Ø¹Ù„Ù‰ Ø§Ù„Ø£Ù‚Ù„">
+          placeholder="12 حرفاً على الأقل">
       </div>
       <div class="form-group">
-        <label for="regPass2">ØªØ£ÙƒÙŠØ¯ ÙƒÙ„Ù…Ø© Ø§Ù„Ù…Ø±ÙˆØ±</label>
+        <label for="regPass2">تأكيد كلمة المرور</label>
         <input type="password" id="regPass2" required
           autocomplete="new-password" minlength="12" maxlength="100"
-          placeholder="Ø£Ø¹Ø¯ ÙƒØªØ§Ø¨Ø© ÙƒÙ„Ù…Ø© Ø§Ù„Ù…Ø±ÙˆØ±">
+          placeholder="أعد كتابة كلمة المرور">
       </div>
-      <button type="submit" class="btn btn-primary btn-full" style="margin-top:24px" id="regBtn">Ø¥Ù†Ø´Ø§Ø¡ Ø­Ø³Ø§Ø¨</button>
+      <button type="submit" class="btn btn-primary btn-full" style="margin-top:24px" id="regBtn">إنشاء حساب</button>
 
     </form>
   </div>
@@ -205,15 +205,15 @@
 
 <div id="suggestModal" class="suggest-modal" hidden>
   <div class="suggest-box" role="dialog" aria-modal="true" aria-labelledby="suggestTitle">
-    <h2 id="suggestTitle">Ø§Ù‚ØªØ±Ø§Ø­ Ø¬Ø§Ù‡Ø² Ù„Ø­Ø³Ø§Ø¨Ùƒ</h2>
-    <p class="suggest-desc">Ø¯ÙŠ Ø¨ÙŠØ§Ù†Ø§Øª Ø¯Ø®ÙˆÙ„ Ù…Ù‚ØªØ±Ø­Ø© Ù„Ùƒ. Ø§Ø­ÙØ¸Ù‡Ø§ ÙÙŠ Ù…ÙƒØ§Ù† Ø¢Ù…Ù†ØŒ Ø£Ùˆ Ø£ÙƒÙ‘Ø¯Ù‡Ø§ ÙˆØ§Ø¯Ø®Ù„ Ø§Ù„Ù…ØªØ¬Ø± Ø¹Ù„Ù‰ Ø·ÙˆÙ„.</p>
-    <div class="suggest-row"><label>Ø§Ù„Ù…Ø¹Ø±Ù‘Ù (ID)</label><code id="sugId" dir="ltr"></code></div>
-    <div class="suggest-row"><label>ÙƒÙ„Ù…Ø© Ø§Ù„Ù…Ø±ÙˆØ±</label><code id="sugPw" dir="ltr"></code></div>
-    <p class="suggest-note">Ø§Ø­ÙØ¸ Ø§Ù„Ù€ ID ÙˆÙƒÙ„Ù…Ø© Ø§Ù„Ù…Ø±ÙˆØ± Ø¯ÙˆÙ„ ÙÙŠ Ù…ÙƒØ§Ù† Ø¢Ù…Ù† â€” Ù‡ØªØ­ØªØ§Ø¬Ù‡Ù… ÙÙŠ ÙƒÙ„ Ù…Ø±Ø© ØªØ³Ø¬Ù„ Ø¯Ø®ÙˆÙ„.</p>
+    <h2 id="suggestTitle">اقتراح جاهز لحسابك</h2>
+    <p class="suggest-desc">دي بيانات دخول مقترحة لك. احفظها في مكان آمن، أو أكّدها وادخل المتجر على طول.</p>
+    <div class="suggest-row"><label>المعرّف (ID)</label><code id="sugId" dir="ltr"></code></div>
+    <div class="suggest-row"><label>كلمة المرور</label><code id="sugPw" dir="ltr"></code></div>
+    <p class="suggest-note">احفظ الـ ID وكلمة المرور دول في مكان آمن — هتحتاجهم في كل مرة تسجل دخول.</p>
     <div class="suggest-actions">
-      <button type="button" class="btn btn-primary btn-accept" id="acceptSuggestBtn">ØªØ£ÙƒÙŠØ¯ ÙˆØ¯Ø®ÙˆÙ„ Ø§Ù„Ù…ØªØ¬Ø±</button>
-      <button type="button" class="btn btn-outline btn-copy" id="copySuggestBtn">Ù†Ø³Ø® Ø§Ù„Ø¨ÙŠØ§Ù†Ø§Øª</button>
-      <button type="button" class="btn btn-cancel" id="cancelSuggestBtn">Ø¥Ù„ØºØ§Ø¡</button>
+      <button type="button" class="btn btn-primary btn-accept" id="acceptSuggestBtn">تأكيد ودخول المتجر</button>
+      <button type="button" class="btn btn-outline btn-copy" id="copySuggestBtn">نسخ البيانات</button>
+      <button type="button" class="btn btn-cancel" id="cancelSuggestBtn">إلغاء</button>
     </div>
     <p class="suggest-msg hint" id="suggestMsg" hidden></p>
   </div>
