@@ -442,6 +442,8 @@ document.addEventListener("click", e => {
   window.addEventListener('mn:cart', () => { if (!signedIn) return; clearTimeout(syncTimer); syncTimer=setTimeout(sync,650); });
   document.addEventListener('DOMContentLoaded', async () => {
     try { const me=await MN.me(); signedIn=!!(me&&me.ok); if(signedIn && MN.cart.get().length) sync(); } catch (_) {}
+  });
+})();
 
 /* ===== Quiet Luxury interactions (frontend only) ===== */
 (function luxuryInteractions() {
@@ -559,6 +561,7 @@ document.addEventListener("click", e => {
     initReveal();
     initHeroParallax();
     renderRecentlyViewed();
+    document.querySelectorAll(".product-card").forEach(card => card.classList.remove("reveal"));
     const header = document.querySelector(".site-header");
     if (header && !REDUCED) {
       const onScroll = () => header.classList.toggle("scrolled", window.scrollY > 8);
@@ -648,9 +651,6 @@ document.addEventListener("click", e => {
     e.preventDefault();
     openQuickAdd(btn.dataset.quickAdd, btn);
   });
-})();
-
-})();
 })();
 })();
 
