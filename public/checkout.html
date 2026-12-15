@@ -4,8 +4,13 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="theme-color" content="#0a0a0a">
+  <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'><rect width='64' height='64' fill='%230a0a0a'/><text x='32' y='45' font-family='Georgia,serif' font-size='40' fill='%23c9a86c' text-anchor='middle'>M</text></svg>">
+  <meta name="description" content="إتمام طلبك من MAISON NOIR — راجع بيانات التوصيل وملخص الطلب، والدفع عند الاستلام.">
 <title>إتمام الطلب | MAISON NOIR</title>
-<link rel="stylesheet" href="/maison.css">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,400;0,500;0,600;0,700;1,400;1,500&family=Inter:wght@300;400;500;600&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="/maison.css">
 <style>
   /* Field error states — Amazon-style */
   .form-group.has-error input,
@@ -63,16 +68,9 @@
 </style>
 </head>
 <body>
+<div data-site-topbar></div>
 
-<header class="site-header"><button class="mobile-nav-toggle" aria-label="القائمة" aria-expanded="false"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M4 7h16M4 12h16M4 17h16"/></svg></button>
-  <a href="/" class="brand">MAISON <span>NOIR</span></a>
-  <nav class="nav">
-    <a href="/collections.html">المتجر</a>
-  </nav>
-  <div class="header-tools">
-    <a href="/" class="tool-label">متابعة التسوق</a>
-  </div>
-</header>
+<div data-site-header="account-cart"></div>
 
 <main class="container">
   <div class="checkout-page" id="checkoutRoot">
@@ -140,6 +138,7 @@
         <label for="city">المدينة / المنطقة (اختياري)</label>
         <input type="text" id="city" autocomplete="address-level2" placeholder="مثال: مدينة نصر، المعادي، الشيخ زايد">
         <div class="field-error" id="err-city"></div>
+      </div>
 
       <div class="form-group" id="fg-address">
         <label for="address">العنوان بالتفصيل</label>
@@ -174,7 +173,7 @@
         </div>
       </div>
 
-      <button class="btn btn-primary btn-full" id="placeOrder" style="margin-top:32px">تأكيد الطلب</button>
+      <button type="button" class="btn btn-primary btn-full" id="placeOrder" style="margin-top:32px">تأكيد الطلب</button>
       <p style="font-size:11px;color:var(--muted);margin-top:14px;text-align:center">بالمتابعة فإنك توافق على الشروط والأحكام</p>
     </div>
 
@@ -191,6 +190,7 @@
   </div>
 </main>
 
+<div data-site-cart></div>
 <script src="/maison.js"></script>
 <script src="/js/checkout.js"></script>
 </body>

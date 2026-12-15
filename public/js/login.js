@@ -96,25 +96,54 @@ loginForm.onsubmit = async e => {
   }
 };
 
-// اقتراح ID (9 أرقام) + كلمة مرور قوية معًا: يُعرضا مرة واحدة.
-// نسخ: ينسخ القيمتين ويحطهم في حقول النموذج (المسودة). تمام/OK: يحفظ الحساب ويدخل المتجر فورًا.
+// اقتراح ID (9 أرقام) + كلمة مرور قوية معًا داخل نافذة منبثقة فوق صفحة التسجيل.
+// الأزرار الثلاثة: تأكيد ودخول المتجر (يحفظ الحساب فورًا) / نسخ البيانات / إلغاء (أو Esc أو الضغط برّه النافذة).
 let suggested = null;
-const suggestCard = document.getElementById("suggestCard");
+let suggestBusy = false;
+const suggestModal = document.getElementById("suggestModal");
 const suggestMsg = document.getElementById("suggestMsg");
+const acceptBtn = document.getElementById("acceptSuggestBtn");
+const copyBtn = document.getElementById("copySuggestBtn");
+const cancelBtn = document.getElementById("cancelSuggestBtn");
 function showSuggestMsg(text, isError) {
   if (!suggestMsg) return;
-  suggestMsg.style.display = "block";
+  suggestMsg.hidden = false;
   suggestMsg.textContent = text;
-  suggestMsg.style.color = isError ? "var(--error,#e57373)" : "";
+  suggestMsg.classList.toggle("err", !!isError);
 }
-function refillDraft() {
-  if (!suggested) return;
-  const idEl = document.getElementById("regId");
-  const passEl = document.getElementById("regPass");
-  const pass2El = document.getElementById("regPass2");
-  if (idEl) idEl.value = suggested.id;
-  if (passEl) passEl.value = suggested.password;
-  if (pass2El) pass2El.value = suggested.password;
+function setSuggestBusy(busy) {
+  suggestBusy = busy;
+  [acceptBtn, copyBtn, cancelBtn].forEach(b => { if (b) b.disabled = busy; });
+  if (acceptBtn) acceptBtn.textContent = busy ? "جاري إنشاء الحساب..." : "تأكيد ودخول المتجر";
+}
+let prevBodyOverflow = "";
+function openSuggestModal() {
+  if (!suggestModal) return;
+  prevBodyOverflow = document.body.style.overflow;
+  document.body.style.overflow = "hidden";
+  suggestModal.hidden = false;
+  if (acceptBtn) acceptBtn.focus();
+}
+function closeSuggestModal() {
+  if (suggestBusy || !suggestModal) return;
+  suggested = null;
+  suggestModal.hidden = true;
+  document.body.style.overflow = prevBodyOverflow;
+  const sb = document.getElementById("suggestPwBtn");
+  if (sb) sb.focus();
+}
+async function loadSuggestion() {
+  const r = await fetch("/api/suggest-login", {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({})
+  });
+  const d = await r.json().catch(() => ({}));
+  if (!d.ok || !d.id || !d.password) throw new Error("SUGGEST_FAILED");
+  suggested = { id: d.id, password: d.password };
+  document.getElementById("sugId").textContent = d.id;
+  document.getElementById("sugPw").textContent = d.password;
+  return suggested;
 }
 async function copyText(text) {
   try { await navigator.clipboard.writeText(text); return true; }
@@ -127,22 +156,13 @@ async function copyText(text) {
   }
 }
 const suggestBtn = document.getElementById("suggestPwBtn");
-if (suggestBtn && suggestCard) {
+if (suggestBtn && suggestModal) {
   suggestBtn.onclick = async () => {
     suggestBtn.disabled = true;
     try {
-      const r = await fetch("/api/suggest-login", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({})
-      });
-      const d = await r.json().catch(() => ({}));
-      if (!d.ok || !d.id || !d.password) throw new Error("SUGGEST_FAILED");
-      suggested = { id: d.id, password: d.password };
-      document.getElementById("sugId").textContent = d.id;
-      document.getElementById("sugPw").textContent = d.password;
-      suggestCard.hidden = false;
-      suggestMsg.style.display = "none";
+      await loadSuggestion();
+      suggestMsg.hidden = true;
+      openSuggestModal();
     } catch {
       MN.toast("تعذر اقتراح حساب — اكتب ID وكلمة مرور بنفسك", true);
     } finally {
@@ -150,32 +170,34 @@ if (suggestBtn && suggestCard) {
     }
   };
 }
-const copyBtn = document.getElementById("copySuggestBtn");
 if (copyBtn) {
   copyBtn.onclick = async () => {
-    if (!suggested) return;
-    refillDraft();
+    if (!suggested || suggestBusy) return;
     const ok = await copyText("ID: " + suggested.id + "\nPassword: " + suggested.password);
-    showSuggestMsg(ok ? "اتنسخوا واتحطوا في النموذج (المسودة). احفظهم في مكان آمن." : "اتحطوا في النموذج (المسودة). انسخهم يدويًا من البطاقة.", !ok);
+    showSuggestMsg(ok ? "اتنسخوا بنجاح ✅ احفظهم في مكان آمن، وبعدين أكّد وادخل المتجر أو ألغِ." : "تعذر النسخ التلقائي — انسخ الـ ID وكلمة المرور يدويًا من النافذة.", !ok);
   };
 }
-const refillBtn = document.getElementById("refillSuggestBtn");
-if (refillBtn) {
-  refillBtn.onclick = () => {
-    if (!suggested) return;
-    refillDraft();
-    showSuggestMsg("اتحطوا في النموذج (المسودة). راجعهم واضغط إنشاء حساب.", false);
-  };
+if (suggestModal) {
+  suggestModal.addEventListener("mousedown", e => { if (e.target === suggestModal) closeSuggestModal(); });
+  document.addEventListener("keydown", e => {
+    if (suggestModal.hidden) return;
+    if (e.key === "Escape") { closeSuggestModal(); return; }
+    if (e.key === "Tab") {
+      const focusables = [acceptBtn, copyBtn, cancelBtn].filter(b => b && !b.disabled);
+      if (!focusables.length) return;
+      const first = focusables[0], last = focusables[focusables.length - 1];
+      if (e.shiftKey && document.activeElement === first) { e.preventDefault(); last.focus(); }
+      else if (!e.shiftKey && document.activeElement === last) { e.preventDefault(); first.focus(); }
+    }
+  });
 }
-const cancelBtn = document.getElementById("cancelSuggestBtn");
-if (cancelBtn && suggestCard) {
-  cancelBtn.onclick = () => { suggested = null; suggestCard.hidden = true; };
+if (cancelBtn) {
+  cancelBtn.onclick = () => closeSuggestModal();
 }
-const acceptBtn = document.getElementById("acceptSuggestBtn");
 if (acceptBtn) {
   acceptBtn.onclick = async () => {
-    if (!suggested) return;
-    acceptBtn.disabled = true;
+    if (!suggested || suggestBusy) return;
+    setSuggestBusy(true);
     try {
       const r = await fetch("/api/register", {
         method: "POST",
@@ -186,21 +208,24 @@ if (acceptBtn) {
       if (d.ok) {
         MN.toast("تم إنشاء الحساب — مرحبًا بك في المتجر");
         afterAuth();
+        return;
+      }
+      const msg = {
+        INVALID_ID: "المعرّف المقترح غير صالح",
+        WEAK_PASSWORD: "كلمة المرور المقترحة ضعيفة",
+        CHALLENGE_REQUIRED: "أكمل التحقق الأمني ثم حاول مرة أخرى",
+        RATE_LIMIT: "محاولات كثيرة — انتظر قليلًا"
+      }[d.error];
+      if (d.error === "ID_TAKEN") {
+        try { await loadSuggestion(); showSuggestMsg("المعرّف ده اتاخد — جبنا لك واحد جديد، راجعه وأكّد.", true); }
+        catch { showSuggestMsg("المعرّف ده اتاخد — ألغِ النافذة واطلب اقتراحًا جديدًا.", true); }
       } else {
-        const msg = {
-          ID_TAKEN: "المعرّف ده اتاخد — اطلب اقتراحًا تانيًا",
-          INVALID_ID: "المعرّف المقترح غير صالح",
-          WEAK_PASSWORD: "كلمة المرور المقترحة ضعيفة",
-          CHALLENGE_REQUIRED: "أكمل التحقق الأمني ثم حاول مرة أخرى",
-          RATE_LIMIT: "محاولات كثيرة — انتظر قليلًا"
-        }[d.error] || d.error || "تعذر إنشاء الحساب";
-        showSuggestMsg(msg, true);
-        if (d.error === "ID_TAKEN") { suggested = null; suggestCard.hidden = true; }
-        acceptBtn.disabled = false;
+        showSuggestMsg(msg || "تعذر إنشاء الحساب — حاول مرة أخرى", true);
       }
     } catch {
       showSuggestMsg("خطأ في الاتصال — حاول مرة أخرى", true);
-      acceptBtn.disabled = false;
+    } finally {
+      setSuggestBusy(false);
     }
   };
 }

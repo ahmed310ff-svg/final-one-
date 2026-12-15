@@ -4,37 +4,20 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="theme-color" content="#0a0a0a">
+  <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'><rect width='64' height='64' fill='%230a0a0a'/><text x='32' y='45' font-family='Georgia,serif' font-size='40' fill='%23c9a86c' text-anchor='middle'>M</text></svg>">
+  <meta name="description" content="تصفح مجموعات MAISON NOIR — ملابس وإكسسوارات وقطع منزلية مختارة بعناية، مع توصيل لكل محافظات مصر والدفع عند الاستلام.">
 <title>المجموعات | MAISON NOIR</title>
-<link rel="stylesheet" href="/maison.css">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,400;0,500;0,600;0,700;1,400;1,500&family=Inter:wght@300;400;500;600&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="/maison.css">
 </head>
 <body>
+<div data-site-topbar></div>
 
-<div class="topbar">شحن مجاني للطلبات من 1000 ج.م فأكثر · توصيل لكل محافظات مصر</div>
 
-<header class="site-header">
-  <button class="mobile-nav-toggle" aria-label="القائمة" id="menuToggle">
-    <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M4 7h16M4 12h16M4 17h16"/></svg>
-  </button>
-  <a href="/" class="brand">MAISON <span>NOIR</span></a>
-  <nav class="nav">
-    <a href="/">الرئيسية</a>
-    <a href="/collections.html" class="active">المجموعات</a>
-    <a href="/story.html">قصتنا</a>
-    <a href="/contact.html">تواصل</a>
-  </nav>
-  <div class="header-tools">
-    <a href="/wishlist.html" class="tool-btn" title="المفضلة">
-      <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M12 21s-7-4.5-7-10a4.5 4.5 0 0 1 8.5-2 4.5 4.5 0 0 1 8.5 2c0 5.5-7 10-7 10z"/></svg>
-    </a>
-    <a href="/login.html" class="tool-btn" title="حسابي">
-      <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><circle cx="12" cy="8" r="4"/><path d="M4 20c0-4 4-6 8-6s8 2 8 6"/></svg>
-    </a>
-    <button class="tool-btn" data-open-cart title="السلة">
-      <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M6 6h15l-1.5 9h-12z"/><circle cx="9" cy="20" r="1"/><circle cx="18" cy="20" r="1"/><path d="M6 6L5 3H2"/></svg>
-      <span class="badge" data-cart-count style="display:none">0</span>
-    </button>
-  </div>
-</header>
+
+<div data-site-header="main-full"></div>
 
 <div class="collections-hero">
   <div class="container">
@@ -47,7 +30,7 @@
 <section class="section" style="padding-top:20px">
   <div class="container">
     <div class="filters">
-      <div class="filter-chip active" data-cat="">الكل</div>
+      <button type="button" class="filter-chip active" data-cat="" aria-pressed="true">الكل</button>
       <div id="catChips"></div>
       <div class="search-box">
         <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" style="margin-inline-end:8px;opacity:.5"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3-3"/></svg>
@@ -63,48 +46,9 @@
   </div>
 </section>
 
-<footer class="site-footer">
-  <div class="container">
-    <div class="footer-grid">
-      <div>
-        <div class="footer-brand">MAISON NOIR</div>
-        <p>اختيارات استثنائية لأسلوب حياة أكثر أناقة.</p>
-      </div>
-      <div class="footer-col">
-        <h4>تسوق</h4>
-        <a href="/collections.html">كل المجموعات</a>
-        <a href="/wishlist.html">المفضلة</a>
-      </div>
-      <div class="footer-col">
-        <h4>خدمة العملاء</h4>
-        <a href="/track.html">تتبع طلبك</a>
-        <a href="/contact.html">تواصل معنا</a>
-      </div>
-      <div class="footer-col">
-        <h4>الماركة</h4>
-        <a href="/story.html">قصتنا</a>
-      </div>
-    </div>
-    <div class="footer-policy-links"><a href="/policy.html#shipping">الشحن والتوصيل</a><a href="/policy.html#exchange">الاستبدال</a><a href="/policy.html#privacy">الخصوصية</a><a href="/policy.html#terms">الشروط والأحكام</a><a href="/profile.html">حسابي والعناوين</a></div>
-    <div class="footer-bottom">
-      <span>© 2026 MAISON NOIR</span>
-    </div>
-  </div>
-</footer>
+<div data-site-footer="full"></div>
 
-<div class="drawer-backdrop">
-  <aside class="cart-drawer">
-    <div class="cart-head">
-      <h3>السلة</h3>
-      <button data-close-cart style="font-size:24px;line-height:1;color:var(--muted)">×</button>
-    </div>
-    <div class="cart-body"></div>
-    <div class="cart-foot">
-      <div class="cart-total"><span>المجموع</span><strong data-cart-total>0 ج.م</strong></div>
-      <a href="/checkout.html" class="btn btn-primary btn-full">إتمام الطلب</a>
-    </div>
-  </aside>
-</div>
+<div data-site-cart></div>
 
 <script src="/maison.js"></script>
 <script src="/js/collections.js"></script>

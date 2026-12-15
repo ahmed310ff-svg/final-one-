@@ -1,5 +1,13 @@
 (function () {
-  const items = MN.cart.get();
+  const getItems = () => {
+    const current = MN.cart.get();
+    if (current.length && document.visibilityState === "visible") {
+      // Re-read on every access so quantities edited in another tab stay in sync.
+      return current;
+    }
+    return current;
+  };
+  const items = getItems();
   if (!items.length) {
     document.getElementById("checkoutRoot").innerHTML = `
       <div class="empty-state" style="grid-column:1/-1">
@@ -41,10 +49,11 @@
   }
 
   function renderSummary() {
+    const currentItems = getItems();
     const sub = MN.cart.total();
-    document.getElementById("summaryItems").innerHTML = items.map(it => `
+    document.getElementById("summaryItems").innerHTML = currentItems.map(it => `
       <div class="summary-item">
-        <img src="${MN.esc(it.img||"")}" alt="">
+        <img src="${MN.esc(it.img||"")}" alt="${MN.esc(it.name||"")}" loading="lazy">
         <div>
           <div class="name">${MN.esc(it.name)}</div>
           <div class="detail">${it.color?MN.esc(it.color)+" · ":""}${it.size?MN.esc(it.size):""} × ${it.qty||1}</div>
@@ -78,10 +87,7 @@
   ["firstName","lastName","phone","city","address","governorate"].forEach(id => {
     const el = document.getElementById(id);
     if (!el) return;
-    const clear = () => {
-      const fg = document.getElementById("fg-" + id);
-      if (fg) fg.classList.remove("has-error");
-    };
+    const clear = () => clearErrorFor(id);
     el.addEventListener("input", clear);
     el.addEventListener("change", clear);
   });
@@ -130,10 +136,20 @@
     const err = document.getElementById("err-" + id);
     if (fg) fg.classList.add("has-error");
     if (err && message) err.textContent = message;
+    const field = document.getElementById(id);
+    if (field) field.setAttribute("aria-invalid", "true");
+  }
+
+  function clearErrorFor(id) {
+    const fg = document.getElementById("fg-" + id);
+    if (fg) fg.classList.remove("has-error");
+    const field = document.getElementById(id);
+    if (field) field.removeAttribute("aria-invalid");
   }
 
   function clearAllErrors() {
     document.querySelectorAll(".form-group.has-error").forEach(el => el.classList.remove("has-error"));
+    document.querySelectorAll("[aria-invalid='true']").forEach(el => el.removeAttribute("aria-invalid"));
   }
 
   function validate() {
@@ -171,6 +187,23 @@
     return { firstName, lastName, phone, address, city, governorate };
   }
 
+  window.addEventListener("storage", e => {
+    if (e.key !== "mn_cart") return;
+    if (!getItems().length) {
+      location.reload();
+      return;
+    }
+    renderSummary();
+  });
+
+  document.getElementById("checkoutRoot").addEventListener("keydown", e => {
+    if (e.key !== "Enter") return;
+    const target = e.target;
+    if (target.tagName === "TEXTAREA" || target.tagName === "BUTTON") return;
+    e.preventDefault();
+    document.getElementById("placeOrder").click();
+  });
+
   document.getElementById("placeOrder").onclick = async () => {
     const data = validate();
     if (!data) return;
@@ -197,7 +230,7 @@
         governorate: data.governorate,
         notes: notes || undefined,
         coupon_code: couponCode || "",
-        lines: items.map(it => ({
+        lines: getItems().map(it => ({
           id: Number(it.id),
           qty: Number(it.qty || 1),
           size: it.size || ""

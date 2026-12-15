@@ -51,11 +51,37 @@
     document.getElementById('buyNow').onclick=()=>{if(add())location.href='/checkout.html';};
     const guide=document.getElementById('sizeGuide'); if(guide) guide.onclick=showSizeGuide;
   }
-  function showSizeGuide(){
-    const sizes=sizeNames(selected); const clothing=/ملابس|رجالي|نسائي|تي.?شيرت|قميص|بنطلون|جاكيت|هودي|فستان|عبايه|عباءة/i.test((group.c||'')+' '+(group.ar||''));
-    const chest={XS:'76–82',S:'82–90',M:'90–98',L:'98–106',XL:'106–114',XXL:'114–122',XXXL:'122–130'}; const rows = sizes.map(sz=>`<tr><td>${MN.esc(sz)}</td><td>${sizeLabel(sz)}</td><td>${chest[String(sz).toUpperCase()]||'غير محدد'}</td></tr>`).join('');
-    const overlay=document.createElement('div'); overlay.className='mn-modal-backdrop'; overlay.innerHTML=`<section class="mn-modal" role="dialog" aria-modal="true" aria-labelledby="sizeGuideTitle"><button class="mn-modal-close" aria-label="إغلاق">×</button><h2 id="sizeGuideTitle">دليل المقاسات</h2><p>اختَر المقاس المعتاد لك. تختلف القياسات حسب تصميم القطعة.</p><div class="table-scroll"><table><thead><tr><th>المقاس</th><th>التسمية</th><th>محيط الصدر التقريبي (سم)</th></tr></thead><tbody>${rows||'<tr><td colspan="3">لا توجد بيانات مقاسات لهذه القطعة.</td></tr>'}</tbody></table></div><small>الأرقام مرجع عام لمحيط الجسم وليست قياسات فعلية للقطعة، وقد تختلف حسب القَصّة والجنس والماركة. للحصول على قياس خاص بالمنتج، يُرجى التواصل معنا قبل الطلب.</small></section>`;
-    document.body.appendChild(overlay); const close=()=>overlay.remove(); overlay.querySelector('button').onclick=close; overlay.onclick=e=>{if(e.target===overlay)close();};
+  function showSizeGuide() {
+    const sizes = sizeNames(selected);
+    const chest = {XS:'76–82',S:'82–90',M:'90–98',L:'98–106',XL:'106–114',XXL:'114–122',XXXL:'122–130'};
+    const rows = sizes.map(sz => `<tr><td>${MN.esc(sz)}</td><td>${sizeLabel(sz)}</td><td>${chest[String(sz).toUpperCase()] || 'غير محدد'}</td></tr>`).join('');
+    const returnFocus = document.activeElement;
+    const overlay = document.createElement('div');
+    overlay.className = 'mn-modal-backdrop';
+    overlay.innerHTML = `<section class="mn-modal" role="dialog" aria-modal="true" aria-labelledby="sizeGuideTitle"><button type="button" class="mn-modal-close" aria-label="إغلاق دليل المقاسات">×</button><h2 id="sizeGuideTitle">دليل المقاسات</h2><p>اختَر المقاس المعتاد لك. تختلف القياسات حسب تصميم القطعة.</p><div class="table-scroll"><table><thead><tr><th>المقاس</th><th>التسمية</th><th>محيط الصدر التقريبي (سم)</th></tr></thead><tbody>${rows || '<tr><td colspan="3">لا توجد بيانات مقاسات لهذه القطعة.</td></tr>'}</tbody></table></div><small>الأرقام مرجع عام لمحيط الجسم وليست قياسات فعلية للقطعة، وقد تختلف حسب القَصّة والجنس والماركة. للحصول على قياس خاص بالمنتج، يُرجى التواصل معنا قبل الطلب.</small></section>`;
+    document.body.appendChild(overlay);
+    const closeBtn = overlay.querySelector('.mn-modal-close');
+
+    function onKeydown(e) {
+      if (e.key === 'Escape') { closeGuide(); return; }
+      if (e.key === 'Tab') {
+        const focusables = [...overlay.querySelectorAll('button:not([disabled]), a[href], input:not([disabled]), [tabindex]:not([tabindex="-1"])')]
+          .filter(el => el.offsetParent !== null || el === document.activeElement);
+        if (!focusables.length) return;
+        const first = focusables[0], last = focusables[focusables.length - 1];
+        if (e.shiftKey && document.activeElement === first) { e.preventDefault(); last.focus(); }
+        else if (!e.shiftKey && document.activeElement === last) { e.preventDefault(); first.focus(); }
+      }
+    }
+    function closeGuide() {
+      overlay.remove();
+      document.removeEventListener('keydown', onKeydown, true);
+      if (returnFocus && typeof returnFocus.focus === 'function') returnFocus.focus();
+    }
+    closeBtn.onclick = closeGuide;
+    overlay.onclick = e => { if (e.target === overlay) closeGuide(); };
+    document.addEventListener('keydown', onKeydown, true);
+    closeBtn.focus();
   }
   function sizeLabel(s, second=false){const m={XS:'صغير جداً',S:'صغير',M:'متوسط',L:'كبير',XL:'كبير جداً',XXL:'كبير جداً 2'};return m[String(s).toUpperCase()]||(second?'حسب تصميم القطعة':'مقاس '+s);}
   function renderReviews(){

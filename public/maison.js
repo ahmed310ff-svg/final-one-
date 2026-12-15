@@ -1,3 +1,70 @@
+/* MAISON NOIR — Shared storefront shell (injected once, used by every page) */
+(function injectShell() {
+  var TOPBAR = '<div class="topbar">شحن مجاني للطلبات من 1000 ج.م فأكثر · توصيل لكل محافظات مصر</div>';
+  var HEART = '<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M12 21s-7-4.5-7-10a4.5 4.5 0 0 1 8.5-2 4.5 4.5 0 0 1 8.5 2c0 5.5-7 10-7 10z"/></svg>';
+  var USER = '<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><circle cx="12" cy="8" r="4"/><path d="M4 20c0-4 4-6 8-6s8 2 8 6"/></svg>';
+  var BAG = '<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M6 6h15l-1.5 9h-12z"/><circle cx="9" cy="20" r="1"/><circle cx="18" cy="20" r="1"/><path d="M6 6L5 3H2"/></svg>';
+  var MENU = '<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M4 7h16M4 12h16M4 17h16"/></svg>';
+
+  function tools(kind) {
+    var toolsHtml = '';
+    if (kind !== 'none') toolsHtml += '<a href="/wishlist.html" class="tool-btn" title="المفضلة" aria-label="المفضلة">' + HEART + '</a>';
+    toolsHtml += '<a href="/login.html" class="tool-btn" title="حسابي" aria-label="حسابي">' + USER + '</a>';
+    if (kind === 'full' || kind === 'cart') {
+      toolsHtml += '<button type="button" class="tool-btn" data-open-cart title="السلة" aria-label="السلة" aria-haspopup="dialog">' + BAG + '<span class="badge" data-cart-count style="display:none">0</span></button>';
+    }
+    return '<div class="header-tools">' + toolsHtml + '</div>';
+  }
+  function headerHtml(variant, activeHref) {
+    var parts = (variant || '').split('-');
+    var navKind = parts[0], toolsKind = parts[1] || 'full';
+    var navLinks = navKind === 'account'
+      ? '<a href="/">الرئيسية</a><a href="/collections.html">المجموعات</a><a href="/orders.html">طلباتي</a>'
+      : '<a href="/">الرئيسية</a><a href="/collections.html">المجموعات</a><a href="/story.html">قصتنا</a><a href="/contact.html">تواصل</a>';
+    navLinks = navLinks.replace(
+      'href="' + activeHref + '"',
+      'href="' + activeHref + '" class="active" aria-current="page"'
+    );
+    return '<header class="site-header">'
+      + '<button type="button" class="mobile-nav-toggle" aria-label="القائمة" aria-expanded="false">' + MENU + '</button>'
+      + '<a href="/" class="brand">MAISON <span>NOIR</span></a>'
+      + '<nav class="nav" aria-label="التنقل الرئيسي">' + navLinks + '</nav>'
+      + tools(toolsKind)
+      + '</header>';
+  }
+  var FOOTER_FULL = '<footer class="site-footer"><div class="container">'
+    + '<div class="footer-grid">'
+    + '<div><div class="footer-brand">MAISON NOIR</div><p>اختيارات استثنائية لأسلوب حياة أكثر أناقة. تفاصيل مدروسة، جودة نعتز بها، وتجربة تسوّق هادئة.</p></div>'
+    + '<div class="footer-col"><h4>تسوق</h4><a href="/collections.html">كل المجموعات</a><a href="/collections.html">جديد</a><a href="/wishlist.html">المفضلة</a></div>'
+    + '<div class="footer-col"><h4>خدمة العملاء</h4><a href="/track.html">تتبع طلبك</a><a href="/orders.html">طلباتي</a><a href="/contact.html">تواصل معنا</a><a href="/login.html">حسابي</a></div>'
+    + '<div class="footer-col"><h4>الماركة</h4><a href="/story.html">قصتنا</a><a href="/contact.html">الشحن والتوصيل</a></div>'
+    + '</div>'
+    + '<div class="footer-policy-links"><a href="/policy.html#shipping">الشحن والتوصيل</a><a href="/policy.html#exchange">الاستبدال</a><a href="/policy.html#privacy">الخصوصية</a><a href="/policy.html#terms">الشروط والأحكام</a><a href="/profile.html">حسابي والعناوين</a></div>'
+    + '<div class="footer-bottom"><span>© 2026 MAISON NOIR. جميع الحقوق محفوظة.</span><span>صُنع بعناية في مصر</span></div>'
+    + '</div></footer>';
+  var FOOTER_MIN = '<footer class="site-footer"><div class="container">'
+    + '<div class="footer-policy-links"><a href="/policy.html#shipping">الشحن والتوصيل</a><a href="/policy.html#exchange">الاستبدال</a><a href="/policy.html#privacy">الخصوصية</a><a href="/policy.html#terms">الشروط والأحكام</a><a href="/profile.html">حسابي والعناوين</a></div>'
+    + '<div class="footer-bottom" style="border:none;padding:0"><span>© 2026 MAISON NOIR</span></div>'
+    + '</div></footer>';
+  var CART_DRAWER = '<div class="drawer-backdrop"><aside class="cart-drawer" role="dialog" aria-modal="true" aria-label="سلة التسوق">'
+    + '<div class="cart-head"><h3>السلة</h3><button type="button" data-close-cart aria-label="إغلاق السلة" style="font-size:24px;line-height:1;color:var(--muted)">×</button></div>'
+    + '<div class="cart-body"></div>'
+    + '<div class="cart-foot"><div class="cart-total"><span>المجموع</span><strong data-cart-total>0 ج.م</strong></div>'
+    + '<a href="/checkout.html" class="btn btn-primary btn-full">إتمام الطلب</a>'
+    + '<button type="button" data-close-cart class="btn btn-outline btn-full mt-2" style="margin-top:10px">متابعة التسوق</button></div>'
+    + '</aside></div>';
+
+  document.querySelectorAll('[data-site-topbar]').forEach(function (el) { el.outerHTML = TOPBAR; });
+  document.querySelectorAll('[data-site-header]').forEach(function (el) {
+    var page = location.pathname.split('/').pop() || 'index.html';
+    el.outerHTML = headerHtml(el.getAttribute('data-site-header'), '/' + page);
+  });
+  document.querySelectorAll('[data-site-footer]').forEach(function (el) {
+    el.outerHTML = el.getAttribute('data-site-footer') === 'full' ? FOOTER_FULL : FOOTER_MIN;
+  });
+  document.querySelectorAll('[data-site-cart]').forEach(function (el) { el.outerHTML = CART_DRAWER; });
+})();
+
 /* MAISON NOIR — Shared utilities */
 window.MN = {
   shipping() { return this._shipping ||= fetch("/api/shipping", {cache:"no-store"}).then(r=>r.json()); },
@@ -86,6 +153,8 @@ window.MN = {
     if (!el) {
       el = document.createElement("div");
       el.className = "toast";
+      el.setAttribute("role", "status");
+      el.setAttribute("aria-live", "polite");
       document.body.appendChild(el);
     }
     el.textContent = msg;
@@ -124,17 +193,40 @@ function updateCartBadge() {
   });
 }
 
+let _cartReturnFocus = null;
+
 function openCart() {
   const bd = document.querySelector(".drawer-backdrop");
-  if (bd) {
-    bd.classList.add("open");
-    renderCartDrawer();
-  }
+  if (!bd) return;
+  _cartReturnFocus = document.activeElement;
+  bd.classList.add("open");
+  renderCartDrawer();
+  const closeBtn = bd.querySelector("[data-close-cart]");
+  if (closeBtn) closeBtn.focus();
 }
+
 function closeCart() {
   const bd = document.querySelector(".drawer-backdrop");
-  if (bd) bd.classList.remove("open");
+  if (!bd || !bd.classList.contains("open")) return;
+  bd.classList.remove("open");
+  if (_cartReturnFocus && typeof _cartReturnFocus.focus === "function") _cartReturnFocus.focus();
+  _cartReturnFocus = null;
 }
+
+function cartKeydown(e) {
+  const bd = document.querySelector(".drawer-backdrop");
+  if (!bd || !bd.classList.contains("open")) return;
+  if (e.key === "Escape") { closeCart(); return; }
+  if (e.key === "Tab") {
+    const focusables = [...bd.querySelectorAll('button:not([disabled]), a[href], input:not([disabled])')]
+      .filter(el => el.offsetParent !== null || el === document.activeElement);
+    if (!focusables.length) return;
+    const first = focusables[0], last = focusables[focusables.length - 1];
+    if (e.shiftKey && document.activeElement === first) { e.preventDefault(); last.focus(); }
+    else if (!e.shiftKey && document.activeElement === last) { e.preventDefault(); first.focus(); }
+  }
+}
+document.addEventListener("keydown", cartKeydown);
 
 function renderCartDrawer() {
   const body = document.querySelector(".cart-body");
@@ -146,7 +238,7 @@ function renderCartDrawer() {
   } else {
     body.innerHTML = items.map(it => `
       <div class="cart-item">
-        <img src="${MN.esc(it.img || "")}" alt="">
+        <img src="${MN.esc(it.img || "")}" alt="${MN.esc(it.name || "")}" loading="lazy">
         <div class="info">
           <h4>${MN.esc(it.name)}</h4>
           <p>${it.color ? MN.esc(it.color) + " · " : ""}${it.size ? MN.esc(it.size) : ""}</p>
@@ -309,6 +401,12 @@ document.addEventListener("DOMContentLoaded", () => {
   }).catch(() => {});
 });
 
+
+/* Shared retry buttons (data-retry) — delegated so inline onclick is never needed (CSP). */
+document.addEventListener("click", e => {
+  if (!e.target.closest("[data-retry]")) return;
+  location.reload();
+});
 
 /* Persist a signed-in customer's unfinished cart for admin recovery reporting. */
 (() => {

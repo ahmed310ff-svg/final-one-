@@ -35,6 +35,6 @@
       } catch { MN.toast("تعذر الاتصال بالخادم.", true); button.disabled = false; }
     }));
   } catch {
-    list.innerHTML = `<div class="empty-state"><p>تعذر التحميل</p></div>`;
+    list.innerHTML = `<div class="empty-state"><p>تعذر التحميل</p><button type="button" class="btn btn-outline btn-sm" data-retry>حاول مرة أخرى</button></div>`;
   }
 })();

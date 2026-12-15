@@ -15,6 +15,6 @@
     }
     grid.innerHTML = list.map(p => MN.productCard(p)).join("");
   } catch {
-    grid.innerHTML = `<div class="empty-state" style="grid-column:1/-1"><p>تعذر التحميل</p></div>`;
+    grid.innerHTML = `<div class="empty-state" style="grid-column:1/-1"><p>تعذر التحميل</p><button type="button" class="btn btn-outline btn-sm" data-retry>حاول مرة أخرى</button></div>`;
   }
 })();
