@@ -4,11 +4,17 @@ const pre = trackParams.get('order');
 if (pre) document.getElementById('orderId').value = pre;
 
 const TRACK_LABELS = {
-  pending: 'تم استلام الطلب', confirmed: 'تم تأكيد الطلب', processing: 'قيد التجهيز',
+  pending: 'تم الطلب', confirmed: 'تم الطلب', processing: 'تم الطلب',
   shipped: 'تم الشحن', out_for_delivery: 'خرج للتوصيل', delivered: 'تم التسليم',
   returned: 'مرتجع', cancelled: 'تم إلغاء الطلب'
 };
-const TRACK_STEPS = ['pending', 'confirmed', 'processing', 'shipped', 'out_for_delivery', 'delivered'];
+const TRACK_STEPS = [
+  { key: 'ordered', label: 'تم الطلب', statuses: ['pending', 'confirmed', 'processing'] },
+  { key: 'shipped', label: 'تم الشحن', statuses: ['shipped'] },
+  { key: 'out_for_delivery', label: 'خرج للتوصيل', statuses: ['out_for_delivery'] },
+  { key: 'delivered', label: 'تم التسليم', statuses: ['delivered'] }
+];
+const TRACK_STAGE = { pending: 0, confirmed: 0, processing: 0, shipped: 1, out_for_delivery: 2, delivered: 3 };
 const fmtDate = v => {
   if (!v) return '';
   const n = Number(v);
@@ -50,15 +56,18 @@ async function track() {
 }
 function renderTracked(o, result) {
   const history = o.history || [];
-  const seen = new Map();
-  history.forEach(h => seen.set(h.new_status, h));
-  if (!seen.has('pending')) seen.set('pending', { new_status: 'pending', created_at: o.created_at });
-  const timeline = (o.status === 'cancelled' || o.status === 'returned')
-    ? '<div class="timeline-item done"><span class="timeline-dot"></span><div><div class="timeline-title">' + MN.esc(TRACK_LABELS[o.status]) + '</div><div class="timeline-date">' + MN.esc(fmtDate(history.length ? history[history.length - 1].created_at : o.created_at)) + '</div></div></div>'
-    : TRACK_STEPS.map(st => {
-        const h = seen.get(st);
-        return '<div class="timeline-item ' + (h ? 'done' : '') + '"><span class="timeline-dot"></span><div><div class="timeline-title">' + MN.esc(TRACK_LABELS[st]) + '</div>'
-          + (h ? '<div class="timeline-date">' + MN.esc(fmtDate(h.created_at)) + (h.note ? ' — ' + MN.esc(h.note) : '') + '</div>' : '')
+  const terminal = o.status === 'cancelled' || o.status === 'returned';
+  const currentStage = TRACK_STAGE[o.status];
+  const latestFor = statuses => history.find(h => statuses.includes(h.new_status));
+  const timeline = terminal
+    ? '<div class="timeline-item done exception"><span class="timeline-dot"></span><div><div class="timeline-title">' + MN.esc(TRACK_LABELS[o.status]) + '</div><div class="timeline-date">' + MN.esc(fmtDate(history.length ? history[0].created_at : o.created_at)) + '</div></div></div>'
+    : TRACK_STEPS.map((step, index) => {
+        const h = latestFor(step.statuses);
+        const done = Number.isInteger(currentStage) && index <= currentStage;
+        const dateValue = h ? h.created_at : (index === 0 ? o.created_at : null);
+        const current = Number.isInteger(currentStage) && index === currentStage;
+        return '<div class="timeline-item ' + (done ? 'done' : '') + (current ? ' current' : '') + '"><span class="timeline-dot"></span><div><div class="timeline-title">' + MN.esc(step.label) + (current ? ' <span class="timeline-current">— الحالة الحالية</span>' : '') + '</div>'
+          + (dateValue ? '<div class="timeline-date">' + MN.esc(fmtDate(dateValue)) + (h && h.note ? ' — ' + MN.esc(h.note) : '') + '</div>' : '')
           + '</div></div>';
       }).join('');
   const items = (o.items || []).map(it => {
@@ -83,7 +92,7 @@ function renderTracked(o, result) {
     + '<div class="track-field"><small>تاريخ الطلب</small>' + MN.esc(fmtDate(o.created_at) || '—') + '</div>'
     + '<div class="track-field"><small>العنوان</small>' + MN.esc(o.address || '—') + '</div>'
     + '</div>'
-    + '<div class="timeline"><h3 style="margin:0 0 18px">مراحل طلبك</h3>' + timeline + '</div>'
+    + '<div class="timeline amazon-tracking"><h3 style="margin:0 0 22px">مراحل طلبك</h3><div class="amazon-tracking-steps">' + timeline + '</div></div>'
     + shipHtml
     + (items ? '<div class="track-items"><h3 style="margin:0 0 10px">تفاصيل المنتجات</h3>' + items + '</div>' : '')
     + '</div>';

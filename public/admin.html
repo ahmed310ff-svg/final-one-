@@ -61,14 +61,12 @@
           <div class="panel"><h2>قيمة الطلبات خلال آخر 14 يوم (غير الملغاة)</h2><div id="dailyChart"></div></div>
           <div class="panel"><h2>مخزون منخفض (≤ 5)</h2><div class="table-wrap"><table id="lowStockTable"><thead><tr><th>المنتج</th><th>المخزون</th></tr></thead><tbody></tbody></table></div></div>
         </section>
-        <section class="view" id="view-orders"><div class="view-head"><div><span class="eyebrow">إدارة المبيعات</span><h1>الطلبات</h1><p>راجع الطلبات وحدّث حالتها وتابع تفاصيل كل عميل. الانتقالات تتم بالترتيب فقط كما يفرضها الخادم.</p></div><span class="page-chip">إدارة الطلبات</span></div>
+        <section class="view" id="view-orders"><div class="view-head"><div><span class="eyebrow">إدارة المبيعات</span><h1>الطلبات</h1><p>تابع الطلبات وحدّثها عبر أربع محطات واضحة مثل تجربة أمازون. الإلغاء والمرتجع حالتان منفصلتان.</p></div><span class="page-chip">إدارة الطلبات</span></div>
           <div class="panel">
             <div class="toolbar">
               <select id="orderStatusFilter" aria-label="فلترة حسب الحالة">
                 <option value="">كل الحالات</option>
-                <option value="pending">تم استلام الطلب</option>
-                <option value="confirmed">تم تأكيد الطلب</option>
-                <option value="processing">قيد التجهيز</option>
+                <option value="ordered">تم الطلب</option>
                 <option value="shipped">تم الشحن</option>
                 <option value="out_for_delivery">خرج للتوصيل</option>
                 <option value="delivered">تم التسليم</option>
@@ -77,7 +75,7 @@
               </select>
               <input id="orderSearch" type="search" placeholder="ابحث برقم الطلب أو الاسم أو الهاتف" aria-label="بحث في الطلبات">
               <button class="btn btn-outline btn-sm" id="refreshOrders" type="button">تحديث</button>
-              <button class="btn btn-outline btn-sm" id="exportOrders" type="button">تصدير CSV</button>
+              <button class="btn btn-outline btn-sm" id="exportOrders" type="button">تصدير كل الطلبات CSV</button>
             </div>
             <div class="pager"><span id="ordersMeta" class="mut"></span><div><button class="btn btn-outline btn-sm" id="ordersPrev" type="button">السابق</button><button class="btn btn-outline btn-sm" id="ordersNext" type="button">التالي</button></div></div>
             <div class="table-wrap"><table><thead><tr><th>#</th><th>العميل</th><th>الموبايل</th><th>الإجمالي</th><th>الحالة</th><th>التاريخ</th><th></th></tr></thead><tbody id="ordersBody"></tbody></table></div>
@@ -236,7 +234,7 @@
         </section>
         <section class="view" id="view-reports"><div class="view-head"><div><span class="eyebrow">قرارات مبنية على بيانات</span><h1>التقارير والتصدير</h1><p>الأرقام المالية المعروضة مبنية على الطلبات المسجلة. لا نحسب الربح لعدم وجود تكلفة شراء مسجلة للمنتجات.</p></div><button class="btn btn-outline btn-sm" id="refreshReports" type="button">تحديث البيانات</button></div>
           <div class="cards" id="reportCards"></div>
-          <div class="panel"><h2>تصدير البيانات</h2><p class="mut">نزّل نسخة CSV قابلة للفتح في Excel.</p>
+          <div class="panel"><h2>تصدير البيانات</h2><p class="mut">ملف CSV منسّق بالعربية ويشمل بيانات كل طلب والأصناف وسجل الحالات. يعمل على الكمبيوتر والموبايل، ويمكن حفظه على iPhone من قائمة المشاركة.</p>
             <div class="toolbar">
               <button class="btn btn-gold btn-sm" id="reportOrders" type="button">تقرير الطلبات</button>
               <button class="btn btn-outline btn-sm" id="reportProducts" type="button">تقرير المنتجات والمخزون</button>

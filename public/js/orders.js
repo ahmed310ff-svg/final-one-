@@ -2,7 +2,7 @@
 (async () => {
   const list = document.getElementById('list');
   const STATUS_AR = {
-    pending: 'تم استلام الطلب', confirmed: 'تم تأكيد الطلب', processing: 'قيد التجهيز',
+    pending: 'تم الطلب', confirmed: 'تم الطلب', processing: 'تم الطلب',
     shipped: 'تم الشحن', out_for_delivery: 'خرج للتوصيل', delivered: 'تم التسليم',
     returned: 'مرتجع', cancelled: 'ملغي'
   };

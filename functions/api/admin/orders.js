@@ -8,7 +8,8 @@ export async function onRequestGet({ request, env }) {
     const page = Math.max(1, parseInt(url.searchParams.get("page"), 10) || 1);
     const limit = 20, offset = (page - 1) * limit;
     const where = [], binds = [];
-    if (status && STATUSES.includes(status)) { where.push("status = ?"); binds.push(status); }
+    if (status === "ordered") { where.push("status IN (?,?,?)"); binds.push("pending","confirmed","processing"); }
+    else if (status && STATUSES.includes(status)) { where.push("status = ?"); binds.push(status); }
     if (q) { const like=`%${q.replace(/[\\%_]/g, c => "\\" + c)}%`; where.push("(CAST(id AS TEXT) LIKE ? ESCAPE '\\' OR customer_name LIKE ? ESCAPE '\\' OR phone LIKE ? ESCAPE '\\')"); binds.push(like,like,like); }
     const clause = where.length ? " WHERE " + where.join(" AND ") : "";
     const total = await env.DB.prepare("SELECT COUNT(*) AS n FROM orders"+clause).bind(...binds).first();

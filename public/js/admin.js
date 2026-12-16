@@ -7,8 +7,9 @@ const money = n => (Number(n) || 0).toLocaleString('ar-EG') + ' ج.م';
 const dt = ms => { const d = new Date(Number(ms)); return Number.isNaN(d.getTime()) ? '—' : d.toLocaleString('ar-EG', { dateStyle: 'medium', timeStyle: 'short' }); };
 const esc = v => String(v == null ? '' : v).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 
-const STATUS_LABEL = { pending: 'تم استلام الطلب', confirmed: 'تم تأكيد الطلب', processing: 'قيد التجهيز', shipped: 'تم الشحن', out_for_delivery: 'خرج للتوصيل', delivered: 'تم التسليم', returned: 'مرتجع', cancelled: 'ملغي' };
-const STATUS_NEXT = { pending: ['confirmed', 'cancelled'], confirmed: ['processing', 'cancelled'], processing: ['shipped', 'cancelled'], shipped: ['out_for_delivery'], out_for_delivery: ['delivered'], delivered: ['returned'], returned: [], cancelled: [] };
+const STATUS_LABEL = { pending: 'تم الطلب', confirmed: 'تم الطلب', processing: 'تم الطلب', shipped: 'تم الشحن', out_for_delivery: 'خرج للتوصيل', delivered: 'تم التسليم', returned: 'مرتجع', cancelled: 'ملغي' };
+const ORDER_STATION = { pending: 'ordered', confirmed: 'ordered', processing: 'ordered', shipped: 'shipped', out_for_delivery: 'out_for_delivery', delivered: 'delivered', returned: 'returned', cancelled: 'cancelled' };
+const ORDER_STATIONS = [['ordered','تم الطلب'],['shipped','تم الشحن'],['out_for_delivery','خرج للتوصيل'],['delivered','تم التسليم'],['returned','مرتجع'],['cancelled','ملغي']];
 
 let ME = null;
 
@@ -131,8 +132,9 @@ async function loadOrders() {
   $('ordersNext').disabled = data.page >= data.pages;
   if (!ordersCache.length) { body.innerHTML = '<tr><td colspan="7" class="empty">لا توجد طلبات مطابقة للبحث.</td></tr>'; return; }
   body.innerHTML = ordersCache.map(o => {
-    const opts = [o.status, ...(STATUS_NEXT[o.status] || [])].map(st =>
-      '<option value="' + esc(st) + '" ' + (st === o.status ? 'selected' : '') + '>' + esc(STATUS_LABEL[st] || st) + '</option>').join('');
+    const currentStation = ORDER_STATION[o.status] || o.status;
+    const opts = ORDER_STATIONS.map(([st, label]) =>
+      '<option value="' + esc(st) + '" ' + (st === currentStation ? 'selected' : '') + '>' + esc(label) + '</option>').join('');
     return '<tr data-id="' + esc(o.id) + '"><td>#' + esc(o.id) + '</td>'
       + '<td>' + esc(o.customer_name) + '<div class="mut">' + esc(o.user_id || 'طلب كضيف') + '</div></td>'
       + '<td dir="ltr">' + esc(o.phone) + '</td><td>' + money(o.total) + '</td>'
@@ -146,7 +148,7 @@ async function loadOrders() {
     const r = await api('/api/admin/orders/' + encodeURIComponent(id), { method: 'POST', body: JSON.stringify({ status: chosen }) });
     sel.disabled = false;
     if (!r.ok || !r.data || !r.data.ok) {
-      alert(r.data && r.data.error === 'INVALID_TRANSITION' ? 'لا يمكن تخطي مراحل الشحن. حدّث الحالة بالترتيب.' : 'تعذر تحديث حالة الطلب.');
+      alert(r.data && r.data.error === 'INSUFFICIENT_STOCK' ? 'لا يمكن إعادة تفعيل الطلب لأن كمية أحد المنتجات غير متوفرة في المخزون.' : (r.data && r.data.error === 'ORDER_TERMINAL' ? 'لا يمكن تغيير حالة الطلب بعد إغلاقه كمرتجع أو ملغي.' : (r.data && r.data.error === 'INVALID_TRANSITION' ? 'لا يمكن الرجوع لمرحلة سابقة في تتبع الطلب.' : 'تعذر تحديث حالة الطلب.')));
       await loadOrders();
     } else { toast('تم تحديث حالة الطلب'); await loadOrders(); }
   });
@@ -679,15 +681,45 @@ function bindUserActions() {
   });
 }
 /* ---------- CSV export helpers ---------- */
-function exportCSV(filename, rows) {
+async function exportCSV(filename, rows) {
   if (!rows || !rows.length) { toast('لا توجد بيانات للتصدير', true); return; }
-  const safe = v => { let s = String(v ?? ''); if (/^[\s\u0000-\u001f]*[=+\-@]/.test(s)) s = "'" + s; return '"' + s.replace(/"/g, '""') + '"'; };
+  const safe = v => {
+    let value = String(v ?? '');
+    // Prevent spreadsheet formula injection without changing ordinary negative numbers.
+    if (/^[\\s\\u0000-\\u001f]*[=+@]/.test(value) || /^\\s*-/.test(value) && !/^\\s*-?\\d+(?:[.,]\\d+)?\\s*$/.test(value)) value = "'" + value;
+    return '"' + value.replace(/"/g, '""') + '"';
+  };
   const cols = Object.keys(rows[0]);
-  const csv = [cols.map(safe).join(','), ...rows.map(r => cols.map(k => safe(r[k])).join(','))].join('\r\n');
-  const blob = new Blob(['\ufeff' + csv], { type: 'text/csv;charset=utf-8' });
-  const url = URL.createObjectURL(blob), a = document.createElement('a');
-  a.href = url; a.download = filename; a.click();
-  setTimeout(() => URL.revokeObjectURL(url), 800);
+  const csv = [cols.map(safe).join(','), ...rows.map(r => cols.map(k => safe(r[k])).join(','))].join('\\r\\n');
+  // UTF-8 BOM + CRLF: Arabic opens correctly in Excel and common spreadsheet apps.
+  const blob = new Blob(['\\ufeff' + csv], { type: 'text/csv;charset=utf-8;' });
+
+  // iOS and many Android browsers offer a native Save/Share sheet for generated files.
+  try {
+    if (typeof File !== 'undefined' && navigator.share && navigator.canShare) {
+      const file = new File([blob], filename, { type: 'text/csv;charset=utf-8;' });
+      if (navigator.canShare({ files: [file] })) {
+        await navigator.share({ files: [file], title: filename });
+        return;
+      }
+    }
+  } catch (error) {
+    if (error && error.name === 'AbortError') return;
+    // Fall through to a regular browser download.
+  }
+
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement('a');
+  a.href = url;
+  a.download = filename;
+  a.rel = 'noopener';
+  a.style.display = 'none';
+  document.body.appendChild(a);
+  a.click();
+  a.remove();
+
+  // Keep the object URL alive long enough for mobile browsers to finish the download.
+  window.setTimeout(() => URL.revokeObjectURL(url), 60000);
 }
 async function fetchAllPages(path) {
   let page = 1, pages = 1; const all = [];
@@ -700,6 +732,130 @@ async function fetchAllPages(path) {
     pages = Number(r.data.pages || 1); page++;
   } while (page <= pages && page <= 100);
   return all;
+}
+
+/* Export the complete order record, including every line item and status-history entry. */
+async function exportAllOrdersCSV(useCurrentFilters) {
+  const qs = new URLSearchParams();
+  if (useCurrentFilters) {
+    const status = $('orderStatusFilter')?.value || '';
+    const query = ($('orderSearch')?.value || '').trim();
+    if (status) qs.set('status', status);
+    if (query) qs.set('q', query);
+  }
+  const response = await api('/api/admin/orders-export' + (qs.toString() ? '?' + qs.toString() : ''));
+  if (!response.ok || !response.data || !response.data.ok) {
+    throw new Error('تعذر تجهيز ملف الطلبات للتصدير');
+  }
+
+  const data = response.data;
+  const itemsByOrder = new Map();
+  const historyByOrder = new Map();
+  (data.items || []).forEach(item => {
+    const key = String(item.order_id);
+    if (!itemsByOrder.has(key)) itemsByOrder.set(key, []);
+    itemsByOrder.get(key).push(item);
+  });
+  (data.history || []).forEach(entry => {
+    const key = String(entry.order_id);
+    if (!historyByOrder.has(key)) historyByOrder.set(key, []);
+    historyByOrder.get(key).push(entry);
+  });
+
+  const columns = {
+    'رقم الطلب': 'order_id',
+    'معرّف حساب العميل': 'user_id',
+    'اسم العميل': 'customer_name',
+    'رقم الهاتف': 'phone',
+    'العنوان بالتفصيل': 'address',
+    'المحافظة': 'governorate',
+    'المجموع قبل الخصم والشحن': 'subtotal',
+    'قيمة الخصم': 'discount_amount',
+    'كود الخصم': 'coupon_code',
+    'معرّف الكوبون': 'coupon_id',
+    'قيمة الشحن': 'shipping',
+    'الإجمالي النهائي': 'total',
+    'حالة الطلب': 'status',
+    'ملاحظات العميل': 'customer_notes',
+    'شركة الشحن': 'shipping_company',
+    'رقم التتبع / البوليصة': 'tracking_number',
+    'كود تتبع الطلب': 'tracking_code',
+    'موعد التسليم المتوقع': 'estimated_delivery',
+    'ملاحظات الإدارة الداخلية': 'admin_note',
+    'تمت إعادة المخزون': 'stock_restored_at',
+    'تاريخ إنشاء الطلب': 'created_at',
+    'رقم الصنف داخل الطلب': 'item_id',
+    'معرّف المنتج': 'product_id',
+    'اسم المنتج': 'item_name',
+    'لون المنتج': 'item_color',
+    'مقاس المنتج': 'item_size',
+    'سعر الوحدة': 'item_price',
+    'الكمية': 'item_qty',
+    'إجمالي الصنف': 'item_total',
+    'سجل تغييرات الحالة': 'status_history'
+  };
+
+  const rows = [];
+  (data.orders || []).forEach(order => {
+    const orderItems = itemsByOrder.get(String(order.id)) || [];
+    const history = historyByOrder.get(String(order.id)) || [];
+    const historyText = history.map(h => {
+      const oldLabel = STATUS_LABEL[h.old_status] || h.old_status || '—';
+      const newLabel = STATUS_LABEL[h.new_status] || h.new_status || '—';
+      return [dt(h.created_at), oldLabel + ' ← ' + newLabel, h.note || ''].filter(Boolean).join(' | ');
+    }).join(' ؛ ');
+
+    // Keep orders with no items in the export too.
+    const lines = orderItems.length ? orderItems : [null];
+    lines.forEach(item => {
+      const row = {
+        order_id: order.id,
+        user_id: order.user_id,
+        customer_name: order.customer_name,
+        phone: order.phone,
+        address: order.address,
+        governorate: order.governorate,
+        subtotal: order.subtotal,
+        discount_amount: order.discount_amount,
+        coupon_code: order.coupon_code,
+        coupon_id: order.coupon_id,
+        shipping: order.shipping,
+        total: order.total,
+        status: STATUS_LABEL[order.status] || order.status,
+        customer_notes: order.notes,
+        shipping_company: order.shipping_company,
+        tracking_number: order.tracking_number,
+        tracking_code: order.tracking_code,
+        estimated_delivery: order.estimated_delivery,
+        admin_note: order.admin_note,
+        stock_restored_at: order.stock_restored_at,
+        created_at: dt(order.created_at),
+        item_id: item?.id,
+        product_id: item?.product_id,
+        item_name: item?.name,
+        item_color: item?.color,
+        item_size: item?.size,
+        item_price: item?.price,
+        item_qty: item?.qty,
+        item_total: item ? (Number(item.price) || 0) * (Number(item.qty) || 0) : '',
+        status_history: historyText
+      };
+      rows.push(row);
+    });
+  });
+
+  if (!rows.length) {
+    toast('لا توجد طلبات مطابقة للتصدير', true);
+    return;
+  }
+  // Fixed Arabic column order, independent of object insertion order.
+  const orderedRows = rows.map(row => {
+    const ordered = {};
+    Object.values(columns).forEach(key => { ordered[key] = row[key]; });
+    return ordered;
+  });
+  await exportCSV('maison-noir-all-orders.csv', orderedRows);
+  toast('تم تجهيز ملف الطلبات بكل التفاصيل (' + (data.orders || []).length + ' طلب)');
 }
 
 /* ---------- Inventory: GET|POST /api/admin/inventory ---------- */
@@ -935,12 +1091,15 @@ $('addPattern').onclick = async () => {
   if (ok) { $('banPattern').value = ''; $('banNote').value = ''; loadModeration(); }
 };
 $('exportOrders').onclick = async () => {
+  const button = $('exportOrders');
+  if (button) { button.disabled = true; button.dataset.oldText = button.textContent; button.textContent = 'جارٍ تجهيز الملف…'; }
   try {
-    const st = $('orderStatusFilter').value, q = $('orderSearch').value.trim();
-    const qs = new URLSearchParams(); if (st) qs.set('status', st); if (q) qs.set('q', q);
-    const rows = await fetchAllPages('/api/admin/orders' + (qs.toString() ? '?' + qs.toString() : ''));
-    exportCSV('maison-noir-orders.csv', rows.map(o => ({ id: o.id, customer: o.customer_name, phone: o.phone, total: o.total, status: STATUS_LABEL[o.status] || o.status, created_at: dt(o.created_at) })));
-  } catch (e) { toast(e.message, true); }
+    await exportAllOrdersCSV(true);
+  } catch (e) {
+    toast(e.message || 'تعذر تصدير الطلبات', true);
+  } finally {
+    if (button) { button.disabled = false; button.textContent = button.dataset.oldText || 'تصدير كل الطلبات CSV'; }
+  }
 };
 $('exportUsers').onclick = async () => {
   try {
@@ -955,10 +1114,15 @@ $('exportReviews').onclick = async () => {
   } catch (e) { toast(e.message, true); }
 };
 $('reportOrders').onclick = async () => {
+  const button = $('reportOrders');
+  if (button) { button.disabled = true; button.dataset.oldText = button.textContent; button.textContent = 'جارٍ تجهيز الملف…'; }
   try {
-    const rows = await fetchAllPages('/api/admin/orders');
-    exportCSV('maison-noir-orders.csv', rows.map(o => ({ id: o.id, customer: o.customer_name, phone: o.phone, total: o.total, status: o.status, created_at: dt(o.created_at) })));
-  } catch (e) { toast(e.message, true); }
+    await exportAllOrdersCSV(false);
+  } catch (e) {
+    toast(e.message || 'تعذر تصدير الطلبات', true);
+  } finally {
+    if (button) { button.disabled = false; button.textContent = button.dataset.oldText || 'تقرير الطلبات'; }
+  }
 };
 $('reportProducts').onclick = async () => {
   const r = await api('/api/admin/products');

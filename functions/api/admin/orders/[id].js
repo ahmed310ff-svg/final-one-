@@ -1,17 +1,8 @@
 import { json, readBody } from "../../../../lib/auth.js";
 import { logAdmin } from "../../../../lib/admin-audit.js";
-import { releaseStatement } from "../../../../lib/products.js";
+import { releaseStatement, reserveStrictStatement } from "../../../../lib/products.js";
 
 const STATUSES = ["pending", "confirmed", "processing", "shipped", "out_for_delivery", "delivered", "returned", "cancelled"];
-const ALLOWED = {
-  pending: ["confirmed", "cancelled"],
-  confirmed: ["processing", "cancelled"],
-  processing: ["shipped", "cancelled"],
-  shipped: ["out_for_delivery"],
-  out_for_delivery: ["delivered"],
-  delivered: ["returned"], returned: [], cancelled: []
-};
-
 const STATUS_AR={pending:"تم استلام الطلب",confirmed:"تم تأكيد الطلب",processing:"قيد التجهيز",shipped:"تم الشحن",out_for_delivery:"خرج للتوصيل",delivered:"تم التسليم",returned:"مرتجع",cancelled:"ملغي"};
 
 
@@ -44,15 +35,72 @@ export async function onRequestPost({ params, request, env, data }) {
       await logAdmin(env,data,"order_shipping_details_update","order",id,{shipping_company:company,tracking_number:tracking,estimated_delivery:eta});
       return json({ok:true});
     }
-    if (!STATUSES.includes(body.status)) return json({ ok: false, error: "BAD_STATUS" }, 400);
-    const order = await env.DB.prepare("SELECT id,status FROM orders WHERE id=?").bind(id).first();
+    if (!STATUSES.includes(body.status) && body.status !== "ordered") return json({ ok: false, error: "BAD_STATUS" }, 400);
+    const order = await env.DB.prepare("SELECT id,status,stock_restored_at FROM orders WHERE id=?").bind(id).first();
     if (!order) return json({ ok: false, error: "NOT_FOUND" }, 404);
+
+    // واجهة الأدمن تستخدم محطات التتبع الأربع. الحالات القديمة pending/confirmed/processing
+    // كلها تمثل محطة "تم الطلب" حتى لا نحتاج إلى ترحيل بيانات الطلبات السابقة.
+    const terminalCurrent = order.status === "cancelled" || order.status === "returned";
+    const stageIndex = { pending: 0, confirmed: 0, processing: 0, shipped: 1, out_for_delivery: 2, delivered: 3 };
+    if (body.status === "ordered") {
+      if (terminalCurrent) body.status = "pending"; // إعادة تفعيل الطلب مع إعادة حجز المخزون أدناه.
+      else if (stageIndex[order.status] === 0) body.status = order.status; // لا تغيّر التفاصيل الداخلية القديمة.
+      else return json({ ok: false, error: "INVALID_TRANSITION" }, 409);
+    }
+    if (!terminalCurrent && Number.isInteger(stageIndex[order.status]) && Number.isInteger(stageIndex[body.status]) && stageIndex[body.status] < stageIndex[order.status]) {
+      return json({ ok: false, error: "INVALID_TRANSITION" }, 409);
+    }
     if (order.status === body.status) return json({ ok: true, unchanged: true });
-    if (!(ALLOWED[order.status] || []).includes(body.status)) return json({ ok: false, error: "INVALID_TRANSITION", current: order.status }, 409);
+
 
     // إرجاع المخزون مرة واحدة فقط عند إلغاء طلب قابل للإلغاء.
     // كل لون منتج مستقل، فالإرجاع يتم على صف المنتج نفسه (أو على اللون المطابق بالاسم لو الطلب قديم).
     const restock = [];
+    const terminalBefore = order.status === "cancelled" || order.status === "returned";
+    const terminalAfter = body.status === "cancelled" || body.status === "returned";
+
+    // إعادة تفعيل طلب مغلق: نحجز كميات أصنافه مرة أخرى داخل نفس المعاملة.
+    if (terminalBefore && !terminalAfter) {
+      const { results: lines } = await env.DB.prepare("SELECT product_id,qty,size,color FROM order_items WHERE order_id=?").bind(id).all();
+      const reserve = [];
+      for (const line of (lines || [])) {
+        if (!line.product_id) continue;
+        let product = await env.DB.prepare("SELECT id,group_key,color_name,size_stock,active FROM products WHERE id=?").bind(line.product_id).first();
+        if (!product) continue;
+        if (line.color && (product.color_name || "") !== line.color) {
+          const sibling = await env.DB.prepare("SELECT id,group_key,color_name,size_stock,active FROM products WHERE group_key=? AND color_name=?").bind(product.group_key, line.color).first();
+          if (sibling) product = sibling;
+        }
+        if (!product.active) return json({ ok: false, error: "INSUFFICIENT_STOCK" }, 409);
+        reserve.push(reserveStrictStatement(env.DB, product, line.size || "", Math.max(1, Number(line.qty) || 1)));
+      }
+      const now = Date.now();
+      const statements = [
+        env.DB.prepare("UPDATE orders SET status=?, stock_restored_at=0 WHERE id=? AND status=?").bind(body.status, id, order.status),
+        ...reserve,
+        env.DB.prepare("INSERT INTO order_status_history(order_id,old_status,new_status,note,created_at) VALUES(?,?,?,?,?)").bind(id, order.status, body.status, String(body.note || "").slice(0,300), now)
+      ];
+      try {
+        const results = await env.DB.batch(statements);
+        if (!results?.[0]?.meta || results[0].meta.changes !== 1) return json({ ok: false, error: "ORDER_CONFLICT" }, 409);
+      } catch (e) {
+        return json({ ok: false, error: "INSUFFICIENT_STOCK" }, 409);
+      }
+      await logAdmin(env,data,"order_status_change","order",id,{from:order.status,to:body.status,note:body.note||""});
+      return json({ ok: true });
+    }
+
+    // تغيير بين الحالات النهائية لا يغيّر المخزون لأنه أُعيد بالفعل.
+    if (terminalBefore && terminalAfter) {
+      const now = Date.now();
+      const upd = await env.DB.prepare("UPDATE orders SET status=? WHERE id=? AND status=?").bind(body.status,id,order.status).run();
+      if (!upd?.meta || upd.meta.changes !== 1) return json({ok:false,error:"ORDER_CONFLICT"},409);
+      await env.DB.prepare("INSERT INTO order_status_history(order_id,old_status,new_status,note,created_at) VALUES(?,?,?,?,?)").bind(id,order.status,body.status,String(body.note||"").slice(0,300),now).run();
+      await logAdmin(env,data,"order_status_change","order",id,{from:order.status,to:body.status,note:body.note||""});
+      return json({ok:true});
+    }
+
     if (body.status === "cancelled" || body.status === "returned") {
       const { results: lines } = await env.DB.prepare("SELECT product_id,qty,size,color FROM order_items WHERE order_id=?").bind(id).all();
       for (const line of (lines || [])) {

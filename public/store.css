@@ -170,10 +170,25 @@ html[data-theme="dark"] .size-btn.active{background:var(--gold-2);border-color:v
 .timeline-item:not(:last-child)::before{content:"";position:absolute;inset-inline-start:9px;top:24px;bottom:0;width:1px;background:var(--line-2)}
 .timeline-dot{width:19px;height:19px;flex:0 0 19px;border-radius:50%;border:1px solid var(--line-2);background:var(--bg-soft);z-index:1;margin-top:2px}
 .timeline-item.done .timeline-dot{background:var(--gold);border-color:var(--gold);box-shadow:0 0 0 4px color-mix(in srgb,var(--gold) 18%,transparent)}
+.timeline-item.done:not(:last-child)::before{background:var(--gold)}
+.timeline-item.current .timeline-title{color:var(--gold-deep)}
+.timeline-current{font-size:11px;color:var(--gold-deep);font-weight:600}
 .timeline-title{font-size:14.5px;font-weight:700}
 .timeline-date{font-size:11.5px;color:var(--muted);margin-top:2px}
 .track-items{border-top:1px solid var(--line);margin-top:20px;padding-top:18px}
 .track-item{display:flex;justify-content:space-between;gap:12px;padding:8px 0;font-size:13.5px}
+
+/* Four-station Amazon-style order progress */
+.amazon-tracking-steps{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px;direction:rtl}
+.amazon-tracking-steps .timeline-item{display:flex;flex-direction:column;align-items:center;text-align:center;gap:9px;padding:0 4px 8px;min-height:94px}
+.amazon-tracking-steps .timeline-item:not(:last-child)::before{inset-inline-start:calc(50% + 11px);inset-inline-end:calc(-50% + 11px);top:11px;bottom:auto;width:auto;height:2px;background:var(--line-2)}
+.amazon-tracking-steps .timeline-item.done:not(:last-child)::before{background:var(--gold)}
+.amazon-tracking-steps .timeline-dot{margin:2px 0 0;width:21px;height:21px;flex-basis:21px}
+.amazon-tracking-steps .timeline-title{font-size:13px;line-height:1.5}
+.amazon-tracking-steps .timeline-date{font-size:10.5px;line-height:1.5}
+.amazon-tracking-steps .timeline-current{display:block;margin-top:2px}
+@media(max-width:560px){.amazon-tracking-steps{gap:2px}.amazon-tracking-steps .timeline-item{padding-inline:1px}.amazon-tracking-steps .timeline-title{font-size:11px}.amazon-tracking-steps .timeline-date{font-size:9px}}
+
 /* ---------- Success ---------- */
 .success-wrap{max-width:680px;margin-inline:auto;text-align:center;padding:54px 28px;border:1px solid var(--line);border-radius:20px;background:var(--surface);box-shadow:var(--shadow-sm)}
 .success-mark{width:78px;height:78px;border:2px solid var(--ok);border-radius:50%;display:grid;place-items:center;margin:0 auto 22px;color:var(--ok);font-size:36px;background:var(--ok-bg)}
