@@ -54,7 +54,7 @@
       </div>
       <main class="admin-main">
         <!-- Overview -->
-        <section class="view on" id="view-overview"><div class="view-head"><div><span class="eyebrow">نظرة سريعة</span><h1>أهلًا بيك في لوحة التحكم</h1><p>تابع أداء متجرك وكل الأرقام المهمة من هنا.</p></div><span class="page-chip">ملخص المتجر</span></div>
+        <section class="view on" id="view-overview"><div class="view-head"><div><span class="eyebrow">نظرة سريعة</span><h1>أهلًا بك في لوحة التحكم</h1><p>تابع أداء متجرك وأهم مؤشرات الأداء من هنا.</p></div><span class="page-chip">ملخص المتجر</span></div>
           <div class="cards" id="statCards"></div>
           <div class="panel"><h2>الأكثر طلبًا</h2><div class="table-wrap"><table id="topTable"><thead><tr><th>المنتج</th><th>الكمية المباعة</th><th>الإيراد</th></tr></thead><tbody></tbody></table></div></div>
           <div class="panel"><h2>الطلبات حسب الحالة</h2><div class="table-wrap"><table id="statusTable"><thead><tr><th>الحالة</th><th>عدد الطلبات</th></tr></thead><tbody></tbody></table></div></div>
@@ -84,7 +84,7 @@
           </div>
         </section>
 
-        <section class="view" id="view-products"><div class="view-head"><div><span class="eyebrow">كتالوج المتجر</span><h1>المنتجات</h1><p>كل لون هنا منتج مستقل بسعره ومقاساته ومخزونه وصوره. في المتجر يظهرون للعميل كألوان لنفس المنتج.</p></div><span class="page-chip" id="productsCount">—</span></div>
+        <section class="view" id="view-products"><div class="view-head"><div><span class="eyebrow">كتالوج المتجر</span><h1>المنتجات</h1><p>يُسجَّل كل لون كمنتج مستقل بسعره ومقاساته ومخزونه وصوره، ثم يظهر للعميل كلون متاح للمنتج نفسه.</p></div><span class="page-chip" id="productsCount">—</span></div>
           <div class="panel">
             <div class="toolbar">
               <button class="btn btn-gold btn-sm" id="newProductBtn" type="button">+ منتج جديد</button>
@@ -109,7 +109,7 @@
               </fieldset>
               <fieldset class="pf-sec"><legend><b>2</b>اللون وطريقة ظهوره في المتجر</legend>
                 <div class="pf-grid">
-                  <div class="pf-wide"><label for="pf-group">يظهر في المتجر كـ</label><select id="pf-group"></select><div class="pf-hint">«منتج مستقل» لو ده منتج لوحده، أو اختر منتجًا موجودًا عشان القطعة دي تظهر كلون إضافي ليه في نفس الكارت.</div></div>
+                  <div class="pf-wide"><label for="pf-group">طريقة ظهوره في المتجر</label><select id="pf-group"></select><div class="pf-hint">اختر «منتج مستقل» للمنتج المنفرد، أو اربطه بمنتج موجود ليظهر هذا اللون خيارًا إضافيًا ضمن بطاقة المنتج نفسها.</div></div>
                   <div><label for="pf-color">اسم اللون</label><input id="pf-color" maxlength="40" placeholder="مثال: أسود"></div>
                   <div><label for="pf-hex">درجة اللون</label><div class="hexrow"><input id="pf-hex" type="color" value="#c9a35a"><button class="btn btn-outline btn-sm" type="button" id="pf-hex-clear">بدون لون</button></div></div>
                 </div>
@@ -143,7 +143,7 @@
                 </div>
               </fieldset>
               <fieldset class="pf-sec"><legend><b>5</b>صور هذا اللون</legend>
-                <div class="pf-hint" style="margin-bottom:10px">رتّب الصور: الأولى للغلاف، ثم الأمام، ثم الخلف، ثم التفاصيل. اضغط النجمة لتعيين صورة الغلاف. اللون ده يظهر بصوره هو فقط. يمكنك لصق روابط صور مباشرة، أو رفع صورة إذا كان التخزين (R2) مهيأ على الخادم.</div>
+                <div class="pf-hint" style="margin-bottom:10px">رتّب الصور بهذا التسلسل: صورة الغلاف، ثم الأمام، ثم الخلف، ثم التفاصيل. استخدم النجمة لتعيين صورة الغلاف. تظهر صور اللون المحدد فقط. يمكنك لصق روابط الصور أو رفعها عند إعداد مساحة تخزين R2 على الخادم.</div>
                 <div id="imgGrid" class="img-grid"></div>
                 <div class="img-add">
                   <input id="pf-img-url" type="text" placeholder="الصق رابط صورة https://…" dir="ltr">
@@ -155,8 +155,8 @@
               <fieldset class="pf-sec"><legend><b>6</b>الوصف والعرض</legend>
                 <div class="pf-grid">
                   <div class="pf-wide"><label for="pf-desc-ar">الوصف عربي</label><textarea id="pf-desc-ar" rows="3"></textarea></div>
-                  <div class="pf-wide"><label for="pf-desc-en">Description EN</label><textarea id="pf-desc-en" rows="3" dir="ltr"></textarea></div>
-                  <div><label for="pf-emoji">إيموجي (بديل لو مفيش صورة)</label><input id="pf-emoji" value="🛍️" maxlength="8"></div>
+                  <div class="pf-wide"><label for="pf-desc-en">الوصف بالإنجليزية</label><textarea id="pf-desc-en" rows="3" dir="ltr"></textarea></div>
+                  <div><label for="pf-emoji">رمز بديل عند غياب الصورة</label><input id="pf-emoji" value="🛍️" maxlength="8"></div>
                   <div><label for="pf-bg">لون الخلفية البديلة</label><input id="pf-bg" type="color" value="#e8e1d8"></div>
                   <div class="pf-wide"><label class="check"><input id="pf-active" type="checkbox" checked> ظاهر في المتجر</label></div>
                 </div>
@@ -219,7 +219,7 @@
           </div>
         </section>
 
-        <section class="view" id="view-marketing"><div class="view-head"><div><span class="eyebrow">فرص استعادة المبيعات</span><h1>السلات المتروكة</h1><p>تُسجّل تلقائيًا سلات العملاء المسجلين عند تعديل السلة. تُمّيز السلة كمستردة بعد إنشاء الطلب؛ لا تُرسل رسائل تلقائية.</p></div><button class="btn btn-outline btn-sm" id="refreshCarts" type="button">تحديث</button></div>
+        <section class="view" id="view-marketing"><div class="view-head"><div><span class="eyebrow">فرص استعادة المبيعات</span><h1>السلات المتروكة</h1><p>تُسجَّل سلات العملاء المسجلين تلقائيًا عند تعديلها. وتُعلَّم السلة على أنها مستردة بعد إنشاء الطلب؛ ولا تُرسل رسائل تلقائية.</p></div><button class="btn btn-outline btn-sm" id="refreshCarts" type="button">تحديث</button></div>
           <div class="panel"><div class="table-wrap"><table><thead><tr><th>العميل</th><th>الهاتف</th><th>عدد العناصر</th><th>آخر تحديث</th><th>الحالة</th><th>التواصل</th></tr></thead><tbody id="cartsBody"></tbody></table></div></div>
         </section>
 

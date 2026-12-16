@@ -305,7 +305,7 @@
         COUPON_LIMIT: 'تم استخدام الكوبون بالكامل',
         COUPON_USER_LIMIT: 'وصلت إلى الحد المسموح لاستخدام هذا الكوبون',
         BAD_REQUEST: 'بيانات غير مكتملة',
-        SERVER_ERROR: 'خطأ في السيرفر — حاول لاحقًا'
+        SERVER_ERROR: 'حدث خطأ في الخادم. حاول مرة أخرى لاحقًا.'
       };
       if (d.error === 'UNAUTHORIZED') {
         MN.toast(errMap.UNAUTHORIZED, true);
@@ -320,12 +320,12 @@
       } else if (d.error === 'BAD_GOVERNORATE') {
         setError('governorate', errMap.BAD_GOVERNORATE); document.getElementById('governorate').focus(); MN.toast(errMap.BAD_GOVERNORATE, true);
       } else {
-        MN.toast(errMap[d.error] || d.error || 'تعذر إنشاء الطلب', true);
+        MN.toast(errMap[d.error] || 'تعذر إنشاء الطلب. راجع بياناتك وحاول مرة أخرى.', true);
       }
       btn.disabled = false;
       btn.textContent = 'تأكيد الطلب';
     } catch (e) {
-      MN.toast('حدث خطأ في الاتصال', true);
+      MN.toast('تعذر الاتصال. تحقق من اتصالك وحاول مرة أخرى.', true);
       btn.disabled = false;
       btn.textContent = 'تأكيد الطلب';
     }

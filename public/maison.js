@@ -152,9 +152,18 @@ MN.cart = {
 MN.toast = function (msg, isError) {
   var el = document.querySelector('.toast');
   if (!el) { el = document.createElement('div'); el.className = 'toast'; el.setAttribute('role', 'status'); el.setAttribute('aria-live', 'polite'); document.body.appendChild(el); }
+  el.setAttribute('role', isError ? 'alert' : 'status');
+  el.setAttribute('aria-live', isError ? 'assertive' : 'polite');
   el.textContent = msg; el.classList.toggle('error', !!isError); el.classList.add('show');
   clearTimeout(el._t); el._t = setTimeout(() => el.classList.remove('show'), 3000);
 };
+try {
+  var flashMessage = sessionStorage.getItem('mn_flash_message');
+  if (flashMessage) {
+    sessionStorage.removeItem('mn_flash_message');
+    setTimeout(() => MN.toast(flashMessage), 0);
+  }
+} catch (e) {}
 MN.productCard = function (p) {
   var price = MN.price(p); var img = MN.img(p);
   var old = Number(p.d) > 0 ? '<span class="old">' + MN.money(p.p) + '</span>' : '';
@@ -488,7 +497,7 @@ document.addEventListener('click', function (e) { if (e.target.closest && e.targ
         if (sizes.length && !selectedSize) { MN.toast('اختر المقاس أولًا', true); return; }
         MN.cart.add({ id: selected.id, name: group.ar || group.en || 'منتج', price: price, img: imgs[0] || '', size: selectedSize, color: selected.name || '', qty: 1 });
         updateCartBadge(); MN.toast('تمت الإضافة إلى السلة');
-        MN.animateBag(confirmBtn, function () { closeQuick(); openCart(); });
+        MN.animateBag(confirmBtn, closeQuick);
       };
     }
     renderQuick();
@@ -501,8 +510,6 @@ document.addEventListener('click', function (e) { if (e.target.closest && e.targ
     openQuickAdd(btn.dataset.quickAdd, btn);
   });
 })();
-
-
 
 
 

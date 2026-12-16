@@ -69,6 +69,7 @@ table .btn{min-height:34px;padding:6px 13px;font-size:12.5px}
 html[data-theme="dark"] .st-pending{background:#3d2f0d;color:#f0d38a}html[data-theme="dark"] .st-confirmed,html[data-theme="dark"] .st-processing{background:#1d3350;color:#a9c8f5}
 html[data-theme="dark"] .st-shipped{background:#2e2148;color:#c3aef5}html[data-theme="dark"] .st-out_for_delivery{background:#3d2c0d;color:#f0c66d}
 html[data-theme="dark"] .st-delivered{background:#14301f;color:#7fe0a8}html[data-theme="dark"] .st-cancelled{background:#3d1a16;color:#ff9d92}
+html[data-theme="dark"] .st-returned{background:#302d27;color:#d8d0bd}
 select.st{min-height:36px;border:1px solid var(--line-2);border-radius:9px;background:var(--surface);padding:6px 10px;font-size:13px;font-weight:700;color:var(--ink)}
 .status-note{font-size:12px;color:var(--muted)}
 .msg{font-size:13px;min-height:20px;font-weight:500}
@@ -138,6 +139,8 @@ html[data-theme="dark"] .seg button.on{background:var(--gold-2);color:#171410}
 .sz{font-size:11px;font-weight:700;padding:2px 8px;border-radius:7px;background:var(--bg-soft);border:1px solid var(--line);white-space:nowrap}
 .sz.low{background:#fdf3d0;color:#7a5a06;border-color:#ecd28a}
 .sz.out{background:#fce4e1;color:#8f1d18;border-color:#f3b8b1;text-decoration:line-through}
+html[data-theme="dark"] .sz.low{background:#3d2f0d;color:#f0d38a;border-color:#806222}
+html[data-theme="dark"] .sz.out{background:#3d1a16;color:#ff9d92;border-color:#71302b}
 .stock-total{font-size:11px;color:var(--muted);margin-top:3px}
 .stock-num{font-weight:800}.stock-num.low{color:var(--warn)}.stock-num.out{color:var(--err)}
 .pstate{display:inline-block;padding:5px 13px;border-radius:999px;font-size:11.5px;font-weight:800;border:0;cursor:pointer}
@@ -165,10 +168,12 @@ html[data-theme="dark"] .pstate.on{background:#14301f;color:#7fe0a8}html[data-th
 @media(max-width:760px){
   .global-topbar{height:auto;min-height:58px;padding:10px 14px;flex-wrap:wrap}
   .dashboard-shell{display:block}
-  .sidebar{position:sticky;top:58px;height:auto;min-height:0;padding:10px 11px;z-index:50}
+  .sidebar{position:relative;top:auto;height:auto;min-height:0;padding:10px 11px;z-index:50}
   .sidebar-brand,.sidebar-caption,.sidebar-foot{display:none}
   .sidebar .tabs{flex-direction:row;overflow-x:auto;gap:6px;padding-bottom:2px}
-  .sidebar .tab{width:auto;flex:0 0 auto;padding:9px 13px!important;font-size:12.5px}
+  .sidebar .tab{width:auto;min-height:44px;flex:0 0 auto;padding:9px 13px!important;font-size:12.5px}
+  .btn-sm,table .btn{min-height:44px}
+  .img-item .ops button{width:44px;height:44px}
   .workspace-bar{padding:11px 16px}
   .workspace-note{display:none}
   .admin-main{padding:19px 13px 44px}

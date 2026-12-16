@@ -63,8 +63,8 @@
       + '<span class="qty-stepper"><button type="button" id="qtyMinus" aria-label="إنقاص الكمية">−</button><output id="qtyOut" aria-live="polite">' + qty + '</output><button type="button" id="qtyPlus" aria-label="زيادة الكمية">+</button></span>'
       + '<small class="stock-hint" style="margin:0">الحد الأقصى ' + maxQ + ' قطعة</small></div>'
       + '<div class="pdp-actions">'
-      + '<button class="btn btn-gold" id="addCart" ' + (!inStock ? 'disabled' : '') + '>أضف إلى السلة</button>'
-      + '<button class="btn btn-outline" id="buyNow" ' + (!inStock ? 'disabled' : '') + '>اشترِ الآن</button>'
+      + '<button class="btn btn-outline" id="addCart" ' + (!inStock ? 'disabled' : '') + '>أضف إلى السلة</button>'
+      + '<button class="btn btn-gold" id="buyNow" ' + (!inStock ? 'disabled' : '') + '>اشترِ الآن</button>'
       + '<button class="btn btn-outline fav-btn" id="addWishlist" type="button" aria-label="أضف للمفضلة">♡</button>'
       + '</div>'
       + '<div class="pdp-desc">' + MN.esc(group.desc_ar || 'قطعة منتقاة بعناية من MAISON NOIR، بتفاصيل مدروسة وخامات مختارة.') + '</div>'
@@ -150,7 +150,7 @@
       if (qty < maxQ) { qty++; document.getElementById('qtyOut').textContent = qty; }
       else MN.toast('الحد الأقصى المتاح ' + maxQ + ' قطعة', true);
     };
-    document.getElementById('addCart').onclick = e => { if (addToCart()) MN.animateBag(e.currentTarget, openCart); };
+    document.getElementById('addCart').onclick = e => { if (addToCart()) MN.animateBag(e.currentTarget); };
     document.getElementById('buyNow').onclick = () => { if (addToCart()) location.href = '/checkout.html'; };
     const fav = document.getElementById('addWishlist');
     if (fav) fav.onclick = async () => {
@@ -175,10 +175,11 @@
     if (priceEl) priceEl.textContent = money(priceOf(selected));
     const canAdd = !!inStock && maxQtyForSize() >= 1;
     bar.classList.toggle('has-product', canAdd);
+    document.body.classList.toggle('has-pdp-sticky', canAdd);
     bar.setAttribute('aria-hidden', String(!canAdd));
     btn.disabled = !canAdd;
     btn.tabIndex = canAdd ? 0 : -1;
-    btn.onclick = () => { if (addToCart()) MN.animateBag(btn, openCart); };
+    btn.onclick = () => { if (addToCart()) location.href = '/checkout.html'; };
   }
   function sizeLabel(s) {
     const m = { XS: 'صغير جدًا', S: 'صغير', M: 'متوسط', L: 'كبير', XL: 'كبير جدًا', XXL: 'كبير جدًا 2' };

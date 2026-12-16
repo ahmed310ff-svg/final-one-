@@ -30,9 +30,9 @@
 
     <form id="loginForm" autocomplete="on" novalidate>
       <div class="form-group">
-        <label for="loginId">المعرّف (ID)</label>
+        <label for="loginId">المعرّف</label>
         <input type="text" id="loginId" name="id" required inputmode="numeric" autocomplete="username" placeholder="9 أرقام" maxlength="11">
-        <p class="hint">معرّف رقمي من 9 أرقام — رقم الموبايل يُستخدم للتوصيل في الطلب فقط</p>
+        <p class="hint">يتكوّن المعرّف من 9 أرقام. يُستخدم رقم الهاتف للتوصيل فقط.</p>
       </div>
       <div class="form-group">
         <label for="loginPass">كلمة المرور</label>
@@ -43,11 +43,11 @@
 
     <form id="registerForm" hidden autocomplete="on" novalidate>
       <div class="form-group">
-        <label for="regId">المعرّف (ID)</label>
+        <label for="regId">المعرّف</label>
         <input type="text" id="regId" name="id" required inputmode="numeric" autocomplete="username" placeholder="9 أرقام" maxlength="11">
-        <p class="hint">معرّف رقمي من 9 أرقام — رقم الموبايل هتحطه في الطلب للتوصيل بس، والتأكيد بالمكالمة بعد الأوردر</p>
-        <button type="button" id="suggestPwBtn" class="suggest-cta">✨ اقترح لي ID وكلمة مرور قوية</button>
-        <p class="hint" style="text-align:center">مش عايز تفكر؟ هنقترح لك بيانات دخول جاهزة — احفظها أو ادخل بيها على طول</p>
+        <p class="hint">يتكوّن المعرّف من 9 أرقام. أضف رقم الهاتف عند إتمام الطلب للتوصيل، وسنتواصل معك لتأكيده.</p>
+        <button type="button" id="suggestPwBtn" class="suggest-cta">اقترح معرّفًا وكلمة مرور قوية</button>
+        <p class="hint" style="text-align:center">يمكننا اقتراح بيانات دخول جاهزة؛ احفظها في مكان آمن أو استخدمها للدخول مباشرة.</p>
       </div>
       <div class="form-group">
         <label for="regPass">كلمة المرور</label>
@@ -65,10 +65,10 @@
 <div id="suggestModal" class="suggest-modal" hidden>
   <div class="suggest-box" role="dialog" aria-modal="true" aria-labelledby="suggestTitle">
     <h2 id="suggestTitle">اقتراح جاهز لحسابك</h2>
-    <p class="suggest-desc">دي بيانات دخول مقترحة لك. احفظها في مكان آمن، أو أكّدها وادخل المتجر على طول.</p>
-    <div class="suggest-row"><label>المعرّف (ID)</label><code id="sugId" dir="ltr"></code></div>
+    <p class="suggest-desc">هذه بيانات دخول مقترحة. احفظها في مكان آمن، أو أكّدها للانتقال إلى المتجر.</p>
+    <div class="suggest-row"><label>المعرّف</label><code id="sugId" dir="ltr"></code></div>
     <div class="suggest-row"><label>كلمة المرور</label><code id="sugPw" dir="ltr"></code></div>
-    <p class="suggest-note">احفظ الـ ID وكلمة المرور دول في مكان آمن — هتحتاجهم في كل مرة تسجّل دخول.</p>
+    <p class="suggest-note">احفظ المعرّف وكلمة المرور في مكان آمن؛ ستحتاج إليهما عند تسجيل الدخول.</p>
     <div class="suggest-actions">
       <button type="button" class="btn btn-gold btn-accept" id="acceptSuggestBtn">تأكيد ودخول المتجر</button>
       <button type="button" class="btn btn-outline btn-copy" id="copySuggestBtn">نسخ البيانات</button>

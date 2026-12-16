@@ -2,12 +2,13 @@
    Turnstile widget appears only when /api/shipping returns a site key. */
 const loginParams = new URLSearchParams(location.search);
 const returnTo = loginParams.get('return') || loginParams.get('next');
-function afterAuth() {
+function afterAuth(message) {
   let safe = '/';
   try {
     const target = new URL(returnTo || '/', location.origin);
     if (target.origin === location.origin) safe = target.pathname + target.search + target.hash;
   } catch (e) {}
+  if (message) { try { sessionStorage.setItem('mn_flash_message', message); } catch (e) {} }
   location.replace(safe);
 }
 const tabs = document.querySelectorAll('[data-tab]');
@@ -64,15 +65,15 @@ loginForm.onsubmit = async e => {
       body: JSON.stringify({ id, password, turnstile_token: turnstileToken || undefined })
     });
     const d = r.data;
-    if (d.ok) { MN.toast('تم تسجيل الدخول بنجاح'); afterAuth(); return; }
+    if (d.ok) { afterAuth('تم تسجيل الدخول بنجاح.'); return; }
     const msgs = {
       BAD_CREDENTIALS: 'المعرّف أو كلمة المرور غير صحيحة',
       RATE_LIMIT: 'محاولات كثيرة — انتظر قليلًا',
       CHALLENGE_REQUIRED: 'أكمل التحقق الأمني ثم حاول مرة أخرى',
       BAD_REQUEST: 'بيانات غير مكتملة'
     };
-    MN.toast(msgs[d.error] || d.error || 'تعذر الدخول', true);
-  } catch (err) { MN.toast('خطأ في الاتصال', true); }
+    MN.toast(msgs[d.error] || 'تعذر تسجيل الدخول. راجع البيانات وحاول مرة أخرى.', true);
+  } catch (err) { MN.toast('تعذر الاتصال. تحقق من اتصالك وحاول مرة أخرى.', true); }
   finally { btn.disabled = false; btn.textContent = 'دخول'; }
 };
 /* ---------- Suggested credentials modal (POST /api/suggest-login, then /api/register on confirm) ---------- */
@@ -138,14 +139,14 @@ if (suggestBtn && suggestModal) {
       await loadSuggestion();
       suggestMsg.hidden = true;
       openSuggestModal();
-    } catch (e) { MN.toast('تعذر اقتراح حساب — اكتب ID وكلمة مرور بنفسك', true); }
+    } catch (e) { MN.toast('تعذر اقتراح بيانات الحساب. أدخل المعرّف وكلمة المرور يدويًا.', true); }
     finally { suggestBtn.disabled = false; }
   };
 }
 if (copyBtn) copyBtn.onclick = async () => {
   if (!suggested || suggestBusy) return;
-  const ok = await copyText('ID: ' + suggested.id + '\nPassword: ' + suggested.password);
-  showSuggestMsg(ok ? 'اتنسخوا بنجاح ✅ احفظهم في مكان آمن، وبعدين أكّد وادخل المتجر أو ألغِ.' : 'تعذر النسخ التلقائي — انسخ الـ ID وكلمة المرور يدويًا من النافذة.', !ok);
+  const ok = await copyText('المعرّف: ' + suggested.id + '\nكلمة المرور: ' + suggested.password);
+  showSuggestMsg(ok ? 'تم نسخ بيانات الحساب. احفظها في مكان آمن، ثم أكّد للمتابعة أو ألغِ.' : 'تعذر النسخ تلقائيًا. انسخ المعرّف وكلمة المرور من النافذة.', !ok);
 };
 if (suggestModal) {
   suggestModal.addEventListener('mousedown', e => { if (e.target === suggestModal) closeSuggestModal(); });
@@ -170,10 +171,10 @@ if (acceptBtn) acceptBtn.onclick = async () => {
       body: JSON.stringify({ id: suggested.id, password: suggested.password, turnstile_token: turnstileToken || undefined })
     });
     const d = r.data;
-    if (d.ok) { MN.toast('تم إنشاء الحساب — مرحبًا بك في المتجر'); afterAuth(); return; }
+    if (d.ok) { afterAuth('تم إنشاء الحساب بنجاح.'); return; }
     if (d.error === 'ID_TAKEN') {
-      try { await loadSuggestion(); showSuggestMsg('المعرّف ده اتاخد — جبنا لك واحد جديد، راجعه وأكّد.', true); }
-      catch (e) { showSuggestMsg('المعرّف ده اتاخد — ألغِ النافذة واطلب اقتراحًا جديدًا.', true); }
+      try { await loadSuggestion(); showSuggestMsg('المعرّف مستخدم بالفعل. اقترحنا معرّفًا جديدًا؛ راجعه ثم أكّد.', true); }
+      catch (e) { showSuggestMsg('المعرّف مستخدم بالفعل. ألغِ النافذة واطلب اقتراحًا جديدًا.', true); }
       return;
     }
     const msgs = { INVALID_ID: 'المعرّف المقترح غير صالح', WEAK_PASSWORD: 'كلمة المرور المقترحة ضعيفة', CHALLENGE_REQUIRED: 'أكمل التحقق الأمني ثم حاول مرة أخرى', RATE_LIMIT: 'محاولات كثيرة — انتظر قليلًا' };
@@ -197,7 +198,7 @@ registerForm.onsubmit = async e => {
       body: JSON.stringify({ id, password, turnstile_token: turnstileToken || undefined })
     });
     const d = r.data;
-    if (d.ok) { MN.toast('تم إنشاء الحساب بنجاح'); afterAuth(); return; }
+    if (d.ok) { afterAuth('تم إنشاء الحساب بنجاح.'); return; }
     const msgs = {
       INVALID_ID: 'المعرّف غير صالح',
       WEAK_PASSWORD: 'كلمة المرور ضعيفة — 12 حرفًا على الأقل وتجنّب الكلمات الشائعة',
@@ -205,8 +206,8 @@ registerForm.onsubmit = async e => {
       RATE_LIMIT: 'محاولات كثيرة — انتظر قليلًا',
       CHALLENGE_REQUIRED: 'أكمل التحقق الأمني ثم حاول مرة أخرى'
     };
-    MN.toast(msgs[d.error] || d.error || 'تعذر إنشاء الحساب', true);
-  } catch (err) { MN.toast('خطأ في الاتصال', true); }
+    MN.toast(msgs[d.error] || 'تعذر إنشاء الحساب. راجع البيانات وحاول مرة أخرى.', true);
+  } catch (err) { MN.toast('تعذر الاتصال. تحقق من اتصالك وحاول مرة أخرى.', true); }
   finally { btn.disabled = false; btn.textContent = 'إنشاء حساب'; }
 };
 
