@@ -25,41 +25,59 @@
   await load();
 })();
 
-/* Cinematic curtain opening: shown once per tab session, always skippable. */
+/* Cinematic curtain opening: once per tab session, always skippable. */
 (function runwayIntro() {
   const intro = document.querySelector('[data-runway-intro]');
   if (!intro) return;
+  const REDUCED = matchMedia('(prefers-reduced-motion: reduce)').matches;
   let seen = false;
   try { seen = sessionStorage.getItem('mn-runway-seen') === '1'; } catch (e) {}
-  if (seen) return;
-  intro.hidden = false;
-  intro.setAttribute('role', 'dialog');
-  intro.setAttribute('aria-modal', 'true');
+  if (seen) { intro.hidden = true; return; }
   document.body.classList.add('runway-locked');
-  requestAnimationFrame(() => requestAnimationFrame(() => intro.classList.add('is-opening')));
-  const focusable = () => [...intro.querySelectorAll('a[href], button:not([disabled])')];
+  const title = intro.querySelector('.runway-title');
   const skipButton = intro.querySelector('[data-runway-skip]');
-  skipButton?.focus({ preventScroll: true });
   const shopEntry = document.querySelector('.hero a[href="/collections.html"]');
-  const close = () => {
-    if (intro.hidden) return;
+  const timers = [];
+  let ready = false, closed = false;
+  const later = (fn, ms) => timers.push(setTimeout(fn, ms));
+  const open = () => {
+    if (intro.classList.contains('is-opening')) return;
     intro.classList.add('is-opening');
+    ready = true;
+    MN.sound?.whoosh();
+    later(() => MN.splitIn(title), REDUCED ? 0 : 2500);
+  };
+  const close = () => {
+    if (closed) return; closed = true;
+    timers.forEach(clearTimeout);
+    open();
     document.body.classList.remove('runway-locked');
     try { sessionStorage.setItem('mn-runway-seen', '1'); } catch (e) {}
-    window.setTimeout(() => { intro.hidden = true; shopEntry?.focus({ preventScroll: true }); }, matchMedia('(prefers-reduced-motion: reduce)').matches ? 0 : 520);
+    intro.classList.add('is-leaving');
+    later(() => { intro.hidden = true; shopEntry?.focus({ preventScroll: true }); }, REDUCED ? 0 : 950);
   };
+  MN.split(title);
+  later(open, REDUCED ? 0 : 1500);
+  later(close, REDUCED ? 6000 : 10500);
+  MN.dust(intro.querySelector('[data-dust]'));
+  skipButton?.focus({ preventScroll: true });
   skipButton?.addEventListener('click', close);
   intro.querySelector('a[href="/collections.html"]')?.addEventListener('click', () => {
     try { sessionStorage.setItem('mn-runway-seen', '1'); } catch (e) {}
   });
-  intro.addEventListener('click', e => { if (e.target === intro) close(); });
-  intro.addEventListener('wheel', close, { passive: true, once: true });
-  intro.addEventListener('touchmove', close, { passive: true, once: true });
+  intro.addEventListener('click', e => { if (!e.target.closest('a,button')) close(); });
+  intro.addEventListener('pointermove', e => {
+    intro.style.setProperty('--spot-x', e.clientX + 'px');
+    intro.style.setProperty('--spot-y', e.clientY + 'px');
+  }, { passive: true });
+  const early = () => { if (ready) close(); };
+  intro.addEventListener('wheel', early, { passive: true });
+  intro.addEventListener('touchmove', early, { passive: true });
   document.addEventListener('keydown', e => {
-    if (intro.hidden) return;
+    if (closed) return;
     if (e.key === 'Escape') { close(); return; }
     if (e.key === 'Tab') {
-      const items = focusable(); if (!items.length) return;
+      const items = [...intro.querySelectorAll('a[href], button:not([disabled])')]; if (!items.length) return;
       if (e.shiftKey && document.activeElement === items[0]) { e.preventDefault(); items[items.length - 1].focus(); }
       else if (!e.shiftKey && document.activeElement === items[items.length - 1]) { e.preventDefault(); items[0].focus(); }
     }

@@ -22,3 +22,5 @@ if (orderParam) {
     trackLink.href = '/track.html?order=' + encodeURIComponent(found.tracking_code || found.id);
   } catch (e) {}
 })();
+
+if (typeof MN.curtainCall === 'function') MN.curtainCall();

@@ -13,49 +13,66 @@
 <link rel="preload" as="image" href="/images/maison-runway.jpg" fetchpriority="high">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,500;0,600;0,700;1,400;1,500&family=Tajawal:wght@300;400;500;700;800&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,500;0,600;0,700;1,400;1,500&family=Reem+Kufi:wght@500;600;700&family=Tajawal:wght@300;400;500;700;800&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="/maison.css">
 <link rel="stylesheet" href="/store.css">
 </head>
 <body>
-<div data-site-topbar></div>
-<div data-site-header="main-full"></div>
-
-<section class="runway-intro" data-runway-intro aria-label="افتتاح Maison Noir" hidden>
-  <div class="runway-backdrop" aria-hidden="true"></div>
+<noscript><style>.runway-intro{display:none!important}.reveal{opacity:1!important;transform:none!important}</style></noscript>
+<section class="runway-intro" data-runway-intro role="dialog" aria-modal="true" aria-label="افتتاح Maison Noir">
+  <div class="runway-backdrop" aria-hidden="true"><div class="runway-photo"></div></div>
+  <canvas class="runway-dust" data-dust aria-hidden="true"></canvas>
+  <div class="runway-spot" data-spot aria-hidden="true"></div>
   <div class="runway-curtain runway-curtain-start" aria-hidden="true"></div>
   <div class="runway-curtain runway-curtain-end" aria-hidden="true"></div>
+  <div class="runway-valance" aria-hidden="true"></div>
+  <div class="runway-monogram" aria-hidden="true"><svg class="mono-svg" viewBox="0 0 140 110" role="presentation"><text x="70" y="92" text-anchor="middle">M</text></svg><i></i><small>MAISON NOIR</small></div>
   <div class="runway-intro-content">
     <span class="eyebrow">MAISON NOIR · COLLECTION 2026</span>
     <p class="runway-kicker">ليلتكم تبدأ الآن</p>
-    <h1>الأناقة الهادئة<br><em>على خشبة العرض</em></h1>
+    <h2 class="runway-title" data-split>الأناقة الهادئة<br><em>على خشبة العرض</em></h2>
     <p class="runway-copy">مشهد من تفاصيل مختارة بعناية. شاهد الحكاية، أو ادخل مباشرة إلى المجموعة.</p>
     <div class="runway-actions">
-      <a class="btn btn-gold" href="/collections.html">اكتشف المجموعة</a>
+      <a class="btn btn-gold" data-magnetic href="/collections.html">اكتشف المجموعة</a>
       <button class="runway-skip" type="button" data-runway-skip>تخطّي العرض</button>
     </div>
-    <span class="runway-note">اضغط في أي وقت للبدء في التسوق</span>
+    <span class="runway-note">اضغط Esc أو في أي مكان للدخول</span>
   </div>
+  <div class="runway-progress" aria-hidden="true"><i></i></div>
 </section>
 
-<section class="hero">
+<div data-site-topbar></div>
+<div data-site-header="main-full"></div>
+
+<section class="hero" data-hero>
+  <div class="hero-photo" data-parallax="0.12" aria-hidden="true"></div>
+  <div class="hero-glow" data-glow aria-hidden="true"></div>
+  <canvas class="hero-dust" data-dust aria-hidden="true"></canvas>
   <div class="container">
     <div class="hero-inner">
-      <span class="eyebrow">MAISON NOIR · مجموعة 2026</span>
-      <h1>الأناقة الهادئة<br><em>تستحق أن تُرى</em></h1>
-        <p>قطع خالدة مصممة بعناية فائقة. حيث يلتقي التراث بالحداثة الراقية في كل تفصيلة — خامات مختارة وتشطيبات تدوم مع الزمن.</p>
-      <div class="hero-actions">
-        <a href="/collections.html" class="btn btn-gold">اكتشف المجموعة</a>
-        <a href="#featured" class="btn btn-hero-ghost">شاهد القطع</a>
+      <span class="eyebrow hero-in" style="--d:.05s">MAISON NOIR · مجموعة 2026</span>
+      <h1 data-split>الأناقة الهادئة<br><em>تستحق أن تُرى</em></h1>
+      <p class="hero-in" style="--d:.55s">قطع خالدة مصممة بعناية فائقة. حيث يلتقي التراث بالحداثة الراقية في كل تفصيلة — خامات مختارة وتشطيبات تدوم مع الزمن.</p>
+      <div class="hero-actions hero-in" style="--d:.7s">
+        <a href="/collections.html" class="btn btn-gold" data-magnetic>اكتشف المجموعة</a>
+        <a href="#featured" class="btn btn-hero-ghost" data-magnetic>شاهد القطع</a>
       </div>
-      <div class="hero-meta" aria-hidden="true">
-        <div><b>27</b><span>محافظة توصيل</span></div>
+      <div class="hero-meta hero-in" style="--d:.85s">
+        <div><b data-count="27">27</b><span>محافظة توصيل</span></div>
         <div><b>COD</b><span>الدفع عند الاستلام</span></div>
-        <div><b>14</b><span>يومًا للاستبدال</span></div>
+        <div><b data-count="14">14</b><span>يومًا للاستبدال</span></div>
       </div>
     </div>
   </div>
+  <a class="scroll-cue" href="#featured" aria-label="انتقل للأسفل"><i></i></a>
 </section>
+
+<div class="marquee" aria-hidden="true">
+  <div class="marquee-track">
+    <span>MAISON NOIR</span><span>الأناقة الهادئة</span><span>COLLECTION 2026</span><span>خامات مختارة</span><span>MAISON NOIR</span><span>الأناقة الهادئة</span><span>COLLECTION 2026</span><span>خامات مختارة</span>
+    <span>MAISON NOIR</span><span>الأناقة الهادئة</span><span>COLLECTION 2026</span><span>خامات مختارة</span><span>MAISON NOIR</span><span>الأناقة الهادئة</span><span>COLLECTION 2026</span><span>خامات مختارة</span>
+  </div>
+</div>
 
 <section class="section" id="featured">
   <div class="container">
@@ -75,10 +92,30 @@
   </div>
 </section>
 
+<section class="lookbook" data-lookbook aria-label="Lookbook 2026">
+  <div class="lookbook-pin">
+    <div class="lookbook-head">
+      <div>
+        <span class="eyebrow">LOOKBOOK 2026</span>
+        <h2>أربع إطلالات، حكاية واحدة</h2>
+      </div>
+      <div class="lookbook-count" aria-hidden="true"><b data-look-n>01</b><span>/ 04</span></div>
+    </div>
+    <div class="lookbook-track" data-look-track>
+      <article class="look"><div class="look-img" data-img="runway" style="--z:2.2;--ox:63%;--oy:36%"></div><div class="look-cap"><small>LOOK 01</small><h3>البليزر العاجي</h3></div></article>
+      <article class="look"><div class="look-img" data-img="runway" style="--z:2.2;--ox:79%;--oy:50%"></div><div class="look-cap"><small>LOOK 02</small><h3>المعطف الداكن</h3></div></article>
+      <article class="look"><div class="look-img" data-img="editorial" style="--z:1.05;--ox:50%;--oy:30%"></div><div class="look-cap"><small>LOOK 03</small><h3>كواليس سوداء</h3></div></article>
+      <article class="look"><div class="look-img" data-img="editorial" style="--z:1.7;--ox:53%;--oy:0%"></div><div class="look-cap"><small>LOOK 04</small><h3>التفاصيل</h3></div></article>
+      <a class="look look-cta" href="/collections.html"><span>اكتشف كل القطع</span><i aria-hidden="true">←</i></a>
+    </div>
+    <div class="lookbook-bar" aria-hidden="true"><i data-look-bar></i></div>
+  </div>
+</section>
+
 <section style="padding:0 0 72px">
   <div class="container">
     <div class="editorial reveal">
-      <div class="editorial-media" aria-hidden="true"></div>
+      <div class="editorial-media" aria-hidden="true"><div class="editorial-img" data-parallax="0.08"></div><span class="editorial-tag">N°01 — BACKSTAGE</span></div>
       <div class="editorial-body">
         <span class="eyebrow">فلسفة العلامة</span>
         <h2 class="display-md">الأناقة الهادئة<br>في كل تفصيلة</h2>
