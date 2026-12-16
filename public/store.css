@@ -239,4 +239,71 @@ html[data-theme="dark"] .size-btn.active{background:var(--gold-2);border-color:v
 
 
 
+/* Maison Noir cinematic runway refresh */
+.hero{min-height:590px;display:flex;align-items:center;padding:clamp(68px,8vw,112px) 0;background:#100e0c url('/images/maison-runway.jpg') center 42%/cover no-repeat}
+.hero::before{content:"";position:absolute;inset:0;background:linear-gradient(90deg,rgba(12,11,10,.92) 0%,rgba(12,11,10,.78) 32%,rgba(12,11,10,.2) 72%,rgba(12,11,10,.18) 100%);pointer-events:none}
+.hero::after{display:none}
+.hero .container{position:relative;z-index:1;direction:ltr}
+.hero-inner{direction:rtl;text-align:right;margin-left:0;margin-right:auto;max-width:600px}
+.hero h1{font-size:clamp(42px,6.6vw,76px);line-height:1.25}
+.hero-meta{margin-top:36px}
+.editorial-media{background:#181512 url('/images/maison-editorial.jpg') center 36%/cover no-repeat;min-height:380px}
+.runway-intro[hidden]{display:none}
+.runway-intro{position:fixed;inset:0;z-index:500;display:grid;place-items:center;overflow:hidden;background:#100e0c;color:#f7f2e7;isolation:isolate}
+.runway-backdrop{position:absolute;inset:0;background:linear-gradient(90deg,rgba(10,9,8,.88),rgba(10,9,8,.44) 52%,rgba(10,9,8,.3)),url('/images/maison-runway.jpg') center/cover no-repeat;transform:scale(1.035);animation:runwayScene 8s ease-out both}
+.runway-curtain{position:absolute;inset-block:0;width:51%;z-index:2;background:linear-gradient(110deg,#100e0c,#251b13 76%,#3b2917);box-shadow:inset -18px 0 34px rgba(0,0,0,.52),inset 1px 0 rgba(216,185,127,.16);transition:transform 1.45s cubic-bezier(.76,0,.24,1);will-change:transform}
+.runway-curtain-start{left:0;border-right:1px solid rgba(205,165,101,.32);background:repeating-linear-gradient(90deg,rgba(255,255,255,.025) 0 2px,transparent 2px 22px),linear-gradient(105deg,#0b0a09,#2a1e13 82%,#4b3119)}
+.runway-curtain-end{right:0;transform:scaleX(-1);border-left:1px solid rgba(205,165,101,.32);background:repeating-linear-gradient(90deg,rgba(255,255,255,.025) 0 2px,transparent 2px 22px),linear-gradient(105deg,#0b0a09,#2a1e13 82%,#4b3119)}
+.runway-intro.is-opening .runway-curtain-start{transform:translateX(-103%)}
+.runway-intro.is-opening .runway-curtain-end{transform:translateX(103%)}
+.runway-intro-content{position:relative;z-index:3;width:min(650px,calc(100% - 40px));margin-inline-start:7vw;opacity:0;transform:translateY(15px);transition:opacity .65s ease .35s,transform .65s ease .35s;text-align:right}
+.runway-intro.is-opening .runway-intro-content{opacity:1;transform:none}
+.runway-intro-content .eyebrow{color:#d9b777;letter-spacing:.16em}
+.runway-kicker{font-size:14px;letter-spacing:.12em;color:#e4c990;margin:34px 0 8px}
+.runway-intro-content h1{font-size:clamp(42px,7.8vw,88px);line-height:1.08;margin:0 0 16px;font-weight:700}
+.runway-intro-content h1 em{font-family:var(--serif);font-weight:600;color:#d9b777}
+.runway-copy{font-size:clamp(15px,2vw,18px);line-height:1.85;color:#e6ddc8;max-width:520px;margin:0 0 26px}
+.runway-actions{display:flex;align-items:center;gap:22px;flex-wrap:wrap}
+.runway-skip{border:0;padding:12px 2px;background:transparent;color:#f2ecdf;font:inherit;font-weight:700;cursor:pointer;border-bottom:1px solid rgba(242,236,223,.5)}
+.runway-skip:hover{color:#e3c88f;border-color:#e3c88f}
+.runway-note{display:block;color:#c8bda4;font-size:12px;margin-top:22px}
+@keyframes runwayScene{from{transform:scale(1.09)}to{transform:scale(1.035)}}
+.gallery-hint{font-size:12px;color:var(--muted);margin:9px 2px 0}
+.pdp-main-img{position:relative;touch-action:pan-y;user-select:none}
+.pdp-main-img:focus-visible{outline:3px solid var(--gold);outline-offset:3px}
+.pdp-main-img img{transition:opacity .16s ease}
+.viewer-arrow{position:absolute;top:50%;transform:translateY(-50%);width:42px;height:42px;border:1px solid rgba(255,255,255,.72);border-radius:50%;background:rgba(17,15,12,.56);color:#fff;font-size:30px;line-height:1;cursor:pointer;display:grid;place-items:center;backdrop-filter:blur(5px)}
+.viewer-prev{left:14px}.viewer-next{right:14px}
+.viewer-arrow:hover{background:rgba(17,15,12,.82)}
+.viewer-caption{position:absolute;inset-inline:14px;bottom:14px;display:flex;justify-content:space-between;align-items:center;color:#fff;font-size:12px;font-weight:700;pointer-events:none}
+.viewer-caption span{border:1px solid rgba(255,255,255,.35);background:rgba(15,14,12,.55);padding:6px 10px;border-radius:999px;backdrop-filter:blur(6px)}
+.pdp-thumbs button{position:relative;transition:border-color .18s,transform .18s}
+.pdp-thumbs button:hover{transform:translateY(-2px)}
+.pdp-thumbs button.active::after{content:"";position:absolute;inset:0;border:2px solid var(--gold);pointer-events:none;border-radius:7px}
+.bag-flight{position:fixed;z-index:1200;width:42px;height:42px;display:grid;place-items:center;color:#ead2a2;background:#1a1712;border:1px solid #c9a86c;border-radius:50%;box-shadow:0 8px 25px rgba(0,0,0,.35);pointer-events:none}
+.bag-flight svg{width:22px;height:22px}
+.cart-head h3{letter-spacing:.02em}
+.cart-item{padding-block:15px}
+.cart-item img{border-radius:6px;background:var(--surface-2);border:1px solid var(--line)}
+@media(max-width:700px){
+  .hero{min-height:560px;background-position:59% center;padding:68px 0 58px}
+  .hero::before{background:linear-gradient(90deg,rgba(10,9,8,.91),rgba(10,9,8,.72) 55%,rgba(10,9,8,.36))}
+  .hero-inner{max-width:500px}
+  .hero-meta{gap:16px;margin-top:28px}
+  .editorial-media{min-height:330px;background-position:center 30%}
+  .runway-backdrop{background-position:58% center}
+  .runway-intro-content{margin-inline:22px;width:auto}
+  .runway-kicker{margin-top:24px}
+  .runway-intro-content h1{font-size:clamp(38px,11vw,64px)}
+  .runway-copy{max-width:34ch}
+  .runway-curtain{width:53%}
+  .viewer-arrow{width:36px;height:36px}
+}
+@media(prefers-reduced-motion:reduce){
+  .runway-backdrop{animation:none}
+  .runway-curtain,.runway-intro-content{transition-duration:.01ms}
+  .bag-flight{display:none}
+}
 
+
+body.runway-locked{overflow:hidden}

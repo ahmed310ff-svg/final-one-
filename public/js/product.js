@@ -11,7 +11,7 @@
     ? group.colors
     : [{ id: group.id, name: group.color || '', hex: '', p: group.p || 0, d: group.d || 0, stock: group.stock || 0, sizes: group.sizes || {}, img: group.img, images: group.images || [] }];
   let selected = colors.find(c => String(c.id) === String(id)) || colors.find(c => Number(c.stock) > 0) || colors[0];
-  let selectedSize = '', qty = 1, ratingValue = 5;
+  let selectedSize = '', qty = 1, ratingValue = 5, activeImageIndex = 0;
   const reviews = group.reviews_list || [];
   const money = n => MN.money(Math.round(Number(n) || 0));
   const sizeEntries = c => Object.entries(c.sizes || {}).filter(([k]) => String(k).trim());
@@ -45,10 +45,11 @@
         + sizes.map(([sz, q2]) => '<button type="button" class="size-btn ' + (sz === selectedSize ? 'active' : '') + '" data-size="' + MN.esc(sz) + '" ' + (Number(q2) <= 0 ? 'disabled' : '') + ' aria-label="المقاس ' + MN.esc(sz) + '">' + MN.esc(sz) + '</button>').join('')
         + '</div>' + sizeHint + '</div>' : '';
     root.innerHTML =
-      '<div class="pdp-gallery"><div class="pdp-main-img">'
-      + (imgs[0] ? '<img src="' + MN.esc(imgs[0]) + '" alt="' + MN.esc(group.ar || '') + '" id="mainImg">' : '<div class="image-fallback">✧</div>')
+      '<div class="pdp-gallery"><div class="pdp-main-img" data-product-viewer>'
+      + (imgs[0] ? '<img src="' + MN.esc(imgs[activeImageIndex] || imgs[0]) + '" alt="' + MN.esc(group.ar || '') + ' — ' + ['الأمام', 'الخلف', 'التفاصيل'][activeImageIndex] + '" id="mainImg" draggable="false">' : '<div class="image-fallback">✧</div>')
+      + (imgs.length > 1 ? '<button type="button" class="viewer-arrow viewer-prev" data-gallery-prev aria-label="الصورة السابقة">‹</button><button type="button" class="viewer-arrow viewer-next" data-gallery-next aria-label="الصورة التالية">›</button><div class="viewer-caption" aria-live="polite"><span data-viewer-angle>' + ['الأمام', 'الخلف', 'التفاصيل'][activeImageIndex] + '</span><span data-viewer-count>' + String(activeImageIndex + 1).padStart(2, '0') + ' / ' + String(imgs.length).padStart(2, '0') + '</span></div>' : '')
       + '</div>'
-      + (imgs.length > 1 ? '<div class="pdp-thumbs">' + imgs.map((im, i) => '<button type="button" class="' + (i === 0 ? 'active' : '') + '" data-img-index="' + i + '" aria-label="صورة ' + (i + 1) + '"><img src="' + MN.esc(im) + '" alt="" loading="lazy"></button>').join('') + '</div>' : '')
+      + (imgs.length > 1 ? '<p class="gallery-hint">اسحب الصورة أو اختر زاوية لمشاهدة القطعة من كل ناحية</p><div class="pdp-thumbs">' + imgs.map((im, i) => '<button type="button" class="' + (i === activeImageIndex ? 'active' : '') + '" data-img-index="' + i + '" aria-label="' + (['الأمام', 'الخلف', 'التفاصيل'][i] || ('زاوية ' + (i + 1))) + ' — صورة ' + (i + 1) + '" aria-pressed="' + (i === activeImageIndex) + '"><img src="' + MN.esc(im) + '" alt="" loading="lazy"></button>').join('') + '</div>' : '')
       + '</div>'
       + '<div class="pdp-info">'
       + '<span class="eyebrow">' + MN.esc(MN.catLabel(group.c) || group.c || 'MAISON NOIR') + '</span>'
@@ -92,14 +93,50 @@
   function binds() {
     const mainImage = root.querySelector('#mainImg');
     if (mainImage) mainImage.onerror = () => { mainImage.outerHTML = '<div class="image-fallback">الصورة غير متاحة</div>'; };
-    root.querySelectorAll('[data-img-index]').forEach(btn => btn.onclick = () => {
-      const imgs = gallery(selected); const img = imgs[Number(btn.dataset.imgIndex)];
-      const main = root.querySelector('#mainImg'); if (main && img) main.src = img;
-      root.querySelectorAll('[data-img-index]').forEach(x => x.classList.toggle('active', x === btn));
-    });
+    const setImage = index => {
+      const imgs = gallery(selected); if (!imgs.length) return;
+      activeImageIndex = (index + imgs.length) % imgs.length;
+      const main = root.querySelector('#mainImg');
+      if (main) { main.src = imgs[activeImageIndex]; main.alt = (group.ar || '') + ' — ' + (['الأمام', 'الخلف', 'التفاصيل'][activeImageIndex] || ('زاوية ' + (activeImageIndex + 1))); }
+      const angle = root.querySelector('[data-viewer-angle]'), count = root.querySelector('[data-viewer-count]');
+      if (angle) angle.textContent = ['الأمام', 'الخلف', 'التفاصيل'][activeImageIndex] || ('زاوية ' + (activeImageIndex + 1));
+      if (count) count.textContent = String(activeImageIndex + 1).padStart(2, '0') + ' / ' + String(imgs.length).padStart(2, '0');
+      root.querySelectorAll('[data-img-index]').forEach(x => {
+        const active = Number(x.dataset.imgIndex) === activeImageIndex;
+        x.classList.toggle('active', active); x.setAttribute('aria-pressed', String(active));
+      });
+    };
+    root.querySelectorAll('[data-img-index]').forEach(btn => btn.onclick = () => setImage(Number(btn.dataset.imgIndex)));
+    const prev = root.querySelector('[data-gallery-prev]'), next = root.querySelector('[data-gallery-next]');
+    if (prev) prev.onclick = () => setImage(activeImageIndex - 1);
+    if (next) next.onclick = () => setImage(activeImageIndex + 1);
+    const viewer = root.querySelector('[data-product-viewer]');
+    if (viewer && gallery(selected).length > 1) {
+      let touchStart = null;
+      let pointerStart = null;
+      viewer.addEventListener('touchstart', e => { touchStart = e.changedTouches[0].clientX; }, { passive: true });
+      viewer.addEventListener('touchend', e => {
+        if (touchStart === null) return;
+        const delta = e.changedTouches[0].clientX - touchStart;
+        if (Math.abs(delta) > 35) setImage(activeImageIndex + (delta < 0 ? 1 : -1));
+        touchStart = null;
+      }, { passive: true });
+      viewer.addEventListener('pointerdown', e => { if (e.pointerType === 'mouse' && e.button === 0) pointerStart = e.clientX; });
+      viewer.addEventListener('pointerup', e => {
+        if (pointerStart === null) return;
+        const delta = e.clientX - pointerStart;
+        if (Math.abs(delta) > 35) setImage(activeImageIndex + (delta < 0 ? 1 : -1));
+        pointerStart = null;
+      });
+      viewer.addEventListener('keydown', e => {
+        if (e.key === 'ArrowLeft') { e.preventDefault(); setImage(activeImageIndex + 1); }
+        if (e.key === 'ArrowRight') { e.preventDefault(); setImage(activeImageIndex - 1); }
+      });
+      viewer.tabIndex = 0; viewer.setAttribute('aria-label', 'معرض صور المنتج. استخدم السهمين أو اسحب لتغيير زاوية العرض.');
+    }
     root.querySelectorAll('[data-color-id]').forEach(btn => btn.onclick = () => {
       selected = colors.find(c => String(c.id) === btn.dataset.colorId) || selected;
-      selectedSize = ''; qty = 1; render();
+      selectedSize = ''; qty = 1; activeImageIndex = 0; render();
     });
     root.querySelectorAll('[data-size]').forEach(btn => btn.onclick = () => {
       selectedSize = btn.dataset.size; qty = 1;
@@ -113,7 +150,7 @@
       if (qty < maxQ) { qty++; document.getElementById('qtyOut').textContent = qty; }
       else MN.toast('الحد الأقصى المتاح ' + maxQ + ' قطعة', true);
     };
-    document.getElementById('addCart').onclick = () => { if (addToCart()) openCart(); };
+    document.getElementById('addCart').onclick = e => { if (addToCart()) MN.animateBag(e.currentTarget, openCart); };
     document.getElementById('buyNow').onclick = () => { if (addToCart()) location.href = '/checkout.html'; };
     const fav = document.getElementById('addWishlist');
     if (fav) fav.onclick = async () => {
@@ -141,7 +178,7 @@
     bar.setAttribute('aria-hidden', String(!canAdd));
     btn.disabled = !canAdd;
     btn.tabIndex = canAdd ? 0 : -1;
-    btn.onclick = () => { if (addToCart()) openCart(); };
+    btn.onclick = () => { if (addToCart()) MN.animateBag(btn, openCart); };
   }
   function sizeLabel(s) {
     const m = { XS: 'صغير جدًا', S: 'صغير', M: 'متوسط', L: 'كبير', XL: 'كبير جدًا', XXL: 'كبير جدًا 2' };

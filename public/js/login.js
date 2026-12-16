@@ -64,7 +64,7 @@ loginForm.onsubmit = async e => {
       body: JSON.stringify({ id, password, turnstile_token: turnstileToken || undefined })
     });
     const d = r.data;
-    if (d.ok) { MN.toast('تم الدخول بنجاح'); afterAuth(); return; }
+    if (d.ok) { MN.toast('تم تسجيل الدخول بنجاح'); afterAuth(); return; }
     const msgs = {
       BAD_CREDENTIALS: 'المعرّف أو كلمة المرور غير صحيحة',
       RATE_LIMIT: 'محاولات كثيرة — انتظر قليلًا',

@@ -2,13 +2,15 @@
 <html lang="ar" dir="rtl">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="theme-color" content="#171410">
 <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'><rect width='64' height='64' fill='%23171410'/><text x='32' y='45' font-family='Georgia,serif' font-size='40' fill='%23c9a86c' text-anchor='middle'>M</text></svg>">
-<title>MAISON NOIR — The Art of Quiet Luxury</title>
-<meta name="description" content="قطع خالدة مصممة بعناية. حيث تلتقي التراث بالحداثة الراقية.">
-<meta property="og:title" content="MAISON NOIR — The Art of Quiet Luxury">
-<meta property="og:description" content="قطع خالدة مصممة بعناية. حيث تلتقي التراث بالحداثة الراقية.">
+<title>MAISON NOIR — الأناقة الهادئة</title>
+<meta name="description" content="قطع خالدة مصممة بعناية. اكتشف مجموعة MAISON NOIR وتجربة تسوق مستوحاة من عروض الأزياء.">
+<meta property="og:title" content="MAISON NOIR — الأناقة الهادئة">
+<meta property="og:description" content="قطع خالدة مصممة بعناية. اكتشف مجموعة MAISON NOIR.">
+<meta property="og:image" content="/images/maison-runway.jpg">
+<link rel="preload" as="image" href="/images/maison-runway.jpg" fetchpriority="high">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,500;0,600;0,700;1,400;1,500&family=Tajawal:wght@300;400;500;700;800&display=swap" rel="stylesheet">
@@ -19,15 +21,32 @@
 <div data-site-topbar></div>
 <div data-site-header="main-full"></div>
 
+<section class="runway-intro" data-runway-intro aria-label="افتتاح Maison Noir" hidden>
+  <div class="runway-backdrop" aria-hidden="true"></div>
+  <div class="runway-curtain runway-curtain-start" aria-hidden="true"></div>
+  <div class="runway-curtain runway-curtain-end" aria-hidden="true"></div>
+  <div class="runway-intro-content">
+    <span class="eyebrow">MAISON NOIR · COLLECTION 2026</span>
+    <p class="runway-kicker">ليلتكم تبدأ الآن</p>
+    <h1>الأناقة الهادئة<br><em>على خشبة العرض</em></h1>
+    <p class="runway-copy">مشهد من تفاصيل مختارة بعناية. شاهد الحكاية، أو ادخل مباشرة إلى المجموعة.</p>
+    <div class="runway-actions">
+      <a class="btn btn-gold" href="/collections.html">اكتشف المجموعة</a>
+      <button class="runway-skip" type="button" data-runway-skip>تخطّي العرض</button>
+    </div>
+    <span class="runway-note">اضغط في أي وقت للبدء في التسوق</span>
+  </div>
+</section>
+
 <section class="hero">
   <div class="container">
     <div class="hero-inner">
-      <span class="eyebrow">MAISON NOIR · AUTUMN / WINTER 2026</span>
-      <h1>The Art of<br><em>Quiet Luxury</em></h1>
+      <span class="eyebrow">MAISON NOIR · مجموعة 2026</span>
+      <h1>الأناقة الهادئة<br><em>تستحق أن تُرى</em></h1>
       <p>قطع خالدة مصممة بعناية فائقة. حيث يلتقي التراث بالحداثة الراقية في كل تفصيلة — خامات مختارة، وتشطيبات تُحترم مع الزمن.</p>
       <div class="hero-actions">
         <a href="/collections.html" class="btn btn-gold">اكتشف المجموعة</a>
-        <a href="/story.html" class="btn btn-hero-ghost">تعرف على قصتنا</a>
+        <a href="#featured" class="btn btn-hero-ghost">شاهد القطع</a>
       </div>
       <div class="hero-meta" aria-hidden="true">
         <div><b>27</b><span>محافظة توصيل</span></div>
@@ -38,7 +57,7 @@
   </div>
 </section>
 
-<section class="section">
+<section class="section" id="featured">
   <div class="container">
     <div class="section-head">
       <div>

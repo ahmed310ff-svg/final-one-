@@ -7,14 +7,14 @@
   var TOPBAR = '<div class="topbar">شحن مجاني للطلبات من 1000 ج.م فأكثر · توصيل لكل محافظات مصر</div>';
   var HEART = '<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true"><path d="M12 21s-7-4.5-7-10a4.5 4.5 0 0 1 8.5-2 4.5 4.5 0 0 1 8.5 2c0 5.5-7 10-7 10z"/></svg>';
   var USER = '<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true"><circle cx="12" cy="8" r="4"/><path d="M4 20c0-4 4-6 8-6s8 2 8 6"/></svg>';
-  var BAG = '<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true"><path d="M6 6h15l-1.5 9h-12z"/><circle cx="9" cy="20" r="1"/><circle cx="18" cy="20" r="1"/><path d="M6 6L5 3H2"/></svg>';
+  var BAG = '<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true"><path d="M5 8h14l-1 12H6L5 8Z"/><path d="M9 8V6a3 3 0 0 1 6 0v2"/></svg>';
   var MENU = '<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h16"/></svg>';
   var THEME = '<button type="button" class="tool-btn" data-theme-toggle aria-label="تبديل المظهر" title="تبديل المظهر"><svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><path d="M21 12.8A9 9 0 1 1 11.2 3 7 7 0 0 0 21 12.8z"/></svg></button>';
   function tools(kind) {
     var h = '<div class="header-tools">';
     if (kind !== 'none') h += '<a href="/wishlist.html" class="tool-btn" title="المفضلة" aria-label="المفضلة">' + HEART + '</a>';
     h += '<a href="/login.html" class="tool-btn" title="حسابي" aria-label="حسابي">' + USER + '</a>';
-    if (kind === 'full' || kind === 'cart') h += '<button type="button" class="tool-btn" data-open-cart title="السلة" aria-label="السلة" aria-haspopup="dialog" aria-expanded="false">' + BAG + '<span class="badge" data-cart-count style="display:none">0</span></button>';
+    if (kind === 'full' || kind === 'cart') h += '<button type="button" class="tool-btn" data-open-cart title="حقيبة التسوق" aria-label="حقيبة التسوق" aria-haspopup="dialog" aria-expanded="false">' + BAG + '<span class="badge" data-cart-count style="display:none">0</span></button>';
     h += THEME + '</div>';
     return h;
   }
@@ -44,7 +44,7 @@
   var FOOTER_MIN = '<footer class="site-footer"><div class="container">' + POLICY_LINKS
     + '<div class="footer-bottom" style="border:0;padding-top:4px"><span>© 2026 MAISON NOIR</span></div></div></footer>';
   var CART_DRAWER = '<div class="drawer-backdrop"><aside class="cart-drawer" role="dialog" aria-modal="true" aria-label="سلة التسوق">'
-    + '<div class="cart-head"><h3>السلة</h3><button type="button" data-close-cart aria-label="إغلاق السلة" class="drawer-close">×</button></div>'
+    + '<div class="cart-head"><h3>حقيبة التسوق</h3><button type="button" data-close-cart aria-label="إغلاق حقيبة التسوق" class="drawer-close">×</button></div>'
     + '<div class="cart-body"></div>'
     + '<div class="cart-foot"><div class="cart-total"><span>المجموع الفرعي</span><strong data-cart-total>0 ج.م</strong></div>'
     + '<a href="/checkout.html" class="btn btn-gold btn-full">إتمام الطلب</a>'
@@ -176,6 +176,29 @@ function updateCartBadge() {
   var n = MN.cart.count();
   document.querySelectorAll('[data-cart-count]').forEach(function (el) { el.textContent = n; el.style.display = n ? '' : 'none'; });
 }
+MN.animateBag = function (source, done) {
+  var target = document.querySelector('[data-open-cart]');
+  if (!source || !target || matchMedia('(prefers-reduced-motion: reduce)').matches || !Element.prototype.animate) {
+    if (typeof done === 'function') done();
+    return;
+  }
+  var a = source.getBoundingClientRect(), b = target.getBoundingClientRect();
+  var item = document.createElement('span');
+  item.className = 'bag-flight'; item.setAttribute('aria-hidden', 'true');
+  item.innerHTML = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M5 8h14l-1 12H6L5 8Z"/><path d="M9 8V6a3 3 0 0 1 6 0v2"/></svg>';
+  item.style.left = (a.left + a.width / 2 - 21) + 'px';
+  item.style.top = (a.top + a.height / 2 - 21) + 'px';
+  document.body.appendChild(item);
+  var dx = b.left + b.width / 2 - (a.left + a.width / 2);
+  var dy = b.top + b.height / 2 - (a.top + a.height / 2);
+  var animation = item.animate([
+    { transform: 'translate(0,0) scale(1)', opacity: 1 },
+    { transform: 'translate(' + (dx * .58) + 'px,' + (dy * .48 - 28) + 'px) scale(.82)', opacity: 1, offset: .58 },
+    { transform: 'translate(' + dx + 'px,' + dy + 'px) scale(.25)', opacity: .15 }
+  ], { duration: 520, easing: 'cubic-bezier(.22,1,.36,1)' });
+  animation.onfinish = function () { item.remove(); if (typeof done === 'function') done(); };
+  animation.oncancel = function () { item.remove(); if (typeof done === 'function') done(); };
+};
 var _cartReturnFocus = null;
 function openCart() {
   var bd = document.querySelector('.drawer-backdrop'); if (!bd) return;
@@ -281,11 +304,21 @@ document.addEventListener('DOMContentLoaded', async function () {
       }
     });
   }
-  document.querySelectorAll('.site-header .header-tools').forEach(function (tools) {
-    if (!tools.querySelector('[data-logout]')) {
-      var b = document.createElement('button'); b.type = 'button'; b.className = 'tool-btn header-logout'; b.setAttribute('data-logout', ''); b.textContent = 'خروج'; b.setAttribute('aria-label', 'تسجيل الخروج'); b.title = 'تسجيل الخروج'; tools.appendChild(b);
-    }
-  });
+
+    document.querySelectorAll('.site-header .header-tools').forEach(function (tools) {
+      if (!tools.querySelector('[data-logout]')) {
+        var b = document.createElement('button');
+        b.type = 'button';
+        b.className = 'tool-btn header-logout';
+        b.setAttribute('data-logout', '');
+        b.textContent = 'خروج';
+        b.setAttribute('aria-label', 'تسجيل الخروج');
+        b.title = 'تسجيل الخروج';
+        tools.appendChild(b);
+      }
+    });
+
+
 });
 document.addEventListener('click', async function (event) {
   var button = event.target.closest && event.target.closest('[data-logout]');
@@ -321,10 +354,11 @@ document.addEventListener('click', function (e) { if (e.target.closest && e.targ
     fetch('/api/abandoned-cart', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ items: MN.cart.get() }) })
       .catch(function () {}).finally(function () { syncing = false; });
   }
-  window.addEventListener('mn:cart', function () { if (!signedIn) return; clearTimeout(timer); timer = setTimeout(sync, 650); });
-  document.addEventListener('DOMContentLoaded', async function () {
-    try { var me = await MN.me(); signedIn = !!(me && me.ok); if (signedIn && MN.cart.get().length) sync(); } catch (e) {}
+  /* Session is known only once /api/me resolves; sync runs only for signed-in visitors. */
+  document.addEventListener('DOMContentLoaded', function () {
+    MN.me().then(function (me) { if (me && me.ok) signedIn = true; }).catch(function () {});
   });
+  window.addEventListener('mn:cart', function () { if (!signedIn) return; clearTimeout(timer); timer = setTimeout(sync, 650); });
 })();
 
 /* ---------- Reveal + recently viewed ---------- */
@@ -453,7 +487,8 @@ document.addEventListener('click', function (e) { if (e.target.closest && e.targ
         if (!colorAvailable(selected)) { MN.toast('هذا اللون غير متاح حاليًا', true); return; }
         if (sizes.length && !selectedSize) { MN.toast('اختر المقاس أولًا', true); return; }
         MN.cart.add({ id: selected.id, name: group.ar || group.en || 'منتج', price: price, img: imgs[0] || '', size: selectedSize, color: selected.name || '', qty: 1 });
-        updateCartBadge(); MN.toast('تمت الإضافة إلى السلة'); closeQuick(); openCart();
+        updateCartBadge(); MN.toast('تمت الإضافة إلى السلة');
+        MN.animateBag(confirmBtn, function () { closeQuick(); openCart(); });
       };
     }
     renderQuick();
@@ -466,7 +501,6 @@ document.addEventListener('click', function (e) { if (e.target.closest && e.targ
     openQuickAdd(btn.dataset.quickAdd, btn);
   });
 })();
-
 
 
 
