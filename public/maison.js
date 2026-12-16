@@ -164,6 +164,13 @@ try {
     setTimeout(() => MN.toast(flashMessage), 0);
   }
 } catch (e) {}
+/* Customer service: single source of truth for every storefront page */
+MN.support = { phone: '01064305933', wa: '201064305933' };
+MN.supportLink = function (topic) {
+  var h1 = document.querySelector('.pdp h1');
+  var msg = 'مرحبًا MAISON NOIR، ' + (topic || (h1 ? 'عندي استفسار بخصوص: ' + h1.textContent.trim() + '\n' + location.href : 'محتاج مساعدة من خدمة العملاء'));
+  return 'https://wa.me/' + MN.support.wa + '?text=' + encodeURIComponent(msg);
+};
 MN.productCard = function (p) {
   var price = MN.price(p); var img = MN.img(p);
   var old = Number(p.d) > 0 ? '<span class="old">' + MN.money(p.p) + '</span>' : '';
@@ -847,7 +854,7 @@ document.addEventListener('click', function (e) { if (e.target.closest && e.targ
     var cv = document.createElement('canvas'); cv.className = 'hero-gl';
     var gl = cv.getContext('webgl', { antialias: false, alpha: false, powerPreference: 'low-power' }); if (!gl) return;
     var VS = 'attribute vec2 p;varying vec2 v;void main(){v=p*.5+.5;gl_Position=vec4(p,0.,1.);}';
-    var FS = 'precision mediump float;varying vec2 v;uniform sampler2D t;uniform vec2 res,img,m,par;uniform float time,str;'
+    var FS = 'precision mediump float;varying vec2 v;uniform sampler2D t;uniform vec2 res,img,m,par,pos;uniform float time,str;'
       + 'vec3 beam(vec2 q,vec2 L,float seed){vec2 d=q-L;float a=atan(d.y,d.x);float r=length(d*vec2(1.78,1.));'
       + 'float rays=pow(max(0.,sin(a*16.+seed+time*.22)*.5+.5),6.)*.7+pow(max(0.,sin(a*7.-seed+time*.13)*.5+.5),3.)*.3;'
       + 'float down=smoothstep(0.,-.35,d.y);float fall=exp(-r*2.6);float fl=.85+.15*sin(time*1.7+seed*3.);'
@@ -856,7 +863,7 @@ document.addEventListener('click', function (e) { if (e.target.closest && e.targ
       + 'vec2 uv=v+par*.012;vec2 d=v-m;float r=length(d*vec2(ra,1.));float f=exp(-r*5.5);'
       + 'vec2 disp=normalize(d+1e-4)*sin(r*34.-time*3.2)*f*.0075*str;'
       + 'uv+=disp+vec2(sin(v.y*8.+time*.5),cos(v.x*6.+time*.4))*.0007;'
-      + 'vec2 q=uv*s+(1.-s)*vec2(.62,.60);'
+      + 'vec2 q=uv*s+(1.-s)*pos;'
       + 'float ab=.0016*str*f*8.;vec3 c=vec3(texture2D(t,q+disp*ab*60.).r,texture2D(t,q).g,texture2D(t,q-disp*ab*60.).b);'
       + 'vec3 b=beam(q,vec2(.616,.892),0.)+beam(q,vec2(.6875,.892),2.1)+beam(q,vec2(.7625,.892),4.3);'
       + 'c+=b*(1.-c*.5);gl_FragColor=vec4(c,1.);}';
@@ -866,7 +873,7 @@ document.addEventListener('click', function (e) { if (e.target.closest && e.targ
     gl.useProgram(pr);
     var buf = gl.createBuffer(); gl.bindBuffer(gl.ARRAY_BUFFER, buf); gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([-1, -1, 1, -1, -1, 1, 1, 1]), gl.STATIC_DRAW);
     var loc = gl.getAttribLocation(pr, 'p'); gl.enableVertexAttribArray(loc); gl.vertexAttribPointer(loc, 2, gl.FLOAT, false, 0, 0);
-    var U = {}; ['res', 'img', 'm', 'par', 'time', 'str', 't'].forEach(function (n) { U[n] = gl.getUniformLocation(pr, n); });
+    var U = {}; ['res', 'img', 'm', 'par', 'pos', 'time', 'str', 't'].forEach(function (n) { U[n] = gl.getUniformLocation(pr, n); });
     var image = new Image();
     image.onload = function () {
       var tex = gl.createTexture(); gl.bindTexture(gl.TEXTURE_2D, tex); gl.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL, true);
@@ -879,14 +886,14 @@ document.addEventListener('click', function (e) { if (e.target.closest && e.targ
     image.src = '/images/maison-runway.jpg';
     var mx = .5, my = .5, pmx = .5, pmy = .5, str = 0, t0 = performance.now(), first = true;
     hero.addEventListener('pointermove', function (e) { var r = hero.getBoundingClientRect(); mx = (e.clientX - r.left) / r.width; my = 1 - (e.clientY - r.top) / r.height; });
-    function size() { var dpr = Math.min(1.5, devicePixelRatio || 1), r = photo.getBoundingClientRect(); cv.width = Math.round(r.width * dpr); cv.height = Math.round(r.height * dpr); gl.viewport(0, 0, cv.width, cv.height); gl.uniform2f(U.res, cv.width, cv.height); }
+    function size() { var dpr = Math.min(1.5, devicePixelRatio || 1), r = photo.getBoundingClientRect(); cv.width = Math.round(r.width * dpr); cv.height = Math.round(r.height * dpr); gl.viewport(0, 0, cv.width, cv.height); gl.uniform2f(U.res, cv.width, cv.height); if (innerWidth <= 760) gl.uniform2f(U.pos, .60, .70); else gl.uniform2f(U.pos, .62, .60); }
     function start() {
       size(); addEventListener('resize', size);
       (function draw() {
         if (!glOn) return;
         if (visible) {
           var sp = Math.hypot(mx - pmx, my - pmy); pmx += (mx - pmx) * .12; pmy += (my - pmy) * .12; str += (clamp(sp * 40, 0, 1) - str) * .08;
-          gl.uniform2f(U.m, pmx, pmy); gl.uniform2f(U.par, look.x, -look.y); gl.uniform1f(U.time, (performance.now() - t0) / 1000); gl.uniform1f(U.str, str + .12);
+          gl.uniform2f(U.m, pmx, pmy); gl.uniform2f(U.par, 0, 0); gl.uniform1f(U.time, (performance.now() - t0) / 1000); gl.uniform1f(U.str, str + .12);
           gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4);
           if (first) { first = false; cv.classList.add('is-on'); }
         }

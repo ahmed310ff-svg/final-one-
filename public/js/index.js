@@ -45,7 +45,7 @@
     intro.classList.add('is-opening');
     ready = true;
     MN.sound?.whoosh();
-    later(() => MN.splitIn(title), REDUCED ? 0 : 2500);
+    later(() => MN.splitIn(title), REDUCED ? 0 : 1300);
   };
   const close = () => {
     if (closed) return; closed = true;
@@ -54,11 +54,11 @@
     document.body.classList.remove('runway-locked');
     try { sessionStorage.setItem('mn-runway-seen', '1'); } catch (e) {}
     intro.classList.add('is-leaving');
-    later(() => { intro.hidden = true; shopEntry?.focus({ preventScroll: true }); }, REDUCED ? 0 : 950);
+    later(() => { intro.hidden = true; shopEntry?.focus({ preventScroll: true }); }, REDUCED ? 0 : 700);
   };
   MN.split(title);
-  later(open, REDUCED ? 0 : 1500);
-  later(close, REDUCED ? 6000 : 10500);
+  later(open, REDUCED ? 0 : 700);
+  later(close, REDUCED ? 3500 : 5600);
   MN.dust(intro.querySelector('[data-dust]'));
   skipButton?.focus({ preventScroll: true });
   skipButton?.addEventListener('click', close);
